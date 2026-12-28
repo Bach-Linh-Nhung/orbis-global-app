@@ -78,22 +78,22 @@ export const AppShell: React.FC<{
 
   const appSurface = (
     <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-[#FAF9F7] dark:bg-[#0A0A0C] overflow-x-hidden">
-      {/* Ultra-Clean ORBIS Header (Fits 390px cleanly with zero overlap or overflow) */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0E0E11]/95 backdrop-blur-xl border-b border-stone-200/70 dark:border-zinc-800/80 px-3 sm:px-5 h-14 flex items-center">
-        <div className="max-w-[1140px] w-full mx-auto flex items-center justify-between gap-2 min-w-0">
+      {/* Ultra-Clean ORBIS Header (Wraps cleanly at 320px, 1-row on 375px+ with zero overlap) */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0E0E11]/95 backdrop-blur-xl border-b border-stone-200/70 dark:border-zinc-800/80 px-2.5 sm:px-5 min-h-14 py-1.5 flex items-center">
+        <div className="max-w-[1140px] w-full mx-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 min-w-0">
           {/* Left: ORBIS Mark + City Selector */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <Link to="/" className="shrink-0 flex items-center" title="ORBIS">
-              <OrbisLogo size={28} />
+              <OrbisLogo size={26} />
             </Link>
 
-            <div data-no-translate="true" className="relative flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold shrink-0">
+            <div data-no-translate="true" className="relative flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold max-w-[140px] sm:max-w-[200px] min-w-0">
               <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0 me-1" />
-              <span className="text-stone-900 dark:text-white whitespace-nowrap">
+              <span className="text-stone-900 dark:text-white truncate">
                 {selectedCityId === 'all'
                   ? (isVi ? 'Toàn cầu' : t('allCities'))
-                  : selectedCityId === 'city_hcmc' && isVi
-                    ? 'TP.HCM'
+                  : selectedCityId === 'city_hcmc'
+                    ? (isVi ? 'TP.HCM' : 'HCMC')
                     : (cities.find((c) => c.id === selectedCityId)?.name || t('allCities'))}
               </span>
               <select
@@ -115,9 +115,10 @@ export const AppShell: React.FC<{
           </div>
 
           {/* Right: Compact Currency + Weather + Language (Visible on 390px Mobile too!) + Theme + App Frame / Profile */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <div data-no-translate="true" className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-1.5 sm:px-2 py-1 text-[11px]">
-              <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-0.5 sm:me-1 shrink-0" />
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ms-auto">
+            <div data-no-translate="true" className="relative flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-[11px] font-bold text-stone-800 dark:text-stone-100 shrink-0">
+              <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-1 shrink-0" />
+              <span>{selectedCurrency}</span>
               <select
                 aria-label="Currency"
                 value={selectedCurrency}
@@ -125,7 +126,7 @@ export const AppShell: React.FC<{
                   localStorage.setItem('orbis_currency_manual', '1');
                   setSelectedCurrency(e.target.value);
                 }}
-                className="bg-transparent text-stone-800 dark:text-stone-100 focus:outline-none cursor-pointer font-bold"
+                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
               >
                 {Object.keys(CURRENCY_RATES).map((code) => (
                   <option key={code} value={code} className="dark:bg-zinc-900">

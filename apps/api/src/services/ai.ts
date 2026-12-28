@@ -371,12 +371,13 @@ export async function runAuraConcierge(params: {
     }
   }
 
-  // Extract budget preference (including explicit numeric VND / USD caps like "tối đa 500.000 VND" or "under $30")
+  // Extract budget preference (including explicit numeric VND / USD caps like "dưới 1.000.000 VND" or "under $30")
   let maxPriceTier: number | null = null;
   let minPriceTier: number | null = null;
   let maxBudgetUsd: number | null = null;
+  let parsedBudgetLabel: string | null = null;
   const numBudgetMatch = originalQuery.match(
-    /(?:tối đa|dưới|<=|under|max(?:imum)?|below|ngân sách|budget(?:\s+maximum)?|presupuesto(?:\s+máximo)?|höchstens|maximal|以下|上限|이하|최대|以内|不超过|حد أقصى|ไม่เกิน)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i
+    /(?:tối đa|dưới|<=|under|max(?:imum)?|below|ngân sách|budget(?:\s+maximum)?|presupuesto(?:\s+máximo)?|höchstens|maximal|以下|上限|이하|최대|以内|不超过|حد أقصى|أقل من|ไม่เกิน)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i
   );
   if (numBudgetMatch) {
     const rawNum = Number(numBudgetMatch[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
@@ -384,14 +385,22 @@ export async function runAuraConcierge(params: {
     if (!Number.isNaN(rawNum) && rawNum > 0) {
       if (unit === 'usd' || unit === '$') {
         maxBudgetUsd = rawNum;
+        parsedBudgetLabel = `≤ $${rawNum.toLocaleString('en-US')}`;
       } else if (unit === 'triệu' || unit === 'tr' || unit === 'm') {
-        maxBudgetUsd = (rawNum * 1_000_000) / 25400;
+        const vnd = Math.round(rawNum * 1_000_000);
+        maxBudgetUsd = vnd / 25400;
+        parsedBudgetLabel = `≤ ${vnd.toLocaleString('vi-VN')} VND`;
       } else if (unit === 'k' || unit === 'nghìn' || unit === 'ngàn') {
-        maxBudgetUsd = (rawNum * 1_000) / 25400;
+        const vnd = Math.round(rawNum * 1_000);
+        maxBudgetUsd = vnd / 25400;
+        parsedBudgetLabel = `≤ ${vnd.toLocaleString('vi-VN')} VND`;
       } else if (rawNum >= 10_000 || unit === 'vnd' || unit === 'vnđ' || unit === 'đ') {
-        maxBudgetUsd = rawNum / 25400;
+        const vnd = Math.round(rawNum);
+        maxBudgetUsd = vnd / 25400;
+        parsedBudgetLabel = `≤ ${vnd.toLocaleString('vi-VN')} VND`;
       } else {
         maxBudgetUsd = rawNum;
+        parsedBudgetLabel = `≤ $${rawNum.toLocaleString('en-US')}`;
       }
     }
   }
@@ -514,54 +523,65 @@ export async function runAuraConcierge(params: {
 
     if (effectiveCityId && row.city_id === effectiveCityId) {
       score += 32;
-      reasons.push(
-        targetLang === 'ja'
-          ? `エリア: ${rowCityLoc}`
-          : targetLang === 'ko'
-          ? `위치: ${rowCityLoc}`
-          : targetLang === 'zh'
-          ? `位于 ${rowCityLoc}`
-          : isVi
-          ? `Tại ${rowCityVi}`
-          : targetLang === 'fr'
-          ? `Situé à ${rowCityLoc}`
-          : `Located in ${row.city_name}`
-      );
+      const locByLang: Record<string, string> = {
+        vi: `Tại ${rowCityVi}`,
+        ja: `エリア: ${rowCityLoc}`,
+        ko: `위치: ${rowCityLoc}`,
+        zh: `位于 ${rowCityLoc}`,
+        fr: `Situé à ${rowCityLoc}`,
+        es: `Ubicado en ${rowCityLoc}`,
+        de: `Standort: ${rowCityLoc}`,
+        ar: `الموقع: ${rowCityLoc}`,
+        th: `ตั้งอยู่ใน ${rowCityLoc}`,
+      };
+      reasons.push(locByLang[targetLang] || `Located in ${row.city_name}`);
     }
     if (matchedCategories.includes(cslug)) {
       score += 45;
-      reasons.push(
-        targetLang === 'ja'
-          ? `分野一致: ${rowCatLoc}`
-          : targetLang === 'ko'
-          ? `업종 일치: ${rowCatLoc}`
-          : targetLang === 'zh'
-          ? `行业匹配: ${rowCatLoc}`
-          : isVi
-          ? `Đúng ngành nghề: ${rowCatVi}`
-          : targetLang === 'fr'
-          ? `Secteur exact : ${rowCatLoc}`
-          : `Exact vertical match: ${row.category_name}`
-      );
+      const catByLang: Record<string, string> = {
+        vi: `Đúng ngành nghề: ${rowCatVi}`,
+        ja: `分野一致: ${rowCatLoc}`,
+        ko: `업종 일치: ${rowCatLoc}`,
+        zh: `行业匹配: ${rowCatLoc}`,
+        fr: `Secteur exact : ${rowCatLoc}`,
+        es: `Sector exacto: ${rowCatLoc}`,
+        de: `Passende Branche: ${rowCatLoc}`,
+        ar: `تطابق القطاع: ${rowCatLoc}`,
+        th: `ตรงหมวดหมู่: ${rowCatLoc}`,
+      };
+      reasons.push(catByLang[targetLang] || `Exact vertical match: ${row.category_name}`);
     }
     if (maxBudgetUsd !== null) {
       const spendUsd = Number(row.avg_spend_usd || 0);
       if (spendUsd <= maxBudgetUsd) {
         score += 20;
-        reasons.push(isVi ? `Phù hợp ngân sách` : targetLang === 'ja' ? '予算内' : targetLang === 'ko' ? '예산 내' : targetLang === 'fr' ? 'Dans le budget' : 'Within budget');
+        const inB: Record<string, string> = {
+          vi: 'Phù hợp ngân sách',
+          ja: '予算内',
+          ko: '예산 내',
+          zh: '符合预算',
+          fr: 'Dans le budget',
+          es: 'Dentro del presupuesto',
+          de: 'Im Budget',
+          ar: 'ضمن الميزانية',
+          th: 'อยู่ในงบประมาณ',
+        };
+        reasons.push(inB[targetLang] || 'Within budget');
       } else {
         score -= 25;
-        reasons.unshift(
-          isVi
-            ? `Ngoài ngân sách (TB ~${Math.round(spendUsd * 25400).toLocaleString('vi-VN')} ₫)`
-            : targetLang === 'ja'
-            ? '予算超過（参考候補）'
-            : targetLang === 'ko'
-            ? '예산 초과 (참고 추천)'
-            : targetLang === 'fr'
-            ? `Hors budget (moy. $${spendUsd})`
-            : `Above budget (avg $${spendUsd})`
-        );
+        const vndStr = Math.round(spendUsd * 25400).toLocaleString('vi-VN');
+        const overB: Record<string, string> = {
+          vi: `Ngoài ngân sách (TB ~${vndStr} ₫)`,
+          ja: `予算超過（参考 ~$${spendUsd}）`,
+          ko: `예산 초과 (참고 ~$${spendUsd})`,
+          zh: `超出预算（参考约 ${vndStr} ₫）`,
+          fr: `Hors budget (moy. ~$${spendUsd})`,
+          es: `Fuera de presupuesto (prom. ~$${spendUsd})`,
+          de: `Über Budget (Ø ~$${spendUsd})`,
+          ar: `أعلى من الميزانية (متوسط ~$${spendUsd})`,
+          th: `เกินงบประมาณ (เฉลี่ย ~$${spendUsd})`,
+        };
+        reasons.unshift(overB[targetLang] || `Above budget (avg $${spendUsd})`);
       }
     }
     if (maxPriceTier && Number(row.price_tier) <= maxPriceTier) {
@@ -598,33 +618,35 @@ export async function runAuraConcierge(params: {
       }
     }
     if (keywordMatches > 0) {
-      reasons.push(
-        targetLang === 'ja'
-          ? `条件に${keywordMatches}件一致`
-          : targetLang === 'ko'
-          ? `검색 조건 ${keywordMatches}개 일치`
-          : targetLang === 'zh'
-          ? `匹配 ${keywordMatches} 项偏好`
-          : isVi
-          ? `Khớp ${keywordMatches} tiêu chí bạn tìm`
-          : `Matches ${keywordMatches} specific preferences in your request`
-      );
+      const kwByLang: Record<string, string> = {
+        vi: `Khớp ${keywordMatches} tiêu chí bạn tìm`,
+        ja: `条件に${keywordMatches}件一致`,
+        ko: `검색 조건 ${keywordMatches}개 일치`,
+        zh: `匹配 ${keywordMatches} 项偏好`,
+        fr: `Correspond à ${keywordMatches} critère(s)`,
+        es: `Coincide con ${keywordMatches} criterio(s)`,
+        de: `Passt zu ${keywordMatches} Kriterium/Kriterien`,
+        ar: `يطابق ${keywordMatches} من تفضيلاتك`,
+        th: `ตรงกับ ${keywordMatches} เงื่อนไขที่ค้นหา`,
+      };
+      reasons.push(kwByLang[targetLang] || `Matches ${keywordMatches} specific preferences`);
     }
 
     const rating = Number(row.rating || 0);
     score += rating * 4;
     if (rating >= 4.7) {
-      reasons.push(
-        targetLang === 'ja'
-          ? `高評価 ${rating.toFixed(1)}★ (${row.review_count}件の認証レビュー)`
-          : targetLang === 'ko'
-          ? `높은 평점 ${rating.toFixed(1)}★ (검증 리뷰 ${row.review_count}건)`
-          : targetLang === 'zh'
-          ? `高分推荐 ${rating.toFixed(1)}★ (${row.review_count}条评价)`
-          : isVi
-          ? `Đánh giá cao ${rating.toFixed(1)}★ (${row.review_count} đánh giá xác thực)`
-          : `Top-rated ${rating.toFixed(1)}★ (${row.review_count} verified reviews)`
-      );
+      const rtByLang: Record<string, string> = {
+        vi: `Đánh giá cao ${rating.toFixed(1)}★ (${row.review_count} đánh giá xác thực)`,
+        ja: `高評価 ${rating.toFixed(1)}★ (${row.review_count}件の認証レビュー)`,
+        ko: `높은 평점 ${rating.toFixed(1)}★ (검증 리뷰 ${row.review_count}건)`,
+        zh: `高分推荐 ${rating.toFixed(1)}★ (${row.review_count}条评价)`,
+        fr: `Très bien noté ${rating.toFixed(1)}★ (${row.review_count} avis vérifiés)`,
+        es: `Muy bien valorado ${rating.toFixed(1)}★ (${row.review_count} reseñas)`,
+        de: `Top bewertet ${rating.toFixed(1)}★ (${row.review_count} Bewertungen)`,
+        ar: `تقييم عالٍ ${rating.toFixed(1)}★ (${row.review_count} مراجعة موثقة)`,
+        th: `คะแนนสูง ${rating.toFixed(1)}★ (${row.review_count} รีวิวยืนยันแล้ว)`,
+      };
+      reasons.push(rtByLang[targetLang] || `Top-rated ${rating.toFixed(1)}★ (${row.review_count} verified reviews)`);
     }
 
     const badges = JSON.parse(String(row.ranking_badges || '[]')) as string[];
@@ -649,116 +671,161 @@ export async function runAuraConcierge(params: {
   scored.sort((a, b) => b.matchScore - a.matchScore);
   const topRecommendations = scored.slice(0, 5);
 
+  const inBudgetCount =
+    maxBudgetUsd === null
+      ? topRecommendations.length
+      : topRecommendations.filter((r) => Number((r.business as Record<string, unknown>).avg_spend_usd || 0) <= maxBudgetUsd).length;
+  const overBudgetCount = topRecommendations.length - inBudgetCount;
+  const hasMedical = matchedCategories.some((c) => c === 'healthcare' || c === 'beauty');
   const cityObj = cities.find((c) => c.id === effectiveCityId);
   const cityLabel = cityObj ? (isVi ? viCityMap[cityObj.id] || cityObj.name : cityObj.name) : '';
-  let reply = isVi
-    ? `Trợ lý AI Orbis Aura đã lọc từ cơ sở dữ liệu xác thực cho nhu cầu "${safeDisplayQuery}"`
-    : `Orbis Aura AI filtered verified ORBIS listings for "${safeDisplayQuery}"`;
-  if (cityObj) reply += isVi ? ` tại ${cityLabel}` : ` in ${cityObj.name}`;
-  if (matchedCategories.length > 0) {
-    reply += isVi
-      ? ` (ngành: ${matchedCategories.map((c) => viCategoryMap[c] || c).join(', ')})`
-      : ` (${matchedCategories.join(', ')})`;
-  }
-  if (maxPriceTier) reply += isVi ? ` với mức giá hợp lý` : ` with budget-conscious options`;
-  if (minPriceTier) reply += isVi ? ` ưu tiên trải nghiệm cao cấp` : ` prioritizing premium experiences`;
-  const hasExactBudgetMatch = maxBudgetUsd === null || topRecommendations.some((r) => Number((r.business as Record<string, unknown>).avg_spend_usd || 0) <= maxBudgetUsd);
-  reply += !hasExactBudgetMatch
-    ? isVi
-      ? `. Không tìm thấy địa điểm nào có mức chi tiêu trung bình trong ngân sách yêu cầu; dưới đây là ${topRecommendations.length} gợi ý tham khảo ngoài ngân sách:`
-      : `. No exact match within your requested budget; showing ${topRecommendations.length} closest out-of-budget reference option(s):`
-    : isVi
-    ? `. Hiện hệ thống có ${topRecommendations.length} địa điểm khớp chính xác (chỉ tổng hợp thông tin niêm yết, không phải tư vấn chuyên môn và không chịu ảnh hưởng quảng cáo):`
-    : `. Found ${topRecommendations.length} exact verified match(es) ranked strictly on trust and organic reviews (zero paid ad influence):`;
+
+  const buildReplyForLang = (lang: string): string => {
+    const cName = cityObj
+      ? lang === 'vi'
+        ? viCityMap[cityObj.id] || cityObj.name
+        : lang === 'ja'
+        ? jaCityMap[cityObj.id] || cityObj.name
+        : lang === 'ko'
+        ? koCityMap[cityObj.id] || cityObj.name
+        : lang === 'zh'
+        ? zhCityMap[cityObj.id] || cityObj.name
+        : lang === 'fr' && cityObj.id === 'city_hcmc'
+        ? 'Hô Chi Minh-Ville'
+        : cityObj.name
+      : lang === 'vi'
+      ? 'Toàn cầu'
+      : lang === 'ja'
+      ? 'グローバル'
+      : lang === 'ko'
+      ? '글로벌'
+      : lang === 'zh'
+      ? '全球'
+      : lang === 'fr'
+      ? 'Monde'
+      : 'Global';
+
+    if (lang === 'vi') {
+      let msg = `Trợ lý AI Orbis Aura đã lọc từ cơ sở dữ liệu xác thực cho nhu cầu "${safeDisplayQuery}"`;
+      if (cityObj) msg += ` tại ${cityLabel}`;
+      if (matchedCategories.length > 0) msg += ` (ngành: ${matchedCategories.map((c) => viCategoryMap[c] || c).join(', ')})`;
+      if (inBudgetCount === 0) {
+        msg += `. Không có địa điểm nào nằm trong ngân sách yêu cầu; dưới đây là ${overBudgetCount} gợi ý tham khảo ngoài ngân sách:`;
+      } else if (overBudgetCount > 0) {
+        msg += `. Có ${inBudgetCount} địa điểm khớp trong ngân sách (và ${overBudgetCount} gợi ý tham khảo vượt ngân sách):`;
+      } else {
+        msg += `. Hiện hệ thống có ${inBudgetCount} địa điểm khớp chính xác (không chịu ảnh hưởng quảng cáo):`;
+      }
+      if (hasMedical) msg += ' Lưu ý y tế: Thông tin chỉ mang tính tham khảo cơ sở dịch vụ, vui lòng tham vấn trực tiếp bác sĩ có chứng chỉ hành nghề.';
+      return msg;
+    }
+    if (lang === 'ja') {
+      const jaCats = matchedCategories.map((c) => jaCatMap[c] || c).join('・');
+      let msg = inBudgetCount === 0
+        ? `ご指定の予算内に一致する施設が見つかりませんでした（エリア：${cName}）。以下は予算外の参考候補 ${overBudgetCount}件です：`
+        : overBudgetCount > 0
+        ? `ご希望の「${safeDisplayQuery}」に合う予算内の${jaCats || '施設'}が${inBudgetCount}件見つかりました（予算外の参考候補 ${overBudgetCount}件を含む／エリア：${cName}）：`
+        : `ご希望の「${safeDisplayQuery}」に合う${jaCats || '施設'}が${inBudgetCount}件見つかりました（エリア：${cName}）。広告の影響を受けない認証済みデータに基づく結果です。`;
+      if (hasMedical) msg += ' ※医療・健康に関するご注意：掲載情報は施設案内の参考情報であり、診療・治療については必ず有資格の医師に直接ご相談ください。';
+      return msg;
+    }
+    if (lang === 'ko') {
+      const koCats = matchedCategories.map((c) => koCatMap[c] || c).join('·');
+      let msg = inBudgetCount === 0
+        ? `요청하신 예산에 정확히 맞는 장소를 찾지 못했습니다 (지역: ${cName}). 아래는 예산 외 참고 추천 ${overBudgetCount}곳입니다:`
+        : overBudgetCount > 0
+        ? `요청하신 "${safeDisplayQuery}" 조건의 예산 내 ${koCats || '장소'} ${inBudgetCount}곳을 찾았습니다 (예산 초과 참고 ${overBudgetCount}곳 포함, 지역: ${cName}):`
+        : `요청하신 "${safeDisplayQuery}" 조건에 맞는 ${koCats || '장소'} ${inBudgetCount}곳을 찾았습니다 (지역: ${cName}). 광고 영향 없는 검증 데이터 기준입니다.`;
+      if (hasMedical) msg += ' ※의료 안내: 본 정보는 시설 탐색 참고용이며, 정확한 진료 및 상담은 반드시 면허를 보유한 전문 의료진과 직접 상의하시기 바랍니다.';
+      return msg;
+    }
+    if (lang === 'zh') {
+      const zhCats = matchedCategories.map((c) => zhCatMap[c] || c).join('·');
+      let msg = inBudgetCount === 0
+        ? `未找到符合您预算的商户（地区：${cName}），以下为超出预算的参考推荐（${overBudgetCount}家）：`
+        : overBudgetCount > 0
+        ? `已筛选出 ${inBudgetCount} 家符合预算的${zhCats || '商户'}（另有 ${overBudgetCount} 家超出预算的参考推荐，地区：${cName}）：`
+        : `已为您从认证数据库中筛选出 ${inBudgetCount} 家符合“${safeDisplayQuery}”的${zhCats || '商户'}（地区：${cName}，不含任何付费广告干扰）：`;
+      if (hasMedical) msg += ' ※医疗提示：以上信息仅作机构参考，具体诊疗请务必咨询持证专业医生。';
+      return msg;
+    }
+    if (lang === 'fr') {
+      let msg = inBudgetCount === 0
+        ? `Aucun établissement ne correspond à votre budget maximum (${cName}). Voici ${overBudgetCount} suggestion(s) de référence hors budget :`
+        : overBudgetCount > 0
+        ? `${inBudgetCount} résultat(s) dans votre budget pour « ${safeDisplayQuery} » à ${cName} (et ${overBudgetCount} option(s) hors budget à titre indicatif) :`
+        : `Orbis Aura AI a trouvé ${inBudgetCount} résultat(s) vérifié(s) pour « ${safeDisplayQuery} » à ${cName} (sans influence publicitaire) :`;
+      if (hasMedical) msg += ' Avis médical : informations à titre indicatif uniquement ; veuillez consulter un praticien diplômé.';
+      return msg;
+    }
+    if (lang === 'es') {
+      let msg = inBudgetCount === 0
+        ? `No se encontraron establecimientos dentro de su presupuesto en ${cName}. Aquí tiene ${overBudgetCount} opción(es) de referencia fuera de presupuesto:`
+        : overBudgetCount > 0
+        ? `Se encontraron ${inBudgetCount} coincidencia(s) dentro del presupuesto en ${cName} (y ${overBudgetCount} opción(es) fuera de presupuesto):`
+        : `Orbis Aura AI encontró ${inBudgetCount} resultado(s) verificado(s) para "${safeDisplayQuery}" en ${cName} (sin influencia publicitaria):`;
+      if (hasMedical) msg += ' Aviso médico: información solo orientativa; consulte directamente con un profesional sanitario autorizado.';
+      return msg;
+    }
+    if (lang === 'de') {
+      let msg = inBudgetCount === 0
+        ? `Keine passenden Einträge innerhalb Ihres Budgets in ${cName} gefunden. Hier sind ${overBudgetCount} Referenzvorschläge über dem Budget:`
+        : overBudgetCount > 0
+        ? `${inBudgetCount} Treffer im Budget in ${cName} gefunden (zuzüglich ${overBudgetCount} Empfehlung(en) über dem Budget):`
+        : `Orbis Aura KI hat ${inBudgetCount} verifizierte(n) Treffer für „${safeDisplayQuery}“ in ${cName} gefunden (ohne Werbeeinfluss):`;
+      if (hasMedical) msg += ' Medizinischer Hinweis: Nur zur Orientierung; bitte konsultieren Sie einen zugelassenen Arzt.';
+      return msg;
+    }
+    if (lang === 'ar') {
+      let msg = inBudgetCount === 0
+        ? `لم يتم العثور على أماكن ضمن ميزانيتك المحددة (${cName}). إليك ${overBudgetCount} خيار(ات) مرجعية تتجاوز الميزانية:`
+        : overBudgetCount > 0
+        ? `تم العثور على ${inBudgetCount} نتيجة مطابقة ضمن الميزانية في ${cName} (بالإضافة إلى ${overBudgetCount} خيار خارج الميزانية):`
+        : `وجد مساعد أوربس أورا ${inBudgetCount} نتيجة موثقة لـ "${safeDisplayQuery}" في ${cName} (دون أي تأثير إعلاني):`;
+      if (hasMedical) msg += ' تنبيه طبي: هذه المعلومات استرشادية فقط؛ يرجى استشارة طبيب مرخص مباشرة.';
+      return msg;
+    }
+    if (lang === 'th') {
+      let msg = inBudgetCount === 0
+        ? `ไม่พบสถานที่ที่อยู่ในงบประมาณของคุณใน ${cName} ด้านล่างนี้คือ ${overBudgetCount} ตัวเลือกอ้างอิงที่เกินงบประมาณ:`
+        : overBudgetCount > 0
+        ? `พบ ${inBudgetCount} สถานที่ที่ตรงตามงบประมาณใน ${cName} (และ ${overBudgetCount} ตัวเลือกอ้างอิงที่เกินงบประมาณ):`
+        : `Orbis Aura AI พบ ${inBudgetCount} สถานที่ที่ผ่านการยืนยันสำหรับ "${safeDisplayQuery}" ใน ${cName} (ปราศจากโฆษณาแทรกแซง):`;
+      if (hasMedical) msg += ' หมายเหตุทางการแพทย์: ข้อมูลนี้ใช้เพื่อประกอบการค้นหาเท่านั้น โปรดปรึกษาแพทย์ผู้มีใบอนุญาตโดยตรง';
+      return msg;
+    }
+    let msg = `Orbis Aura AI filtered verified ORBIS listings for "${safeDisplayQuery}"`;
+    if (cityObj) msg += ` in ${cityObj.name}`;
+    if (inBudgetCount === 0) {
+      msg += `. No exact match within your requested budget; showing ${overBudgetCount} closest out-of-budget reference option(s):`;
+    } else if (overBudgetCount > 0) {
+      msg += `. Found ${inBudgetCount} exact match(es) within budget (plus ${overBudgetCount} higher-priced reference option(s) outside budget):`;
+    } else {
+      msg += `. Found ${inBudgetCount} exact verified match(es) ranked strictly on trust and organic reviews (zero paid ad influence):`;
+    }
+    if (hasMedical) msg += ' Medical notice: Listings are for venue discovery only; please consult a licensed healthcare practitioner.';
+    return msg;
+  };
+
+  let reply = buildReplyForLang(targetLang);
   if (hasSensitivePii) {
     reply = isVi
       ? `⚠ Lưu ý bảo mật (Luật Bảo vệ Dữ liệu cá nhân 2025): Hệ thống đã tự động ẩn chuỗi số cá nhân nhạy cảm. Vui lòng không nhập số điện thoại riêng, CCCD hoặc số thẻ vào khung chat. ${reply}`
       : `⚠ Privacy Notice: Sensitive numeric identifiers were masked. Please avoid sharing personal phone numbers, IDs, or card numbers in chat. ${reply}`;
   }
-  if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
-    reply += isVi
-      ? ' Lưu ý y tế: Thông tin chỉ mang tính tham khảo cơ sở dịch vụ, vui lòng tham vấn trực tiếp bác sĩ có chứng chỉ hành nghề.'
-      : ' Medical notice: Listings are for venue discovery only; please consult a licensed healthcare practitioner.';
-  }
 
-  if (targetLang === 'ja') {
-    const jaCats = matchedCategories.map((c) => jaCatMap[c] || c).join('・');
-    const jaCity = cityObj ? jaCityMap[cityObj.id] || cityObj.name : 'グローバル';
-    reply = !hasExactBudgetMatch
-      ? `ご指定の予算内に一致する施設が見つかりませんでした（エリア：${jaCity}）。以下は予算外の参考候補 ${topRecommendations.length}件です：`
-      : `ご希望の「${safeDisplayQuery}」に合う${jaCats || '施設'}が${topRecommendations.length}件見つかりました（エリア：${jaCity}）。広告の影響を受けない認証済みデータに基づく結果です。`;
-    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
-      reply += ' ※医療・健康に関するご注意：掲載情報は施設案内の参考情報であり、診療・治療については必ず有資格の医師に直接ご相談ください。';
-    }
-  } else if (targetLang === 'ko') {
-    const koCats = matchedCategories.map((c) => koCatMap[c] || c).join('·');
-    const koCity = cityObj ? koCityMap[cityObj.id] || cityObj.name : '글로벌';
-    reply = !hasExactBudgetMatch
-      ? `요청하신 예산에 정확히 맞는 장소를 찾지 못했습니다 (지역: ${koCity}). 아래는 예산 외 참고 추천 ${topRecommendations.length}곳입니다:`
-      : `요청하신 "${safeDisplayQuery}" 조건에 맞는 ${koCats || '장소'} ${topRecommendations.length}곳을 찾았습니다 (지역: ${koCity}). 광고 영향 없는 검증 데이터 기준입니다.`;
-    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
-      reply += ' ※의료 안내: 본 정보는 시설 탐색 참고용이며, 정확한 진료 및 상담은 반드시 면허를 보유한 전문 의료진과 직접 상의하시기 바랍니다.';
-    }
-  } else if (targetLang === 'zh') {
-    const zhCats = matchedCategories.map((c) => zhCatMap[c] || c).join('·');
-    const zhCity = cityObj ? zhCityMap[cityObj.id] || cityObj.name : '全球';
-    reply = !hasExactBudgetMatch
-      ? `未找到符合您预算的商户（地区：${zhCity}），以下为超出预算的参考推荐（${topRecommendations.length}家）：`
-      : `已为您从认证数据库中筛选出 ${topRecommendations.length} 家符合“${safeDisplayQuery}”的${zhCats || '商户'}（地区：${zhCity}，不含任何付费广告干扰）：`;
-    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
-      reply += ' ※医疗提示：以上信息仅作机构参考，具体诊疗请务必咨询持证专业医生。';
-    }
-  } else if (targetLang === 'fr') {
-    const frCity = cityObj ? (cityObj.id === 'city_hcmc' ? 'Hô Chi Minh-Ville' : cityObj.name) : 'Monde';
-    reply = !hasExactBudgetMatch
-      ? `Aucun établissement ne correspond à votre budget maximum (${frCity}). Voici ${topRecommendations.length} suggestion(s) de référence hors budget :`
-      : `Orbis Aura AI a trouvé ${topRecommendations.length} résultat(s) vérifié(s) pour « ${safeDisplayQuery} » à ${frCity} (sans influence publicitaire) :`;
-    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
-      reply += ' Avis médical : informations à titre indicatif uniquement ; veuillez consulter un praticien diplômé.';
-    }
-  }
-
-  // Optional Commercial Gemini 2.0 Flash Enhancement for languages without curated deterministic templates
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey && topRecommendations.length > 0 && !['vi', 'ja', 'ko', 'zh', 'fr'].includes(targetLang)) {
-    try {
-      const summaryCtx = topRecommendations
-        .map((r, i) => {
-          const b = r.business as Record<string, unknown>;
-          return `${i + 1}. ${String(b.name)} (${String(b.category_name)}, ${String(b.city_name)}, ★${String(b.rating)}, $${String(b.avg_spend_usd)})`;
-        })
-        .join('\n');
-      const gRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: ORBIS_AURA_SYSTEM_PROMPT }] },
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `Respond in language "${params.targetLang || detectedLang}" in 2 concise sentences recommending ONLY from these verified venues for "${safeDisplayQuery}":\n${summaryCtx}`,
-                  },
-                ],
-              },
-            ],
-          }),
-        }
-      );
-      if (gRes.ok) {
-        const gJson = (await gRes.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-        const aiText = gJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (aiText) reply = aiText;
-      }
-    } catch {
-      // Fallback seamlessly to local deterministic reply
-    }
-  } else if (params.targetLang && params.targetLang !== 'en' && !isVi) {
-    const translatedReply = await translateText(reply, params.targetLang, 'en');
-    reply = translatedReply.translatedText;
-  }
+  const EXPLAIN_BY_LANG: Record<string, string> = {
+    vi: 'Kết quả do Trợ lý AI Orbis Aura tổng hợp từ dữ liệu địa điểm xác thực của ORBIS, xếp hạng tự nhiên và tách biệt hoàn toàn với quảng cáo (tuân thủ Luật AI 2025 & Luật Bảo vệ người tiêu dùng).',
+    en: 'Orbis Aura parses multilingual intent and ranks strictly on organic ratings, verified visit density, and vertical attribute fit. Sponsored ads never influence Aura rankings.',
+    ja: 'Orbis Aura は多言語の意図を解析し、認証済みレビュー・信頼指数・業種適合度のみで順位付けしています（広告による順位操作はありません）。',
+    ko: 'Orbis Aura는 다국어 의도를 분석해 검증된 방문 리뷰와 신뢰 지수만으로 순위를 산정하며 광고의 영향을 받지 않습니다.',
+    zh: 'Orbis Aura 基于多语言意图解析，仅依据真实评价、可信度与行业匹配度排序，绝不受付费广告影响。',
+    fr: 'Orbis Aura analyse votre demande et classe les lieux uniquement selon les avis vérifiés et la pertinence métier, sans influence publicitaire.',
+    es: 'Orbis Aura analiza su solicitud y ordena los resultados únicamente por reseñas verificadas y confianza orgánica, sin influencia publicitaria.',
+    de: 'Orbis Aura wertet Ihre Anfrage mehrsprachig aus und sortiert streng nach verifizierten Bewertungen und Vertrauen – ohne Werbeeinfluss.',
+    ar: 'يحلل مساعد أوربس أورا طلبك ويرتب النتائج بناءً على التقييمات الموثقة ومؤشر الثقة فقط، دون أي تأثير إعلاني.',
+    th: 'Orbis Aura วิเคราะห์ความต้องการหลายภาษาและจัดอันดับจากรีวิวจริงและดัชนีความน่าเชื่อถือเท่านั้น ปราศจากโฆษณาแทรกแซง',
+  };
 
   return {
     query: safeDisplayQuery,
@@ -766,13 +833,11 @@ export async function runAuraConcierge(params: {
     extractedIntent: {
       city: cityObj?.name || (isVi ? 'Toàn cầu' : 'Global (All Cities)'),
       categories: matchedCategories.length > 0 ? matchedCategories : [isVi ? 'Mọi ngành nghề' : 'All Verticals'],
-      budget: maxPriceTier ? (isVi ? 'Tiết kiệm' : 'Budget-Friendly') : minPriceTier ? (isVi ? 'Cao cấp' : 'Premium / Luxury') : (isVi ? 'Linh hoạt' : 'Flexible'),
+      budget: parsedBudgetLabel || (maxPriceTier ? (isVi ? 'Tiết kiệm' : 'Budget-Friendly') : minPriceTier ? (isVi ? 'Cao cấp' : 'Premium / Luxury') : (isVi ? 'Linh hoạt' : 'Flexible')),
     },
     reply,
     recommendations: topRecommendations,
-    explainability: isVi
-      ? 'Kết quả do Trợ lý AI Orbis Aura tổng hợp từ dữ liệu địa điểm xác thực của ORBIS, xếp hạng tự nhiên và tách biệt hoàn toàn với quảng cáo (tuân thủ Luật AI 2025 & Luật Bảo vệ người tiêu dùng).'
-      : 'Orbis Aura parses multilingual intent and ranks strictly on organic ratings, verified visit density, and vertical attribute fit. Sponsored ads never influence Aura rankings.',
+    explainability: EXPLAIN_BY_LANG[targetLang] || EXPLAIN_BY_LANG.en,
   };
 }
 

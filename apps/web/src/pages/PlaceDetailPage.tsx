@@ -69,7 +69,7 @@ export const PlaceDetailPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'reviews' | 'qa'>('overview');
 
   // Booking & Transaction states
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = new Date().toLocaleDateString('en-CA');
   const [selectedBranchId, setSelectedBranchId] = useState('');
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [bookingDate, setBookingDate] = useState(() => new Date(Date.now() + 86400_000).toISOString().slice(0, 10));
@@ -622,6 +622,11 @@ export const PlaceDetailPage: React.FC = () => {
                 {business.website && (
                   <span className="inline-flex items-center gap-1.5 truncate">
                     <Globe className="w-3.5 h-3.5 text-stone-400" /> {business.website.replace(/^https?:\/\//, '')}
+                    {business.website.includes('.example.com') && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-zinc-800 text-stone-500">
+                        {selectedLang === 'vi' ? 'Minh họa' : 'Demo'}
+                      </span>
+                    )}
                   </span>
                 )}
               </div>
@@ -771,12 +776,29 @@ export const PlaceDetailPage: React.FC = () => {
                       'Insurance Partners': 'Bảo hiểm liên kết',
                       'Wait Time Avg': 'Thời gian chờ TB',
                       Languages: 'Ngôn ngữ phục vụ',
+                      'Recommended Ages': 'Độ tuổi phù hợp',
+                      'Safety Certification': 'Chứng nhận an toàn',
+                      'Parent Lounge': 'Khu chờ phụ huynh',
+                      'Café Onsite': 'Quán cà phê tại chỗ',
+                    };
+                    const attrValVi: Record<string, string> = {
+                      'TUV SUD & Soft-Fall Certified': 'Chứng nhận an toàn TUV SUD & Sàn cao su giảm chấn',
+                      'TUV SUD Certified & Soft-Fall Flooring': 'Chứng nhận an toàn TUV SUD & Sàn cao su giảm chấn',
+                      'Smart Casual': 'Lịch sự thoải mái (Smart Casual)',
+                      'Full Plant-Based Tasting Available': 'Có thực đơn thuần chay đầy đủ',
+                      'Contemporary Vietnamese Wood-Fire': 'Ẩm thực Việt đương đại nướng củi',
+                      'Smoked Phu Quoc Cobia & Fermented Chili Glaze': 'Cá bớp Phú Quốc hun khói & Sốt ớt lên men',
+                      'Specialty Coffee & High-Speed Wi-Fi': 'Cà phê đặc sản & Wi-Fi tốc độ cao',
+                      'Organic Kids Kitchen': 'Bếp ăn hữu cơ cho bé',
+                      '1 – 12 Years': '1 – 12 tuổi',
                     };
                     const label = selectedLang === 'vi' ? attrVi[k] || k : k;
+                    const valStr = String(v);
+                    const displayVal = selectedLang === 'vi' ? attrValVi[valStr] || valStr : valStr;
                     return (
                       <div key={k} className="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400">{label}</div>
-                        <div className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-100 mt-0.5">{v}</div>
+                        <div data-no-translate={selectedLang === 'vi' && attrVi[k] ? 'true' : undefined} className="text-[11px] font-bold uppercase tracking-wider text-stone-400">{label}</div>
+                        <div data-no-translate={selectedLang === 'vi' && attrValVi[valStr] ? 'true' : undefined} className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-100 mt-0.5">{displayVal}</div>
                       </div>
                     );
                   })}
@@ -1120,8 +1142,8 @@ export const PlaceDetailPage: React.FC = () => {
               }`}
             >
               <Stamp className={`w-4 h-4 shrink-0 ${checkedInBadge ? 'text-white' : 'text-emerald-600'}`} />
-              <span key={checkedInBadge || 'checkin-idle'} className="truncate">
-                {checkedInBadge ? `✓ ${checkedInBadge}` : 'Check-In'}
+              <span data-no-translate="true" key={checkedInBadge || 'checkin-idle'} className="truncate">
+                {checkedInBadge ? `✓ ${checkedInBadge}` : selectedLang === 'vi' ? 'Check-in tại điểm' : 'Check-In'}
               </span>
             </button>
           </div>
@@ -1134,7 +1156,16 @@ export const PlaceDetailPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <h3 data-no-translate="true" className="font-display font-bold text-base flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-rose-600" />{' '}
-                {selectedLang === 'vi' && business.booking_flow === 'table_reservation' ? 'Đặt bàn' : flowMeta.title}
+                {selectedLang === 'vi'
+                  ? ({
+                      table_reservation: 'Đặt bàn',
+                      room_stay: 'Đặt phòng lưu trú',
+                      ticket_entry: 'Đặt vé theo khung giờ',
+                      home_dispatch: 'Đặt lịch thợ tại nhà',
+                      consultation_lead: 'Đặt lịch tư vấn',
+                      time_slot_appointment: 'Đặt lịch hẹn',
+                    }[business.booking_flow] || flowMeta.title)
+                  : flowMeta.title}
               </h3>
               <span data-no-translate="true" className="text-xs font-bold text-stone-600 dark:text-stone-300 tabular-nums text-end">
                 {(() => {
@@ -1166,10 +1197,14 @@ export const PlaceDetailPage: React.FC = () => {
                 {(() => {
                   const selSvc = services.find((s) => s.id === selectedServiceId);
                   if (!selSvc || selSvc.price_usd <= 0) return null;
-                  const isFixedPkg = /(for 2|suite|consultation|tư vấn|khám|checkup|day|package|gói)/i.test(selSvc.name);
+                  const isTicket = business.booking_flow === 'ticket_entry' || /(pass|ticket|vé)/i.test(selSvc.name);
+                  const isFixedPkg = !isTicket && /(for 2|for 4|suite|consultation|tư vấn|khám|checkup|package|gói|bundle)/i.test(selSvc.name);
                   const unitLocal = getRoundedLocalAmount(selSvc.price_usd, selectedCurrency);
                   const safeGuests = Math.max(1, Number.isFinite(partySize) ? partySize : 1);
                   const totalLocal = isFixedPkg ? unitLocal : unitLocal * safeGuests;
+                  const unitWord = isTicket
+                    ? (selectedLang === 'vi' ? 'vé' : 'tickets')
+                    : (selectedLang === 'vi' ? 'khách' : 'guests');
                   return (
                     <div data-no-translate="true" className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
                       <span>
@@ -1177,7 +1212,7 @@ export const PlaceDetailPage: React.FC = () => {
                           ? selectedLang === 'vi'
                             ? 'Giá trọn gói / lượt'
                             : 'Fixed package / visit'
-                          : `${safeGuests} ${selectedLang === 'vi' ? 'khách' : 'guests'} × ${formatLocalAmount(unitLocal, selectedCurrency)}`}
+                          : `${safeGuests} ${unitWord} × ${formatLocalAmount(unitLocal, selectedCurrency)}`}
                       </span>
                       <span className="font-bold text-rose-600 dark:text-rose-400">
                         {selectedLang === 'vi' ? 'Tổng dự kiến:' : 'Est. total:'} {formatLocalAmount(totalLocal, selectedCurrency)}
@@ -1190,14 +1225,21 @@ export const PlaceDetailPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Date</label>
+                <label className="text-[11px] font-semibold text-stone-500 block mb-1">
+                  {selectedLang === 'vi' ? 'Ngày' : 'Date'}
+                </label>
                 <input
                   type="date"
                   min={todayStr}
                   value={bookingDate}
                   onChange={(e) => {
-                    setBookingDate(e.target.value);
-                    setBookingError(null);
+                    const val = e.target.value;
+                    setBookingDate(val);
+                    if (val && val < todayStr) {
+                      setBookingError(selectedLang === 'vi' ? 'Không thể chọn ngày trong quá khứ.' : 'Past dates are not allowed.');
+                    } else {
+                      setBookingError(null);
+                    }
                   }}
                   className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
                 />
@@ -1261,7 +1303,16 @@ export const PlaceDetailPage: React.FC = () => {
               className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm transition cursor-pointer shadow-sm"
             >
               <span data-no-translate="true">
-                {selectedLang === 'vi' && business.booking_flow === 'table_reservation' ? 'Xác nhận đặt bàn' : flowMeta.cta}
+                {selectedLang === 'vi'
+                  ? ({
+                      table_reservation: 'Xác nhận đặt bàn',
+                      room_stay: 'Xác nhận đặt phòng',
+                      ticket_entry: 'Đặt vé tham quan',
+                      home_dispatch: 'Đặt lịch thợ tại nhà',
+                      consultation_lead: 'Xác nhận lịch tư vấn',
+                      time_slot_appointment: 'Xác nhận đặt lịch hẹn',
+                    }[business.booking_flow] || flowMeta.cta)
+                  : flowMeta.cta}
               </span>
             </button>
 

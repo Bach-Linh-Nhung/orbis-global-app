@@ -81,6 +81,7 @@ export const GuidesPage: React.FC = () => {
             <button
               type="button"
               key={g.id}
+              aria-pressed={guideFilter === g.id}
               onClick={() => setGuideFilter(g.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
                 guideFilter === g.id ? 'bg-amber-400 text-slate-950 shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white'

@@ -154,9 +154,17 @@ export async function translateText(
       '鰻重 特上 ご飯大盛り': 'Cơm lươn nướng Unaju Thượng Hạng (phần cơm lớn)',
       '鰻重': 'Cơm lươn nướng Unaju',
       'Wood-fired seasonal Vietnamese tasting & heritage craft cocktails':
-        'Thực đơn Việt theo mùa chế biến trên lửa củi, kết hợp cocktail thủ công truyền thống',
+        'Thực đơn nếm thử món Việt đương đại nướng củi theo mùa & cocktail thủ công',
+      'Celebrating Mekong Delta harvests and Central Highlands spices over open lychee-wood fire, paired with small-lot Vietnamese specialty coffee and botanical cocktails.':
+        'Tôn vinh nông sản Đồng bằng sông Cửu Long và gia vị Tây Nguyên trên bếp củi nhãn, kết hợp cà phê đặc sản Việt Nam rang mộc và cocktail thảo mộc.',
       'TUV SUD Certified & Soft-Fall Flooring':
-        'Chứng nhận an toàn TUV SUD & Sàn chống va đập mềm',
+        'Chứng nhận an toàn TUV SUD & Sàn cao su giảm chấn',
+      'TUV SUD & Soft-Fall Certified':
+        'Chứng nhận an toàn TUV SUD & Sàn cao su giảm chấn',
+      'Biophilic indoor-outdoor adventure park, robotics lab & parent specialty café':
+        'Công viên khám phá khoa học xanh trong nhà & ngoài trời, phòng lab robot và quán cà phê cho phụ huynh',
+      'Designed by Nordic play architects for ages 1–12, featuring treetop net mazes, water-physics playstreams, toddler sensory domes, and spotless nursing suites.':
+        'Thiết kế bởi kiến trúc sư sân chơi Bắc Âu dành cho bé 1–12 tuổi, gồm mê cung lưới trên cao, khu vui chơi tương tác nước & vật lý, vòm giác quan cho trẻ nhỏ và phòng chăm sóc bé sạch sẽ.',
       'Pain-free biofilm removal + digital cavity screening':
         'Làm sạch mảng bám không đau & Quét khoang miệng 3D kỹ thuật số',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
@@ -327,9 +335,17 @@ export async function translateText(
       '鰻重 特上 ご飯大盛り': 'Cơm lươn nướng Unaju Thượng Hạng (phần cơm lớn)',
       '鰻重': 'Cơm lươn nướng Unaju',
       'Wood-fired seasonal Vietnamese tasting & heritage craft cocktails':
-        'Thực đơn Việt theo mùa chế biến trên lửa củi, kết hợp cocktail thủ công truyền thống',
+        'Thực đơn nếm thử món Việt đương đại nướng củi theo mùa & cocktail thủ công',
+      'Celebrating Mekong Delta harvests and Central Highlands spices over open lychee-wood fire, paired with small-lot Vietnamese specialty coffee and botanical cocktails.':
+        'Tôn vinh nông sản Đồng bằng sông Cửu Long và gia vị Tây Nguyên trên bếp củi nhãn, kết hợp cà phê đặc sản Việt Nam rang mộc và cocktail thảo mộc.',
       'TUV SUD Certified & Soft-Fall Flooring':
-        'Chứng nhận an toàn TUV SUD & Sàn chống va đập mềm',
+        'Chứng nhận an toàn TUV SUD & Sàn cao su giảm chấn',
+      'TUV SUD & Soft-Fall Certified':
+        'Chứng nhận an toàn TUV SUD & Sàn cao su giảm chấn',
+      'Biophilic indoor-outdoor adventure park, robotics lab & parent specialty café':
+        'Công viên khám phá khoa học xanh trong nhà & ngoài trời, phòng lab robot và quán cà phê cho phụ huynh',
+      'Designed by Nordic play architects for ages 1–12, featuring treetop net mazes, water-physics playstreams, toddler sensory domes, and spotless nursing suites.':
+        'Thiết kế bởi kiến trúc sư sân chơi Bắc Âu dành cho bé 1–12 tuổi, gồm mê cung lưới trên cao, khu vui chơi tương tác nước & vật lý, vòm giác quan cho trẻ nhỏ và phòng chăm sóc bé sạch sẽ.',
       'Pain-free biofilm removal + digital cavity screening':
         'Làm sạch mảng bám không đau & Quét khoang miệng 3D kỹ thuật số',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',

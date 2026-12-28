@@ -7,6 +7,21 @@ export function seedDatabase(force = false): void {
   const existing = db.prepare('SELECT COUNT(*) as cnt FROM categories').get() as { cnt: number };
   if (existing.cnt > 0 && !force) {
     ensureCompanyTierAccounts();
+    const extraRevs: Array<[string, string, string, number, Record<string, number>, string, string, number, string[]]> = [
+      ['rev_31', 'biz_canopy_kids_sg', 'usr_consumer', 4.8, { Safety: 4.9, Fun: 4.8, Cleanliness: 4.8 }, 'Clean indoor science play park with soft-fall flooring and super attentive staff. Great family morning in Sentosa.', 'en', 28, ['Family Friendly', 'Safe']],
+      ['rev_32', 'biz_bloomsbury_academy', 'usr_consumer', 4.8, { Instruction: 4.9, Materials: 4.8, Value: 4.7 }, 'Small executive cohort with practical business English coaching right near Russell Square.', 'en', 120, ['Executive', 'Small Cohort']],
+      ['rev_33', 'biz_hongdae_velvet', 'usr_creator1', 4.8, { Sound: 4.9, Comfort: 4.8, Selection: 4.8 }, 'Private Dolby Atmos screening lounge with craft mocktails and zero crowd noise right in Hongdae.', 'en', 36, ['Private Cinema', 'Dolby Atmos']],
+      ['rev_34', 'biz_shoreditch_atelier', 'usr_consumer', 4.8, { Craftsmanship: 4.9, Workspace: 4.8, Coffee: 4.7 }, 'Quiet Shoreditch studio loft with attentive bespoke fitting and specialty pour-over coffee onsite.', 'en', 180, ['Bespoke', 'Quiet Workspace']],
+    ];
+    const insExtra = db.prepare(
+      `INSERT OR IGNORE INTO reviews
+       (id, business_id, user_id, overall_rating, dimension_scores, content, detected_lang, spend_usd, tags, is_verified_visit, helpful_count, fraud_score, fraud_reasons, moderation_status, merchant_reply)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 7, 0, '[]', 'approved', NULL)`
+    );
+    for (const r of extraRevs) {
+      insExtra.run(r[0], r[1], r[2], r[3], JSON.stringify(r[4]), r[5], r[6], r[7], JSON.stringify(r[8]));
+    }
+    db.exec(`UPDATE businesses SET review_count = (SELECT COUNT(*) FROM reviews WHERE business_id = businesses.id AND moderation_status = 'approved')`);
     return;
   }
 
@@ -921,6 +936,8 @@ export function seedDatabase(force = false): void {
     ['rev_30', 'biz_benthanh_atelier_d1', 'usr_creator2', 4.9, { Selection: 5, Layout: 4.9, Value: 4.8 }, 'Lụa Bảo Lộc dệt tinh xảo, hộp quà sơn mài sang trọng — rất hợp mua làm quà tặng đối tác nước ngoài.', 'vi', 65, ['Bao Loc Silk', 'Gift Wrapping'], 1, 11, 0, 'approved', null],
     ['rev_31', 'biz_canopy_kids_sg', 'usr_consumer', 4.8, { Safety: 4.9, Fun: 4.8, Cleanliness: 4.8 }, 'Clean indoor science play park with soft-fall flooring and super attentive staff. Great family morning in Sentosa.', 'en', 28, ['Family Friendly', 'Safe'], 1, 9, 0, 'approved', null],
     ['rev_32', 'biz_bloomsbury_academy', 'usr_consumer', 4.8, { Instruction: 4.9, Materials: 4.8, Value: 4.7 }, 'Small executive cohort with practical business English coaching right near Russell Square.', 'en', 120, ['Executive', 'Small Cohort'], 1, 7, 0, 'approved', null],
+    ['rev_33', 'biz_hongdae_velvet', 'usr_creator1', 4.8, { Sound: 4.9, Comfort: 4.8, Selection: 4.8 }, 'Private Dolby Atmos screening lounge with craft mocktails and zero crowd noise right in Hongdae.', 'en', 36, ['Private Cinema', 'Dolby Atmos'], 1, 8, 0, 'approved', null],
+    ['rev_34', 'biz_shoreditch_atelier', 'usr_consumer', 4.8, { Craftsmanship: 4.9, Workspace: 4.8, Coffee: 4.7 }, 'Quiet Shoreditch studio loft with attentive bespoke fitting and specialty pour-over coffee onsite.', 'en', 180, ['Bespoke', 'Quiet Workspace'], 1, 6, 0, 'approved', null],
     // Also add 1 flagged suspicious review so Admin Moderation Queue works immediately!
     ['rev_flagged_1', 'biz_saigon_hearth', 'usr_consumer', 5.0, { Taste: 5, Ambiance: 5, Service: 5 }, 'GUARANTEED #1 BEST DEAL DM FOR PROMO http://spam-promo.example.com whatsapp me +84999111222 free voucher click!!!', 'en', 10, [], 0, 0, 86, 'flagged', null],
   ];

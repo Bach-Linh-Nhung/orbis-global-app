@@ -171,30 +171,40 @@ export const MapExplorerPage: React.FC = () => {
           const avgLng = group.reduce((s, b) => s + b.lng, 0) / group.length;
           const pt = map.latLngToContainerPoint([avgLat, avgLng]);
           const displayLabel = localizeRegion(label);
+          const mapSize = map.getSize();
           const estW = isNarrow ? Math.max(78, displayLabel.length * 7.2 + 34) : 112;
           const estH = 30;
-          const baseAnchorX = isNarrow ? Math.round(estW / 2) : 50;
+          const minAnchorX = pt.x - (mapSize.x - 8 - estW);
+          const maxAnchorX = pt.x - 8;
+          const clampAnchorX = (ax: number) => Math.max(minAnchorX, Math.min(maxAnchorX, ax));
+          const minAnchorY = pt.y - (mapSize.y - 12 - estH);
+          const maxAnchorY = pt.y - 44;
+          const clampAnchorY = (ay: number) => Math.max(minAnchorY, Math.min(maxAnchorY, ay));
+          const baseAnchorX = clampAnchorX(isNarrow ? Math.round(estW / 2) : 50);
           let anchorX = baseAnchorX;
-          let anchorY = 15;
+          let anchorY = clampAnchorY(15);
           const pad = isNarrow ? 8 : 6;
           const overlaps = (ax: number, ay: number) => {
             const left = pt.x - ax;
             const right = left + estW;
             const top = pt.y - ay;
             const bottom = top + estH;
+            if (left < 6 || right > mapSize.x - 6 || top < 40 || bottom > mapSize.y - 10) return true;
             return placedBoxes.some(
               (b) => !(right + pad <= b.left || left >= b.right + pad || bottom + pad <= b.top || top >= b.bottom + pad)
             );
           };
           const candidates: Array<[number, number]> = [
-            [baseAnchorX, 15],
-            [baseAnchorX, -24],
-            [baseAnchorX, 54],
-            [baseAnchorX, -62],
-            [baseAnchorX, 92],
-            [baseAnchorX, -100],
-            [baseAnchorX + 34, -24],
-            [baseAnchorX - 34, -62],
+            [baseAnchorX, clampAnchorY(15)],
+            [baseAnchorX, clampAnchorY(-24)],
+            [baseAnchorX, clampAnchorY(54)],
+            [baseAnchorX, clampAnchorY(-62)],
+            [baseAnchorX, clampAnchorY(92)],
+            [baseAnchorX, clampAnchorY(-100)],
+            [clampAnchorX(baseAnchorX + 34), clampAnchorY(-24)],
+            [clampAnchorX(baseAnchorX - 34), clampAnchorY(-62)],
+            [clampAnchorX(baseAnchorX + 48), clampAnchorY(54)],
+            [clampAnchorX(baseAnchorX - 48), clampAnchorY(54)],
           ];
           for (const [cx, cy] of candidates) {
             if (!overlaps(cx, cy)) {

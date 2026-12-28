@@ -301,8 +301,12 @@ export const ExplorePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setMenuTranslatorOpen((v) => !v)}
-            title={isVi ? 'Dịch Menu' : 'Translate Menu'}
-            aria-label={isVi ? 'Dịch Menu' : 'Translate Menu'}
+            title={
+              ({ vi: 'Dịch Menu', fr: 'Traduire le menu', ja: 'メニュー翻訳', ko: '메뉴 번역', zh: '菜单翻译', es: 'Traducir menú', de: 'Menü übersetzen', ar: 'ترجمة القائمة', th: 'แปลเมนู' }[selectedLang] || 'Translate Menu')
+            }
+            aria-label={
+              ({ vi: 'Dịch Menu', fr: 'Traduire le menu', ja: 'メニュー翻訳', ko: '메뉴 번역', zh: '菜单翻译', es: 'Traducir menú', de: 'Menü übersetzen', ar: 'ترجمة القائمة', th: 'แปลเมนู' }[selectedLang] || 'Translate Menu')
+            }
             className="p-1 rounded-full text-stone-500 hover:text-rose-600 cursor-pointer shrink-0"
           >
             <Languages className="w-4 h-4" />
@@ -331,7 +335,21 @@ export const ExplorePage: React.FC = () => {
       )}
 
       {/* Inline Quick Menu Translator Drawer */}
-      {menuTranslatorOpen && (
+      {menuTranslatorOpen && (() => {
+        const MENU_UI: Record<string, { title: string; close: string; ph: string }> = {
+          vi: { title: 'Dịch nhanh thực đơn / bảng giá nước ngoài', close: 'Đóng Dịch Menu', ph: 'Nhập tên món (vd: 大トロおまかせ, 味噌ラーメン...)' },
+          en: { title: 'Quick Menu & Price List Translator', close: 'Close Menu Translator', ph: 'Paste menu item...' },
+          ja: { title: 'メニュー・料金表クイック翻訳', close: '翻訳を閉じる', ph: '料理名を入力 (例: phở bò, 大トロおまかせ...)' },
+          ko: { title: '메뉴판·가격표 빠른 번역', close: '번역 닫기', ph: '메뉴 입력 (예: phở bò, 大トロおまかせ...)' },
+          zh: { title: '菜单与价目表快速翻译', close: '关闭翻译', ph: '输入菜品名称...' },
+          fr: { title: 'Traducteur rapide de menu et tarifs', close: 'Fermer le traducteur', ph: 'Collez un plat du menu (ex. 大トロおまかせ)...' },
+          es: { title: 'Traductor rápido de menús y precios', close: 'Cerrar traductor', ph: 'Pega un plato del menú...' },
+          de: { title: 'Schnellübersetzer für Speisekarten & Preise', close: 'Übersetzer schließen', ph: 'Menüpunkt einfügen...' },
+          ar: { title: 'مترجم سريع للقوائم والأسعار', close: 'إغلاق المترجم', ph: 'الصق اسم الطبق...' },
+          th: { title: 'แปลเมนูและราคาแบบด่วน', close: 'ปิดตัวแปลเมนู', ph: 'วางชื่อเมนู...' },
+        };
+        const mui = MENU_UI[selectedLang] || MENU_UI.en;
+        return (
         <form
           onSubmit={handleTranslateMenu}
           data-no-translate="true"
@@ -339,15 +357,7 @@ export const ExplorePage: React.FC = () => {
         >
           <div className="flex items-center justify-between text-xs font-bold">
             <span>
-              {selectedLang === 'ja'
-                ? 'メニュー・料金表クイック翻訳'
-                : selectedLang === 'ko'
-                ? '메뉴판·가격표 빠른 번역'
-                : selectedLang === 'zh'
-                ? '菜单与价目表快速翻译'
-                : isVi
-                ? 'Dịch nhanh thực đơn / bảng giá nước ngoài'
-                : 'Quick Menu & Price List Translator'}{' '}
+              {mui.title}{' '}
               <span className="ms-1 px-1.5 py-0.5 rounded bg-teal-50 dark:bg-zinc-800 text-teal-700 dark:text-teal-300 text-[10px]">
                 → {selectedLang.toUpperCase()}
               </span>
@@ -355,7 +365,7 @@ export const ExplorePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setMenuTranslatorOpen(false)}
-              aria-label={isVi ? 'Đóng Dịch Menu' : 'Close Menu Translator'}
+              aria-label={mui.close}
               className="text-stone-400 cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -366,15 +376,7 @@ export const ExplorePage: React.FC = () => {
               type="text"
               value={menuInput}
               onChange={(e) => setMenuInput(e.target.value)}
-              placeholder={
-                selectedLang === 'ja'
-                  ? '料理名を入力 (例: phở bò, 大トロおまかせ...)'
-                  : selectedLang === 'ko'
-                  ? '메뉴 입력 (예: phở bò, 大トロおまかせ...)'
-                  : isVi
-                  ? 'Nhập tên món (vd: 大トロおまかせ, 味噌ラーメン...)'
-                  : 'Paste menu item...'
-              }
+              placeholder={mui.ph}
               className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
             />
             <button type="submit" disabled={translatingMenu} className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer shrink-0">
@@ -383,7 +385,8 @@ export const ExplorePage: React.FC = () => {
           </div>
           {menuResult && <div className="text-xs p-2.5 rounded-xl bg-teal-50 dark:bg-zinc-800 text-stone-800 dark:text-stone-100">{menuResult}</div>}
         </form>
-      )}
+        );
+      })()}
 
       {/* 2. Clean 2×4 Large Category Icon Grid (8 spacious tiles — zero truncation on 390px!) */}
       <section className="bg-white dark:bg-zinc-900/90 rounded-3xl p-4 border border-stone-200/70 dark:border-zinc-800 shadow-2xs space-y-3">

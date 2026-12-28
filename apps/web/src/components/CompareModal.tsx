@@ -47,6 +47,7 @@ export const CompareModal: React.FC = () => {
     'Smart Casual': 'Lịch sự thoải mái (Smart Casual)',
     'Heirloom Pho Broth & Wood-Roasted Duck': 'Nước dùng Phở gia truyền & Vịt nướng củi',
     'Smoked Phu Quoc Cobia & Fermented Chili Glaze': 'Cá bớp Phú Quốc hun khói & Sốt ớt lên men',
+    'Pescatarian / Shellfish-free upon request': 'Có thực đơn ăn cá / không giáp xác theo yêu cầu',
   };
 
   const formatAttrValue = (val: string) => {
