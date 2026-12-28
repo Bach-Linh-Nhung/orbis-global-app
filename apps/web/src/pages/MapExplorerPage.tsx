@@ -117,9 +117,10 @@ export const MapExplorerPage: React.FC = () => {
 
       // Cluster nearby venues when zoomed out (< 10) so World View never looks messy or overlaps
       if (currentZoom < 10) {
+        const isNarrow = map.getSize().x < 540;
         const groups = new Map<string, { label: string; items: Business[] }>();
         items.forEach((biz) => {
-          // At global overview (zoom <= 4), group adjacent hubs (London+Paris -> Europe, Tokyo+Seoul -> East Asia)
+          // At global overview (zoom <= 4), group adjacent hubs (London+Paris -> Europe, Tokyo+Seoul -> East Asia, and HCMC+SG -> SE Asia on narrow mobile)
           if (currentZoom <= 4) {
             let regionKey = biz.city_id;
             let regionLabel = biz.city_name;
@@ -129,6 +130,9 @@ export const MapExplorerPage: React.FC = () => {
             } else if (biz.city_id === 'city_tokyo' || biz.city_id === 'city_seoul') {
               regionKey = 'region_east_asia';
               regionLabel = 'East Asia';
+            } else if (isNarrow && (biz.city_id === 'city_hcmc' || biz.city_id === 'city_singapore')) {
+              regionKey = 'region_se_asia';
+              regionLabel = 'SE Asia';
             }
             const entry = groups.get(regionKey) || { label: regionLabel, items: [] };
             entry.items.push(biz);
@@ -142,19 +146,21 @@ export const MapExplorerPage: React.FC = () => {
         });
 
         const placedPoints: Array<{ x: number; y: number }> = [];
-        const isNarrow = map.getSize().x < 540;
         const localizeRegion = (lbl: string) => {
           if (selectedLang === 'vi') {
             if (lbl === 'Europe') return 'Châu Âu';
             if (lbl === 'East Asia') return 'Đông Á';
+            if (lbl === 'SE Asia') return 'Đông Nam Á';
             if (lbl === 'Ho Chi Minh City') return 'TP. Hồ Chí Minh';
           } else if (selectedLang === 'ja') {
             if (lbl === 'Europe') return 'ヨーロッパ';
             if (lbl === 'East Asia') return '東アジア';
+            if (lbl === 'SE Asia') return '東南アジア';
             if (lbl === 'Ho Chi Minh City') return 'ホーチミン市';
           } else if (selectedLang === 'ko') {
             if (lbl === 'Europe') return '유럽';
             if (lbl === 'East Asia') return '동아시아';
+            if (lbl === 'SE Asia') return '동남아';
             if (lbl === 'Ho Chi Minh City') return '호찌민시';
           }
           return lbl;
