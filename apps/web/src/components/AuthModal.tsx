@@ -5,7 +5,7 @@ import { apiRequest } from '../lib/api';
 import type { User } from '../types';
 
 export const AuthModal: React.FC = () => {
-  const { authModalOpen, setAuthModalOpen, setAuthSession, loginDemo, demoMode, notify, selectedLang } = useApp();
+  const { authModalOpen, setAuthModalOpen, setAuthSession, loginDemo, demoMode, notify, selectedLang, t } = useApp();
   const isVi = selectedLang === 'vi';
   const showQaDemo = demoMode && typeof window !== 'undefined' && window.location.search.includes('qa=1');
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -51,16 +51,10 @@ export const AuthModal: React.FC = () => {
 
         <div className="mb-5">
           <div className="inline-flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-            {isVi ? 'Định danh Toàn cầu ORBIS' : 'ORBIS Global Identity'}
+            {t('authGlobalIdentity')}
           </div>
           <h2 key={`auth-title-${mode}`} className="text-2xl font-display font-bold text-slate-900 dark:text-white">
-            {mode === 'login'
-              ? isVi
-                ? 'Đăng nhập vào Orbis'
-                : 'Sign in to Orbis'
-              : isVi
-              ? 'Tạo tài khoản Orbis'
-              : 'Create your Orbis account'}
+            {mode === 'login' ? t('authSignIn') : t('authCreateAccount')}
           </h2>
         </div>
 
@@ -109,7 +103,7 @@ export const AuthModal: React.FC = () => {
               <input
                 type="text"
                 required
-                placeholder={isVi ? 'Họ và tên' : 'Full Name'}
+                placeholder={t('authFullName')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -128,7 +122,7 @@ export const AuthModal: React.FC = () => {
           <input
             type="email"
             required
-            placeholder={isVi ? 'Địa chỉ email' : 'Email address'}
+            placeholder={t('authEmail')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -136,7 +130,7 @@ export const AuthModal: React.FC = () => {
           <input
             type="password"
             required
-            placeholder={isVi ? 'Mật khẩu (tối thiểu 6 ký tự)' : 'Password (min 6 chars)'}
+            placeholder={t('authPassword')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -147,33 +141,23 @@ export const AuthModal: React.FC = () => {
             disabled={loading}
             className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition cursor-pointer disabled:opacity-50"
           >
-            {loading
-              ? isVi
-                ? 'Vui lòng chờ...'
-                : 'Please wait...'
-              : mode === 'login'
-              ? isVi
-                ? 'Đăng nhập'
-                : 'Sign In'
-              : isVi
-              ? 'Tạo tài khoản'
-              : 'Create Account'}
+            {loading ? t('authPleaseWait') : mode === 'login' ? t('signIn') : t('authCreateOne')}
           </button>
         </form>
 
         <div className="mt-4 text-center text-xs text-slate-500">
           {mode === 'login' ? (
             <>
-              {isVi ? 'Chưa có tài khoản Orbis?' : 'New to Orbis?'}{' '}
+              {t('authNewToOrbis')}{' '}
               <button onClick={() => setMode('register')} className="text-rose-600 font-semibold cursor-pointer">
-                {isVi ? 'Tạo tài khoản' : 'Create an account'}
+                {t('authCreateOne')}
               </button>
             </>
           ) : (
             <>
-              {isVi ? 'Đã có tài khoản?' : 'Already have an account?'}{' '}
+              {t('authAlreadyHave')}{' '}
               <button onClick={() => setMode('login')} className="text-rose-600 font-semibold cursor-pointer">
-                {isVi ? 'Đăng nhập' : 'Sign in'}
+                {t('signIn')}
               </button>
             </>
           )}

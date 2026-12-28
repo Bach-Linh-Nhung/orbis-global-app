@@ -386,8 +386,15 @@ export const GlobalAutoTranslator: React.FC = () => {
               textNode.nodeValue = nextVal;
             }
             LAST_WRITTEN_MAP.set(textNode, nextVal);
-          } else if (!inFlightKeysRef.current.has(cacheKey) && !toFetchMap.has(core)) {
-            toFetchMap.set(core, `t_${toFetchMap.size}`);
+          } else {
+            // Restore original text immediately so stale text from previous language (e.g. zh -> ko) never leaks
+            if (textNode.nodeValue !== orig) {
+              textNode.nodeValue = orig;
+              LAST_WRITTEN_MAP.delete(textNode);
+            }
+            if (!inFlightKeysRef.current.has(cacheKey) && !toFetchMap.has(core)) {
+              toFetchMap.set(core, `t_${toFetchMap.size}`);
+            }
           }
         }
 
@@ -421,8 +428,14 @@ export const GlobalAutoTranslator: React.FC = () => {
           if (tr) {
             if (el.placeholder !== tr) el.placeholder = tr;
             LAST_PLACEHOLDER_MAP.set(el, tr);
-          } else if (!inFlightKeysRef.current.has(cacheKey) && !toFetchMap.has(core)) {
-            toFetchMap.set(core, `t_${toFetchMap.size}`);
+          } else {
+            if (el.placeholder !== orig) {
+              el.placeholder = orig;
+              LAST_PLACEHOLDER_MAP.delete(el);
+            }
+            if (!inFlightKeysRef.current.has(cacheKey) && !toFetchMap.has(core)) {
+              toFetchMap.set(core, `t_${toFetchMap.size}`);
+            }
           }
         });
       } finally {

@@ -298,9 +298,10 @@ export const MapExplorerPage: React.FC = () => {
             type="button"
             disabled={locating}
             onClick={handleLocateMe}
+            data-no-translate="true"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-zinc-900 dark:text-amber-200 dark:border dark:border-[#D4AF37]/40 dark:hover:bg-zinc-800 text-white text-xs font-bold cursor-pointer"
           >
-            <LocateFixed className="w-3.5 h-3.5" /> {locating ? (selectedLang === 'vi' ? 'Đang định vị...' : 'Locating...') : selectedLang === 'vi' ? 'Vị trí GPS' : 'My GPS'}
+            <LocateFixed className="w-3.5 h-3.5" /> {locating ? t('authPleaseWait') : t('myGps')}
           </button>
           <select
             value={selectedCityId}
@@ -308,7 +309,7 @@ export const MapExplorerPage: React.FC = () => {
             data-no-translate="true"
             className="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-xs font-semibold"
           >
-            <option value="all">{selectedLang === 'vi' ? 'Toàn thế giới (Tất cả thành phố)' : 'World View (All Cities)'}</option>
+            <option value="all">{t('worldView')}</option>
             {cities.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.id === 'city_hcmc' && selectedLang === 'vi' ? 'TP. Hồ Chí Minh' : c.name}
@@ -340,8 +341,8 @@ export const MapExplorerPage: React.FC = () => {
         <div className="rounded-3xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-3 overflow-y-auto space-y-2.5">
           <div data-no-translate="true" className="px-2 py-1 text-xs font-bold text-stone-500 dark:text-stone-400 uppercase">
             {loading
-              ? selectedLang === 'vi' ? 'Đang tải bản đồ...' : 'Loading map...'
-              : selectedLang === 'vi' ? `${items.length} địa điểm trên bản đồ` : `${items.length} Mapped Venues`}
+              ? t('authPleaseWait')
+              : `${items.length} ${t('mappedVenuesLabel')}`}
           </div>
           {loading ? (
             <div className="space-y-2.5 p-2 animate-pulse">
@@ -385,7 +386,7 @@ export const MapExplorerPage: React.FC = () => {
                     <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-500 tabular-nums">
                       <Star className="w-3 h-3 fill-amber-400" /> {Number(biz.rating).toFixed(1)} · {price(biz.avg_spend_usd)}
                     </span>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div data-no-translate="true" className="flex items-center gap-2 shrink-0">
                       <a
                         href={`https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}`}
                         target="_blank"
@@ -394,14 +395,14 @@ export const MapExplorerPage: React.FC = () => {
                         title="Directions in Google Maps"
                         className="inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
                       >
-                        <Navigation className="w-3 h-3" /> Route
+                        <Navigation className="w-3 h-3" /> {t('routeLabel')}
                       </a>
                       <Link
                         to={`/place/${biz.slug}`}
                         onClick={(e) => e.stopPropagation()}
                         className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-600 hover:underline"
                       >
-                        Open <ArrowUpRight className="w-3 h-3" />
+                        {t('openLabel')} <ArrowUpRight className="w-3 h-3" />
                       </Link>
                     </div>
                   </div>

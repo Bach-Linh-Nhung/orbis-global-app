@@ -110,6 +110,7 @@ export const TranslatableText: React.FC<TranslatableTextProps> = ({
       }
     } catch {
       setShowTranslated(false);
+      notify(t('translateFailed'), 'error');
     } finally {
       setLoading(false);
     }

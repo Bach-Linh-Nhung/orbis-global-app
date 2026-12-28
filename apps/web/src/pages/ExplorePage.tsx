@@ -372,8 +372,8 @@ export const ExplorePage: React.FC = () => {
           >
             <img src={mustEatVenue.cover_image} alt={mustEatVenue.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                <Flame className="w-3.5 h-3.5" /> {isVi ? 'TOP ĂN UỐNG · 2026' : 'MUST-EAT LIST · 2026'}
+              <div data-no-translate="true" className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                <Flame className="w-3.5 h-3.5" /> {t('mustEatBanner')}
               </div>
               <div className="font-display font-bold text-sm text-stone-900 dark:text-white truncate group-hover:text-rose-600">
                 {mustEatVenue.name}
@@ -394,8 +394,8 @@ export const ExplorePage: React.FC = () => {
           >
             <img src={topSpotVenue.cover_image} alt={topSpotVenue.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                <Award className="w-3.5 h-3.5" /> {isVi ? 'ĐIỂM NỔI BẬT · 2026' : 'TOP SPOTS · 2026'}
+              <div data-no-translate="true" className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                <Award className="w-3.5 h-3.5" /> {t('topSpotsBanner')}
               </div>
               <div className="font-display font-bold text-sm text-stone-900 dark:text-white truncate group-hover:text-teal-700">
                 {topSpotVenue.name}

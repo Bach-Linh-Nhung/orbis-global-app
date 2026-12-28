@@ -69,12 +69,12 @@ export const GuidesPage: React.FC = () => {
         {/* Guide Filter Pills */}
         <div data-no-translate="true" className="flex flex-wrap gap-2 mt-5">
           {[
-            { id: 'all', label: selectedLang === 'vi' ? 'Tất cả xếp hạng' : 'All Rankings' },
-            { id: 'Must-Visit', label: selectedLang === 'vi' ? '★ Top Đáng Đến' : '★ Must-Visit' },
-            { id: 'Must-Eat', label: selectedLang === 'vi' ? '★ Top Ẩm Thực' : '★ Must-Eat' },
-            { id: 'Must-Stay', label: selectedLang === 'vi' ? '★ Top Lưu Trú' : '★ Must-Stay' },
-            { id: 'Must-Shop', label: selectedLang === 'vi' ? '★ Top Mua Sắm' : '★ Must-Shop' },
-            { id: 'Pinnacle', label: selectedLang === 'vi' ? '◆ Đỉnh Cao Kim Cương' : '◆ Pinnacle Diamond' },
+            { id: 'all', label: t('allRankings') },
+            { id: 'Must-Visit', label: `★ ${t('mustVisit')}` },
+            { id: 'Must-Eat', label: `★ ${t('mustEat')}` },
+            { id: 'Must-Stay', label: `★ ${t('mustStay')}` },
+            { id: 'Must-Shop', label: `★ ${catName('shopping', 'Must-Shop')}` },
+            { id: 'Pinnacle', label: `◆ ${t('pinnacleDiamond')}` },
           ].map((g) => (
             <button
               type="button"
@@ -132,8 +132,8 @@ export const GuidesPage: React.FC = () => {
 
         <span key={loading ? 'loading' : 'loaded'} data-no-translate="true" className="text-xs font-semibold text-slate-500 tabular-nums">
           {loading
-            ? selectedLang === 'vi' ? 'Đang tải thứ hạng...' : 'Loading rankings...'
-            : selectedLang === 'vi' ? `${items.length} địa điểm xếp hạng` : `${items.length} ranked venues`}
+            ? t('authPleaseWait')
+            : `${items.length} ${t('rankedVenuesLabel')}`}
         </span>
       </div>
 

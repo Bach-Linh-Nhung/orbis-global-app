@@ -67,13 +67,13 @@ export const AppShell: React.FC<{
 
   const weatherText = CITY_WEATHER[selectedCityId] || '26°C ☀';
 
-  // Custom ORBIS 5-Tab Bottom Navigation: Vị trí · Xếp hạng · [Khám phá] · Cộng đồng · Cá nhân
+  // Custom ORBIS 5-Tab Bottom Navigation localized across all 10 languages
   const bottomTabs = [
-    { to: '/map', label: isVi ? 'Vị trí' : 'Nearby', icon: MapPin },
-    { to: '/guides', label: isVi ? 'Xếp hạng' : 'Rankings', icon: Award },
-    { to: '/', label: isVi ? 'Khám phá' : 'Explore', icon: Compass, isCenter: true },
-    { to: '/community', label: isVi ? 'Cộng đồng' : 'Moments', icon: MessageSquare },
-    { to: '/profile', label: isVi ? 'Cá nhân' : 'Profile', icon: UserIcon },
+    { to: '/map', label: t('navMap'), icon: MapPin },
+    { to: '/guides', label: t('navGuides'), icon: Award },
+    { to: '/', label: t('navExplore'), icon: Compass, isCenter: true },
+    { to: '/community', label: t('navCommunity'), icon: MessageSquare },
+    { to: '/profile', label: t('navProfile'), icon: UserIcon },
   ];
 
   const appSurface = (
@@ -87,7 +87,7 @@ export const AppShell: React.FC<{
               <OrbisLogo size={28} />
             </Link>
 
-            <div className="flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2.5 py-1 text-xs font-bold max-w-[140px] sm:max-w-[190px] min-w-0">
+            <div className="flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-xs font-bold max-w-[104px] sm:max-w-[190px] min-w-0">
               <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0 me-1" />
               <select
                 aria-label="Select city"
@@ -107,10 +107,10 @@ export const AppShell: React.FC<{
             </div>
           </div>
 
-          {/* Right: Compact Currency + Weather + Language + Theme + App Frame / Profile */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div data-no-translate="true" className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-[11px]">
-              <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-1 shrink-0" />
+          {/* Right: Compact Currency + Weather + Language (Visible on 390px Mobile too!) + Theme + App Frame / Profile */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div data-no-translate="true" className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-1.5 sm:px-2 py-1 text-[11px]">
+              <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-0.5 sm:me-1 shrink-0" />
               <select
                 aria-label="Currency"
                 value={selectedCurrency}
@@ -128,12 +128,12 @@ export const AppShell: React.FC<{
               </select>
             </div>
 
-            <span data-no-translate="true" className="hidden xs:inline-flex items-center gap-1 px-2 py-1 rounded-full bg-rose-50 dark:bg-zinc-900 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+            <span data-no-translate="true" className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-full bg-rose-50 dark:bg-zinc-900 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
               <SunMedium className="w-3 h-3" /> {weatherText}
             </span>
 
-            <div data-no-translate="true" className="hidden sm:flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-[11px] max-w-[118px]">
-              <Globe className="w-3 h-3 text-stone-400 me-1 shrink-0" />
+            <div data-no-translate="true" className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-1.5 sm:px-2 py-1 text-[11px] max-w-[68px] sm:max-w-[118px]">
+              <Globe className="w-3 h-3 text-stone-400 me-0.5 sm:me-1 shrink-0" />
               <select
                 aria-label="Language"
                 value={selectedLang}

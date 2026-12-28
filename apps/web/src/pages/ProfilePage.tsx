@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { CURRENCY_RATES } from '../i18n/translations';
 import {
   Calendar,
   Ticket,
@@ -63,7 +64,22 @@ interface QueueRow {
 }
 
 export const ProfilePage: React.FC = () => {
-  const { user, price, notify, setAuthModalOpen, loginDemo, demoMode, logout, refreshUser } = useApp();
+  const {
+    user,
+    price,
+    notify,
+    setAuthModalOpen,
+    loginDemo,
+    demoMode,
+    logout,
+    refreshUser,
+    t,
+    languages,
+    selectedLang,
+    setSelectedLang,
+    selectedCurrency,
+    setSelectedCurrency,
+  } = useApp();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
@@ -100,11 +116,11 @@ export const ProfilePage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="max-w-md mx-auto px-4 py-14 text-center space-y-4">
+      <div className="max-w-md mx-auto px-4 py-12 pb-28 text-center space-y-5">
         <OrbisLogo size={64} className="mx-auto shadow-lg rounded-2xl" />
-        <h1 className="text-xl font-display font-extrabold">ORBIS Member Wallet & Profile</h1>
-        <p className="text-xs text-slate-500">
-          Access QR vouchers, bookings, remote queue tickets, saved lists & role workspaces.
+        <h1 data-no-translate="true" className="text-xl font-display font-bold">{t('profileTitle')}</h1>
+        <p data-no-translate="true" className="text-xs sm:text-[13px] text-slate-500 dark:text-stone-400 leading-relaxed">
+          {t('profileSubtitle')}
         </p>
         {demoMode && window.location.search.includes('qa=1') && (
           <details className="pt-2 text-start">
@@ -128,11 +144,65 @@ export const ProfilePage: React.FC = () => {
           </details>
         )}
         <button
+          data-no-translate="true"
           onClick={() => setAuthModalOpen(true)}
-          className="w-full py-2.5 rounded-2xl border border-slate-300 dark:border-zinc-700 text-xs font-bold cursor-pointer"
+          className="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-sm cursor-pointer transition"
         >
-          Sign In / Create Account with Email
+          {t('signIn')} / {t('authCreateOne')}
         </button>
+
+        {/* Language & Currency Preferences (accessible directly on 390×844 mobile) */}
+        <div data-no-translate="true" className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 text-start space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1">
+                {t('languageLabel')}
+              </label>
+              <select
+                aria-label="Profile Language"
+                value={selectedLang}
+                onChange={(e) => setSelectedLang(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-semibold text-stone-900 dark:text-white"
+              >
+                {(languages.length > 0
+                  ? languages
+                  : [
+                      { code: 'vi', native_name: 'Tiếng Việt' },
+                      { code: 'en', native_name: 'English' },
+                      { code: 'zh', native_name: '中文' },
+                      { code: 'ja', native_name: '日本語' },
+                      { code: 'ko', native_name: '한국어' },
+                      { code: 'ar', native_name: 'AR · Arabic' },
+                    ]
+                ).map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.code === 'ar' ? 'AR · Arabic' : l.code === 'th' ? 'TH · Thai' : l.native_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1">
+                {t('currencyLabel')}
+              </label>
+              <select
+                aria-label="Profile Currency"
+                value={selectedCurrency}
+                onChange={(e) => {
+                  localStorage.setItem('orbis_currency_manual', '1');
+                  setSelectedCurrency(e.target.value);
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-semibold text-stone-900 dark:text-white"
+              >
+                {Object.keys(CURRENCY_RATES).map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

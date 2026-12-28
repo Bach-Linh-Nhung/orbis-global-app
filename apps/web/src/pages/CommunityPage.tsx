@@ -217,7 +217,7 @@ export const CommunityPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-28 lg:pb-24">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
@@ -241,12 +241,13 @@ export const CommunityPage: React.FC = () => {
       {/* Trending Topics Bar */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-5">
         <button
+          data-no-translate="true"
           onClick={() => setTopic('all')}
           className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer ${
             topic === 'all' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
           }`}
         >
-          All Topics
+          {t('allTopics')}
         </button>
         {data?.trendingTopics.map((tp) => (
           <button
@@ -397,10 +398,11 @@ export const CommunityPage: React.FC = () => {
                     </div>
                   </div>
                   <button
+                    data-no-translate="true"
                     onClick={() => handleFollow(post.user_id)}
                     className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-rose-400 cursor-pointer"
                   >
-                    <UserPlus className="w-3.5 h-3.5" /> Follow
+                    <UserPlus className="w-3.5 h-3.5" /> {t('followLabel')}
                   </button>
                 </div>
 
