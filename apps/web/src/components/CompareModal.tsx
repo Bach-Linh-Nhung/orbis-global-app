@@ -6,6 +6,12 @@ import { useApp } from '../context/AppContext';
 const ATTR_LABELS_VI: Record<string, string> = {
   'Price Range': 'Khoảng giá',
   Cuisine: 'Ẩm thực',
+  'Signature Dish': 'Món đặc trưng',
+  'Dietary Options': 'Tùy chọn ăn kiêng',
+  'Dress Code': 'Trang phục',
+  'Therapist Certification': 'Chứng chỉ trị liệu viên',
+  Hydrotherapy: 'Thủy trị liệu',
+  'Signature Ritual': 'Liệu trình đặc trưng',
   Seating: 'Chỗ ngồi',
   Dietary: 'Ăn chay / Đặc biệt',
   'Lead Stylists': 'Chuyên gia tạo mẫu',

@@ -715,12 +715,29 @@ export const PlaceDetailPage: React.FC = () => {
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-stone-100 dark:border-zinc-800">
-                  {Object.entries(business.vertical_attributes || {}).map(([k, v]) => (
-                    <div key={k} className="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">{k}</div>
-                      <div className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-100 mt-0.5">{v}</div>
-                    </div>
-                  ))}
+                  {Object.entries(business.vertical_attributes || {}).map(([k, v]) => {
+                    const attrVi: Record<string, string> = {
+                      Cuisine: 'Ẩm thực',
+                      'Signature Dish': 'Món đặc trưng',
+                      'Dietary Options': 'Tùy chọn ăn kiêng',
+                      'Dress Code': 'Trang phục',
+                      'Therapist Certification': 'Chứng chỉ trị liệu viên',
+                      Hydrotherapy: 'Thủy trị liệu',
+                      'Signature Ritual': 'Liệu trình đặc trưng',
+                      'Medical License': 'Giấy phép y tế',
+                      Specialties: 'Chuyên khoa',
+                      'Insurance Partners': 'Bảo hiểm liên kết',
+                      'Wait Time Avg': 'Thời gian chờ TB',
+                      Languages: 'Ngôn ngữ phục vụ',
+                    };
+                    const label = selectedLang === 'vi' ? attrVi[k] || k : k;
+                    return (
+                      <div key={k} className="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400">{label}</div>
+                        <div className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-100 mt-0.5">{v}</div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

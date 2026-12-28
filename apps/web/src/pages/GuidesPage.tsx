@@ -61,9 +61,11 @@ export const GuidesPage: React.FC = () => {
         <h1 className="text-2xl sm:text-[28px] font-display font-bold leading-[1.3]">
           {t('guidesTitle')}
         </h1>
-        <p className="text-xs sm:text-sm text-stone-300 mt-2 max-w-2xl leading-relaxed">
-          {methodology ||
-            'Curated rankings scored strictly on verified visits, anti-fraud trust index, and multi-dimensional reviews — zero paid ad influence.'}
+        <p data-no-translate="true" className="text-xs sm:text-sm text-stone-300 mt-2 max-w-2xl leading-relaxed">
+          {selectedLang === 'vi'
+            ? 'Bảng xếp hạng ORBIS kết hợp đánh giá từ lượt ghé thăm xác thực, chỉ số tin cậy chống review ảo và chấm điểm đa chiều. Quảng cáo tài trợ bị loại trừ hoàn toàn khỏi mọi bảng xếp hạng.'
+            : methodology ||
+              'Curated rankings scored strictly on verified visits, anti-fraud trust index, and multi-dimensional reviews — zero paid ad influence.'}
         </p>
 
         {/* Guide Filter Pills */}
