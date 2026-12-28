@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { X, Scale, Star, ShieldCheck, Zap, Ticket, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -24,6 +24,8 @@ const ATTR_LABELS_VI: Record<string, string> = {
 
 export const CompareModal: React.FC = () => {
   const { compareList, toggleCompare, clearCompare, compareOpen, setCompareOpen, price, catName, selectedLang } = useApp();
+  const location = useLocation();
+  const showFloatingDock = location.pathname === '/' || location.pathname.startsWith('/place/');
 
   if (compareList.length === 0) return null;
   const isVi = selectedLang === 'vi';
@@ -33,8 +35,8 @@ export const CompareModal: React.FC = () => {
 
   return (
     <>
-      {/* Floating Compare Dock Bar (Positioned cleanly ABOVE the 5-Tab Bottom Bar & Center Floating Button) */}
-      {!compareOpen && (
+      {/* Floating Compare Dock Bar (Only shown on / and /place/* so it never obstructs /map, /guides, /community) */}
+      {!compareOpen && showFloatingDock && (
         <div
           data-no-translate="true"
           className="fixed bottom-24 lg:bottom-28 start-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-2xl border border-white/15"

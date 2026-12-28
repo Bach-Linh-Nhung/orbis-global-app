@@ -98,13 +98,20 @@ businessesRouter.get('/', optionalAuth, async (req: AuthRequest, res) => {
   });
 
   if (searchTerms.length > 0) {
+    const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchesWord = (haystack: string, word: string) => {
+      if (/^[a-z0-9_-]+$/i.test(word)) {
+        return new RegExp(`\\b${escapeRx(word)}\\b`, 'i').test(haystack);
+      }
+      return haystack.includes(word);
+    };
     items = items.filter((item) => {
       const blob = `${item.name} ${item.local_name} ${item.tagline} ${item.description} ${item.category_name} ${item.district} ${item.city_name} ${JSON.stringify(item.tags)} ${JSON.stringify(item.vertical_attributes)}`.toLowerCase();
       return searchTerms.some((term) =>
         term
           .split(/\s+/)
           .filter((w) => w.length > 1)
-          .every((word) => blob.includes(word))
+          .every((word) => matchesWord(blob, word))
       );
     });
   }

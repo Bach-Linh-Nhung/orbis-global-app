@@ -1073,8 +1073,9 @@ export const PlaceDetailPage: React.FC = () => {
             className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 shadow-lg shadow-stone-900/5 space-y-3.5"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-base flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-rose-600" /> {flowMeta.title}
+              <h3 data-no-translate="true" className="font-display font-bold text-base flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-rose-600" />{' '}
+                {selectedLang === 'vi' && business.booking_flow === 'table_reservation' ? 'Đặt bàn' : flowMeta.title}
               </h3>
               <span data-no-translate="true" className="text-xs font-bold text-stone-500 tabular-nums">
                 {price(business.avg_spend_usd)} {selectedLang === 'vi' ? '/ người' : 'avg'}
@@ -1083,7 +1084,9 @@ export const PlaceDetailPage: React.FC = () => {
 
             {services.length > 0 && (
               <div>
-                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Service / Package</label>
+                <label data-no-translate="true" className="text-[11px] font-semibold text-stone-500 block mb-1">
+                  {selectedLang === 'vi' ? 'Dịch vụ / Gói' : 'Service / Package'}
+                </label>
                 <select
                   value={selectedServiceId}
                   onChange={(e) => setSelectedServiceId(e.target.value)}
@@ -1155,7 +1158,9 @@ export const PlaceDetailPage: React.FC = () => {
               type="submit"
               className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition cursor-pointer shadow-sm"
             >
-              {flowMeta.cta}
+              <span data-no-translate="true">
+                {selectedLang === 'vi' && business.booking_flow === 'table_reservation' ? 'Xác nhận đặt bàn' : flowMeta.cta}
+              </span>
             </button>
 
             {/* Instant Pay integrated cleanly below Primary CTA */}
@@ -1215,7 +1220,7 @@ export const PlaceDetailPage: React.FC = () => {
                     onClick={handleJoinQueue}
                     className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shrink-0"
                   >
-                    Take Ticket
+                    <span data-no-translate="true">{selectedLang === 'vi' ? 'Lấy số xếp hàng' : 'Take Ticket'}</span>
                   </button>
                 )}
               </div>

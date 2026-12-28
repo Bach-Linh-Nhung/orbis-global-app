@@ -388,14 +388,14 @@ export async function runAuraConcierge(params: {
     slug: string;
   }>;
   const CITY_ALIASES: Record<string, string[]> = {
-    city_hcmc: ['saigon', 'sài gòn', 'sai gon', 'tp.hcm', 'tphcm', 'hcmc', 'hồ chí minh', 'ho chi minh'],
-    city_tokyo: ['tokyo', 'đông kinh', 'shibuya', 'shinjuku', 'aoyama'],
-    city_seoul: ['seoul', 'gangnam', 'myeongdong'],
-    city_nyc: ['new york', 'nyc', 'manhattan', 'brooklyn'],
-    city_dubai: ['dubai', 'marina'],
-    city_singapore: ['singapore', 'sentosa'],
-    city_london: ['london', 'luân đôn', 'bloomsbury'],
-    city_paris: ['paris', 'ba lê'],
+    city_hcmc: ['saigon', 'sài gòn', 'sai gon', 'tp.hcm', 'tphcm', 'hcmc', 'hồ chí minh', 'ho chi minh', 'ホーチミン', 'サイゴン', '호치민', '사이공', '胡志明', '西贡'],
+    city_tokyo: ['tokyo', 'đông kinh', 'shibuya', 'shinjuku', 'aoyama', '東京', '渋谷', '新宿', '青山', '도쿄', '시부야'],
+    city_seoul: ['seoul', 'gangnam', 'myeongdong', 'ソウル', '江南', '明洞', '서울', '강남', '청담', '首尔'],
+    city_nyc: ['new york', 'nyc', 'manhattan', 'brooklyn', 'ニューヨーク', '뉴욕', '纽约'],
+    city_dubai: ['dubai', 'marina', 'ドバイ', '두바이', '迪拜'],
+    city_singapore: ['singapore', 'sentosa', 'シンガポール', '싱가포르', '新加坡'],
+    city_london: ['london', 'luân đôn', 'bloomsbury', 'ロンドン', '런던', '伦敦'],
+    city_paris: ['paris', 'ba lê', 'パリ', '파리', '巴黎'],
   };
   let effectiveCityId = params.cityId || '';
   const combinedLower = `${originalQuery.toLowerCase()} ${englishQuery}`;
@@ -412,12 +412,18 @@ export async function runAuraConcierge(params: {
     }
   }
 
-  // Also ensure Vietnamese dental/clinic/medical keywords match healthcare
-  if (/(nha khoa|phòng khám|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe)/i.test(originalQuery) && !matchedCategories.includes('healthcare')) {
+  // Direct native multilingual keyword matching (never depends solely on external MT!)
+  if (/(nha khoa|phòng khám|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(originalQuery) && !matchedCategories.includes('healthcare')) {
     matchedCategories.push('healthcare');
   }
-  if (/(spa|massage|gội đầu|xông hơi|thư giãn)/i.test(originalQuery) && !matchedCategories.includes('spa')) {
-    matchedCategories.push('spa');
+  if (/(spa|massage|gội đầu|xông hơi|thư giãn|スパ|マッサージ|温泉|エステ|스파|마사지|헤드스파|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('beauty')) {
+    matchedCategories.push('beauty');
+  }
+  if (/(nhà hàng|ẩm thực|ăn uống|quán ăn|cà phê|レストラン|グルメ|寿司|ラーメン|カフェ|맛집|레스토랑|식당|카페|餐厅|美食)/i.test(originalQuery) && !matchedCategories.includes('dining')) {
+    matchedCategories.push('dining');
+  }
+  if (/(khách sạn|lưu trú|nghỉ dưỡng|ホテル|旅館|宿泊|호텔|숙소|리조트|酒店|住宿)/i.test(originalQuery) && !matchedCategories.includes('hotels')) {
+    matchedCategories.push('hotels');
   }
 
   // Fetch candidates from DB
@@ -559,6 +565,23 @@ export async function runAuraConcierge(params: {
     reply += isVi
       ? ' Lưu ý y tế: Thông tin chỉ mang tính tham khảo cơ sở dịch vụ, vui lòng tham vấn trực tiếp bác sĩ có chứng chỉ hành nghề.'
       : ' Medical notice: Listings are for venue discovery only; please consult a licensed healthcare practitioner.';
+  }
+
+  const targetLang = params.targetLang || detectedLang;
+  if (targetLang === 'ja') {
+    const jaCats = matchedCategories.map((c) => (c === 'healthcare' ? '医療・歯科' : c === 'beauty' ? 'スパ・美容' : c === 'dining' ? 'グルメ' : c === 'hotels' ? 'ホテル' : c)).join('・');
+    const jaCity = cityObj ? (cityObj.id === 'city_hcmc' ? 'ホーチミン市' : cityObj.name) : 'グローバル';
+    reply = `Orbis Aura AIが認証済みデータベースから「${safeDisplayQuery}」に一致する施設を抽出しました（エリア: ${jaCity}${jaCats ? ` / 分野: ${jaCats}` : ''}）。該当件数: ${topRecommendations.length}件（広告の影響なし・オーガニック評価順）:`;
+    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
+      reply += ' ※医療・健康に関するご注意：掲載情報は施設案内の参考情報であり、診療・治療については必ず有資格の医師に直接ご相談ください。';
+    }
+  } else if (targetLang === 'ko') {
+    const koCats = matchedCategories.map((c) => (c === 'healthcare' ? '의료·치과' : c === 'beauty' ? '스파·뷰티' : c === 'dining' ? '맛집·다이닝' : c === 'hotels' ? '호텔·숙소' : c)).join('·');
+    const koCity = cityObj ? (cityObj.id === 'city_hcmc' ? '호찌민시' : cityObj.name) : '글로벌';
+    reply = `Orbis Aura AI가 검증된 데이터베이스에서 "${safeDisplayQuery}" 조건에 맞는 장소를 필터링했습니다 (지역: ${koCity}${koCats ? ` / 분야: ${koCats}` : ''}). 총 ${topRecommendations.length}곳이 정확히 일치합니다 (광고 영향 없음):`;
+    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
+      reply += ' ※의료 안내: 본 정보는 시설 탐색 참고용이며, 정확한 진료 및 상담은 반드시 면허를 보유한 전문 의료진과 직접 상의하시기 바랍니다.';
+    }
   }
 
   // Optional Commercial Gemini 2.0 Flash Enhancement when GEMINI_API_KEY is configured

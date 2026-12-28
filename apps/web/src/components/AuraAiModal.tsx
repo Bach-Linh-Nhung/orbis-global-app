@@ -35,7 +35,7 @@ const SAMPLE_PROMPTS_VI = [
 ];
 
 export const AuraAiModal: React.FC = () => {
-  const { auraOpen, setAuraOpen, selectedCityId, selectedLang, price, notify, catName } = useApp();
+  const { auraOpen, setAuraOpen, selectedCityId, selectedLang, price, notify, catName, t } = useApp();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -182,16 +182,22 @@ export const AuraAiModal: React.FC = () => {
               {/* Extracted Intent Pills */}
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className="px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold">
-                  {isVi ? 'Ngôn ngữ:' : 'Detected:'} {result.detectedLang.toUpperCase()}
+                  {selectedLang === 'ja' ? '検出言語:' : selectedLang === 'ko' ? '감지 언어:' : isVi ? 'Ngôn ngữ:' : 'Detected:'} {result.detectedLang.toUpperCase()}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
-                  {isVi ? 'Thành phố:' : 'City:'} {isVi && result.extractedIntent.city === 'Ho Chi Minh City' ? 'TP. Hồ Chí Minh' : result.extractedIntent.city}
+                  {selectedLang === 'ja' ? '都市:' : selectedLang === 'ko' ? '도시:' : isVi ? 'Thành phố:' : 'City:'}{' '}
+                  {result.extractedIntent.city.startsWith('Global')
+                    ? t('allCities')
+                    : isVi && result.extractedIntent.city === 'Ho Chi Minh City'
+                    ? 'TP. Hồ Chí Minh'
+                    : result.extractedIntent.city}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
-                  {isVi ? 'Ngành nghề:' : 'Vertical:'} {result.extractedIntent.categories.map((c) => catName(c, c)).join(', ')}
+                  {selectedLang === 'ja' ? '分野:' : selectedLang === 'ko' ? '분야:' : isVi ? 'Ngành nghề:' : 'Vertical:'}{' '}
+                  {result.extractedIntent.categories.map((c) => (c === 'All Verticals' ? t('allVerticals') : catName(c, c))).join(', ')}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
-                  {isVi ? 'Ngân sách:' : 'Budget:'} {result.extractedIntent.budget}
+                  {selectedLang === 'ja' ? '予算:' : selectedLang === 'ko' ? '예산:' : isVi ? 'Ngân sách:' : 'Budget:'} {result.extractedIntent.budget}
                 </span>
               </div>
 
@@ -284,7 +290,7 @@ export const AuraAiModal: React.FC = () => {
             disabled={loading}
             className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Send className="w-4 h-4" /> {isVi ? 'Hỏi' : 'Ask'}
+            <Send className="w-4 h-4" /> {selectedLang === 'ja' ? '質問' : selectedLang === 'ko' ? '질문' : isVi ? 'Hỏi' : 'Ask'}
           </button>
         </form>
       </div>
