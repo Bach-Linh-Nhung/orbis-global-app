@@ -42,10 +42,12 @@ export function getJwtSecret(): string {
 
 export function isUsingDefaultJwtSecret(): boolean {
   const secret = process.env.JWT_SECRET;
-  return !secret || secret === DEFAULT_DEV_JWT || secret === 'change-me-in-prod' || secret.length < 24;
+  const weakSecrets = new Set([DEFAULT_DEV_JWT, 'change-me-in-prod', 'change-me', 'secret', 'orbis-secret', 'dev-secret']);
+  return !secret || weakSecrets.has(secret) || secret.length < 24;
 }
 
 export function isDemoModeEnabled(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
   return String(process.env.ENABLE_DEMO_MODE ?? 'true').toLowerCase() !== 'false';
 }
 

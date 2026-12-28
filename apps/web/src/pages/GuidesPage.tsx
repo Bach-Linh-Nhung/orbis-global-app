@@ -148,13 +148,15 @@ export const GuidesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const guideFilter = searchParams.get('guide') || 'all';
   const catFilter = searchParams.get('category') || 'all';
-  const cityFilter = searchParams.get('city') || selectedCityId || 'all';
+  const cityFilter = searchParams.get('city') ?? (selectedCityId || 'all');
 
   const [items, setItems] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const pillsScrollRef = useRef<HTMLDivElement | null>(null);
   const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const requestSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (guideFilter === 'all') {
@@ -168,37 +170,54 @@ export const GuidesPage: React.FC = () => {
 
   const updateFilter = (key: 'guide' | 'category' | 'city', val: string) => {
     const next = new URLSearchParams(searchParams);
-    if (!val || val === 'all') next.delete(key);
-    else next.set(key, val);
+    if (key === 'city') {
+      if (val === 'all' && selectedCityId === 'all') next.delete('city');
+      else next.set('city', val || 'all');
+    } else if (!val || val === 'all') {
+      next.delete(key);
+    } else {
+      next.set(key, val);
+    }
     setSearchParams(next, { replace: true });
   };
 
   const fetchRankings = React.useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++requestSeqRef.current;
+
     setLoading(true);
     setLoadError(null);
     const qs = new URLSearchParams();
     if (cityFilter !== 'all') qs.set('cityId', cityFilter);
     if (catFilter !== 'all') qs.set('categorySlug', catFilter);
     if (guideFilter !== 'all') qs.set('guide', guideFilter);
-    apiRequest<{ items: Business[] }>(`/meta/rankings?${qs.toString()}`)
+    apiRequest<{ items: Business[] }>(`/meta/rankings?${qs.toString()}`, { signal: controller.signal })
       .then((res) => {
+        if (seq !== requestSeqRef.current) return;
         setItems(res.items || []);
       })
       .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (seq !== requestSeqRef.current) return;
         const msg = err instanceof Error ? err.message : ui.errTitle;
         setLoadError(msg);
         notify(msg, 'error');
         setItems([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (seq === requestSeqRef.current) setLoading(false);
+      });
   }, [cityFilter, catFilter, guideFilter, notify, ui.errTitle]);
 
   useEffect(() => {
     fetchRankings();
+    return () => abortRef.current?.abort();
   }, [fetchRankings]);
 
   const resetFilters = () => {
-    setSearchParams({}, { replace: true });
+    setSearchParams(selectedCityId !== 'all' ? { city: 'all' } : {}, { replace: true });
   };
 
   const hasActiveFilters = cityFilter !== 'all' || catFilter !== 'all' || guideFilter !== 'all';

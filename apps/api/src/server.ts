@@ -26,7 +26,8 @@ const __dirname = path.dirname(__filename);
 seedDatabase(false);
 
 if (process.env.NODE_ENV === 'production' && isUsingDefaultJwtSecret()) {
-  console.warn('[ORBIS Security Warning] Running with default/short JWT_SECRET. Set a strong 32+ char JWT_SECRET in .env!');
+  console.error('[ORBIS Security Error] Refusing to start in production with missing/weak JWT_SECRET (min 24 chars).');
+  process.exit(1);
 }
 
 export const app = express();

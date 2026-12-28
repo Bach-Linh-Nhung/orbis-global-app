@@ -640,3 +640,89 @@ test('12. 10-Language i18n Key Parity, Aura JA/KO Intent, Spa Search Scoping & M
   const petSpaRes = await fetch(`${BASE}/businesses?cityId=city_hcmc&q=${encodeURIComponent('spa thú cưng')}`).then((r) => r.json());
   assert.ok(petSpaRes.items.some((b) => b.category_slug === 'pets'));
 });
+
+test('13. Payment Failure Guard, Order/Booking Idempotency, Webhook Signature & Prod Security Guard', async () => {
+  const login = await req('/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ persona: 'consumer' }),
+  });
+  const token = login.data.token;
+
+  // 1. Duplicate Idempotency-Key on POST /commerce/bookings must return same booking ID
+  const bkKey = `idem_bk_${Date.now()}`;
+  const bkBody = JSON.stringify({
+    businessId: 'biz_saigon_hearth',
+    bookingDate: '2027-06-15',
+    bookingTime: '19:00',
+    partySize: 2,
+  });
+  const bk1 = await req('/commerce/bookings', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': bkKey },
+    body: bkBody,
+  });
+  const bk2 = await req('/commerce/bookings', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': bkKey },
+    body: bkBody,
+  });
+  assert.equal(bk1.status, 201);
+  assert.equal(bk2.status, 201);
+  assert.equal(bk1.data.id, bk2.data.id);
+  assert.equal(bk1.data.confirmationCode, bk2.data.confirmationCode);
+
+  // 2. Duplicate Idempotency-Key on POST /commerce/orders must return same order ID
+  const ordKey = `idem_ord_${Date.now()}`;
+  const ordBody = JSON.stringify({
+    businessId: 'biz_sen_spa',
+    voucherId: 'vch_biz_sen_spa_1',
+    orderType: 'voucher',
+    quantity: 1,
+  });
+  const ord1 = await req('/commerce/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': ordKey },
+    body: ordBody,
+  });
+  const ord2 = await req('/commerce/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': ordKey },
+    body: ordBody,
+  });
+  assert.equal(ord1.status, 201);
+  assert.equal(ord2.status, 201);
+  assert.equal(ord1.data.id, ord2.data.id);
+
+  // 3. Unverified / invalid paymentIntentId MUST fail (never falsely mark paid)
+  const badPay = await req('/commerce/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      businessId: 'biz_sen_spa',
+      voucherId: 'vch_biz_sen_spa_1',
+      orderType: 'voucher',
+      quantity: 1,
+      paymentIntentId: 'pi_fake_invalid_123',
+    }),
+  });
+  assert.equal(badPay.status, 502);
+
+  // 4. Signed webhook rejects missing/invalid signature with 401
+  const badHook = await req('/commerce/webhooks/stripe', {
+    method: 'POST',
+    headers: { 'Stripe-Signature': 't=123,v1=bad' },
+    body: JSON.stringify({ type: 'payment_intent.succeeded' }),
+  });
+  assert.equal(badHook.status, 401);
+
+  // 5. Production server MUST refuse to boot with weak/missing JWT_SECRET
+  const { spawnSync } = await import('node:child_process');
+  const apiDir = path.resolve(process.cwd(), 'apps/api');
+  const prodCheck = spawnSync('node', ['dist/server.js'], {
+    cwd: apiDir,
+    env: { ...process.env, NODE_ENV: 'production', JWT_SECRET: 'weak', PORT: '4299' },
+    timeout: 4000,
+    encoding: 'utf8',
+  });
+  assert.notEqual(prodCheck.status, 0);
+});

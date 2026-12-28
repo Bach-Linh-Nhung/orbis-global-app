@@ -18,12 +18,14 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const maxAttempts = (!options.method || options.method.toUpperCase() === 'GET') ? 3 : 2;
+  const method = (options.method || 'GET').toUpperCase();
+  const isIdempotent = method === 'GET' || method === 'HEAD';
+  const maxAttempts = isIdempotent ? 3 : 1;
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxAttempts - 1) {
+      if (isIdempotent && (res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxAttempts - 1) {
         await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
         continue;
       }
@@ -33,8 +35,11 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
       }
       return data as T;
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw err;
+      }
       lastError = err instanceof Error ? err : new Error('Network error');
-      if (attempt < maxAttempts - 1) {
+      if (isIdempotent && attempt < maxAttempts - 1) {
         await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
         continue;
       }

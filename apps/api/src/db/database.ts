@@ -355,11 +355,24 @@ export function initializeDatabase(): void {
       total_usd REAL NOT NULL,
       currency_code TEXT NOT NULL DEFAULT 'USD',
       payment_method TEXT NOT NULL DEFAULT 'orbis_pay_card',
+      payment_intent_id TEXT DEFAULT NULL,
+      payment_provider TEXT NOT NULL DEFAULT 'orbis_sandbox',
       platform_fee_usd REAL NOT NULL DEFAULT 0,
       redemption_code TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'paid',
       refund_reason TEXT DEFAULT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS idempotency_keys (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      endpoint TEXT NOT NULL,
+      idem_key TEXT NOT NULL,
+      status_code INTEGER NOT NULL,
+      response_json TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(user_id, endpoint, idem_key)
     );
 
     CREATE TABLE IF NOT EXISTS ad_campaigns (
@@ -542,6 +555,8 @@ export function initializeDatabase(): void {
   safeAddColumn('users', 'is_plus_member INTEGER NOT NULL DEFAULT 0');
   safeAddColumn('businesses', "saas_plan TEXT NOT NULL DEFAULT 'starter'");
   safeAddColumn('orders', 'referred_by_creator_id TEXT DEFAULT NULL');
+  safeAddColumn('orders', 'payment_intent_id TEXT DEFAULT NULL');
+  safeAddColumn('orders', "payment_provider TEXT NOT NULL DEFAULT 'orbis_sandbox'");
 }
 
 export function logAudit(

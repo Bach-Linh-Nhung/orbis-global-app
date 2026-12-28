@@ -3,12 +3,41 @@ import { db, logAudit } from '../db/database.js';
 import { generateId, generateRedemptionCode } from '../utils/security.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import { isCompanyRole } from '../utils/rbac.js';
-import { createPaymentIntent, getIntegrationsStatus } from '../services/payments.js';
+import {
+  createPaymentIntent,
+  getIntegrationsStatus,
+  refundStripePayment,
+  verifyPaymentIntent,
+  verifyStripeWebhookSignature,
+} from '../services/payments.js';
 
 export const commerceRouter = Router();
 
+function checkIdempotency(userId: string, endpoint: string, idemKey: string | undefined) {
+  if (!idemKey || !idemKey.trim()) return null;
+  const row = db
+    .prepare('SELECT status_code, response_json FROM idempotency_keys WHERE user_id = ? AND endpoint = ? AND idem_key = ?')
+    .get(userId, endpoint, idemKey.trim()) as { status_code: number; response_json: string } | undefined;
+  if (!row) return null;
+  return { statusCode: row.status_code, body: JSON.parse(row.response_json) };
+}
+
+function saveIdempotency(userId: string, endpoint: string, idemKey: string | undefined, statusCode: number, body: unknown) {
+  if (!idemKey || !idemKey.trim()) return;
+  db.prepare(
+    'INSERT OR IGNORE INTO idempotency_keys (id, user_id, endpoint, idem_key, status_code, response_json) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(generateId('idem'), userId, endpoint, idemKey.trim(), statusCode, JSON.stringify(body));
+}
+
 // Create vertical-aware booking (table, appointment, room stay, ticket, home dispatch, consultation)
 commerceRouter.post('/bookings', requireAuth, (req: AuthRequest, res) => {
+  const idemKey = req.header('Idempotency-Key') || (req.body as { idempotencyKey?: string })?.idempotencyKey;
+  const cached = checkIdempotency(req.user!.sub, 'POST /bookings', idemKey);
+  if (cached) {
+    res.status(cached.statusCode).json(cached.body);
+    return;
+  }
+
   const { businessId, branchId, serviceId, bookingDate, bookingTime, partySize, notes, contactPhone } = req.body as {
     businessId?: string;
     branchId?: string;
@@ -120,13 +149,15 @@ commerceRouter.post('/bookings', requireAuth, (req: AuthRequest, res) => {
 
   logAudit(req.user!.sub, req.user!.role, 'BOOKING_CREATED', 'booking', id, { businessId, code, cplFee });
 
-  res.status(201).json({
+  const bookingPayload = {
     id,
     confirmationCode: code,
     bookingType: biz.booking_flow,
     cplLeadFeeUsd: cplFee,
     status: 'confirmed',
-  });
+  };
+  saveIdempotency(req.user!.sub, 'POST /bookings', idemKey, 201, bookingPayload);
+  res.status(201).json(bookingPayload);
 });
 
 // List current user's bookings
@@ -205,8 +236,15 @@ commerceRouter.get('/queue/my', requireAuth, (req: AuthRequest, res) => {
   res.json({ tickets: rows });
 });
 
-// Purchase Voucher OR Instant Pay (团购 & 买单) with Orbis Plus stacking + Creator Affiliate attribution
-commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
+// Purchase Voucher OR Instant Pay (团购 & 买单) with server-side payment verification + Idempotency
+commerceRouter.post('/orders', requireAuth, async (req: AuthRequest, res) => {
+  const idemKey = req.header('Idempotency-Key') || (req.body as { idempotencyKey?: string })?.idempotencyKey;
+  const cached = checkIdempotency(req.user!.sub, 'POST /orders', idemKey);
+  if (cached) {
+    res.status(cached.statusCode).json(cached.body);
+    return;
+  }
+
   const {
     businessId,
     voucherId,
@@ -214,6 +252,7 @@ commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
     quantity = 1,
     billAmountUsd,
     paymentMethod = 'orbis_pay_card',
+    paymentIntentId,
     referredByCreatorId,
   } = req.body as {
     businessId?: string;
@@ -222,6 +261,7 @@ commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
     quantity?: number;
     billAmountUsd?: number;
     paymentMethod?: string;
+    paymentIntentId?: string;
     referredByCreatorId?: string;
   };
 
@@ -263,7 +303,6 @@ commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
     const plusExtra = isPlus ? Number((baseSale * 0.05).toFixed(2)) : 0;
     total = Number((baseSale - plusExtra).toFixed(2));
     discount = Math.max(0, subtotal - total);
-    db.prepare('UPDATE vouchers SET stock = stock - ?, sold_count = sold_count + ? WHERE id = ?').run(qty, qty, v.id);
   } else {
     if (!billAmountUsd || billAmountUsd <= 0) {
       res.status(400).json({ error: 'Enter a valid bill amount for Instant Pay' });
@@ -275,6 +314,32 @@ commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
     total = Number((subtotal - discount).toFixed(2));
   }
 
+  const expectedCents = Math.max(50, Math.round(total * 100));
+  let verifiedPayment: { intentId: string; provider: 'stripe_live' | 'orbis_sandbox'; status: string };
+  try {
+    if (paymentIntentId) {
+      const checked = await verifyPaymentIntent(paymentIntentId);
+      if (checked.provider === 'stripe_live' && (checked.amountCents < expectedCents || checked.currency !== 'usd')) {
+        res.status(400).json({ error: 'Payment amount or currency mismatch' });
+        return;
+      }
+      verifiedPayment = { intentId: checked.intentId, provider: checked.provider, status: checked.status };
+    } else {
+      const created = await createPaymentIntent({
+        amountUsd: total,
+        currency: 'usd',
+        description: `ORBIS ${orderType} · ${biz.name}`,
+        metadata: { userId: req.user!.sub, businessId, orderType },
+      });
+      verifiedPayment = { intentId: created.intentId, provider: created.provider, status: created.status };
+    }
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Payment verification failed' });
+    return;
+  }
+
+  const isPaymentSettled = verifiedPayment.status === 'succeeded';
+  const orderStatus = isPaymentSettled ? (orderType === 'instant_pay' ? 'redeemed' : 'paid') : 'pending_payment';
   const platformFee = Number((total * 0.08).toFixed(2));
   const id = generateId('ord');
   const code = generateRedemptionCode();
@@ -288,8 +353,8 @@ commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
 
   db.prepare(
     `INSERT INTO orders
-     (id, user_id, business_id, voucher_id, order_type, quantity, subtotal_usd, discount_usd, total_usd, payment_method, platform_fee_usd, redemption_code, status, referred_by_creator_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     (id, user_id, business_id, voucher_id, order_type, quantity, subtotal_usd, discount_usd, total_usd, payment_method, payment_intent_id, payment_provider, platform_fee_usd, redemption_code, status, referred_by_creator_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     req.user!.sub,
@@ -301,59 +366,77 @@ commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
     Number(discount.toFixed(2)),
     Number(total.toFixed(2)),
     paymentMethod,
+    verifiedPayment.intentId,
+    verifiedPayment.provider,
     platformFee,
     code,
-    orderType === 'instant_pay' ? 'redeemed' : 'paid',
+    orderStatus,
     validCreatorId
   );
 
-  // Credit 5% Creator Affiliate Commission (3% platform net cut + 5% creator payout = 8% total take-rate)
   let creatorPayoutUsd = 0;
-  if (validCreatorId) {
-    creatorPayoutUsd = Number((total * 0.05).toFixed(2));
-    const platformNetUsd = Number(Math.max(0, platformFee - creatorPayoutUsd).toFixed(2));
-    db.prepare(
-      `INSERT INTO creator_earnings (id, creator_id, order_id, business_id, source_type, gross_order_usd, creator_payout_usd, platform_net_usd, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'settled')`
-    ).run(generateId('ce'), validCreatorId, id, businessId, `affiliate_${orderType}`, total, creatorPayoutUsd, platformNetUsd);
-    db.prepare('UPDATE users SET reputation_points = reputation_points + 35 WHERE id = ?').run(validCreatorId);
+  if (isPaymentSettled) {
+    if (orderType === 'voucher' && voucherId) {
+      db.prepare('UPDATE vouchers SET stock = stock - ?, sold_count = sold_count + ? WHERE id = ?').run(qty, qty, voucherId);
+    }
+    if (validCreatorId) {
+      creatorPayoutUsd = Number((total * 0.05).toFixed(2));
+      const platformNetUsd = Number(Math.max(0, platformFee - creatorPayoutUsd).toFixed(2));
+      db.prepare(
+        `INSERT INTO creator_earnings (id, creator_id, order_id, business_id, source_type, gross_order_usd, creator_payout_usd, platform_net_usd, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'settled')`
+      ).run(generateId('ce'), validCreatorId, id, businessId, `affiliate_${orderType}`, total, creatorPayoutUsd, platformNetUsd);
+      db.prepare('UPDATE users SET reputation_points = reputation_points + 35 WHERE id = ?').run(validCreatorId);
+      db.prepare(
+        `INSERT INTO notifications (id, user_id, type, title, message, link)
+         VALUES (?, ?, 'affiliate', ?, ?, '/community')`
+      ).run(
+        generateId('ntf'),
+        validCreatorId,
+        `Affiliate Earned · +$${creatorPayoutUsd.toFixed(2)}`,
+        `Your Moments recommendation converted at ${biz.name} ($${total.toFixed(2)} order)!`
+      );
+    }
+
     db.prepare(
       `INSERT INTO notifications (id, user_id, type, title, message, link)
-       VALUES (?, ?, 'affiliate', ?, ?, '/community')`
+       VALUES (?, ?, 'order', ?, ?, '/profile')`
     ).run(
       generateId('ntf'),
-      validCreatorId,
-      `Affiliate Earned · +$${creatorPayoutUsd.toFixed(2)}`,
-      `Your Moments recommendation converted at ${biz.name} ($${total.toFixed(2)} order)!`
+      req.user!.sub,
+      orderType === 'voucher' ? `Voucher Ready · ${biz.name}` : `Instant Pay Receipt · ${biz.name}`,
+      orderType === 'voucher'
+        ? `Show code ${code} at the venue to redeem. ${isPlus ? 'Orbis Plus +5% applied! ' : ''}Instant refund available anytime before use.`
+        : `Paid $${total.toFixed(2)} (Saved $${discount.toFixed(2)}${isPlus ? ' incl. Orbis Plus +5%' : ''}).`
     );
+    db.prepare('UPDATE users SET reputation_points = reputation_points + 50 WHERE id = ?').run(req.user!.sub);
   }
 
-  db.prepare(
-    `INSERT INTO notifications (id, user_id, type, title, message, link)
-     VALUES (?, ?, 'order', ?, ?, '/profile')`
-  ).run(
-    generateId('ntf'),
-    req.user!.sub,
-    orderType === 'voucher' ? `Voucher Ready · ${biz.name}` : `Instant Pay Receipt · ${biz.name}`,
-    orderType === 'voucher'
-      ? `Show code ${code} at the venue to redeem. ${isPlus ? 'Orbis Plus +5% applied! ' : ''}Instant refund available anytime before use.`
-      : `Paid $${total.toFixed(2)} (Saved $${discount.toFixed(2)}${isPlus ? ' incl. Orbis Plus +5%' : ''}).`
-  );
+  logAudit(req.user!.sub, req.user!.role, isPaymentSettled ? 'ORDER_COMPLETED' : 'ORDER_PENDING_PAYMENT', 'order', id, {
+    businessId,
+    orderType,
+    total,
+    paymentIntentId: verifiedPayment.intentId,
+    paymentProvider: verifiedPayment.provider,
+    validCreatorId,
+    creatorPayoutUsd,
+  });
 
-  db.prepare('UPDATE users SET reputation_points = reputation_points + 50 WHERE id = ?').run(req.user!.sub);
-  logAudit(req.user!.sub, req.user!.role, 'ORDER_COMPLETED', 'order', id, { businessId, orderType, total, validCreatorId, creatorPayoutUsd });
-
-  res.status(201).json({
+  const orderPayload = {
     id,
-    redemptionCode: code,
+    redemptionCode: isPaymentSettled ? code : null,
+    paymentIntentId: verifiedPayment.intentId,
+    paymentProvider: verifiedPayment.provider,
     subtotalUsd: Number(subtotal.toFixed(2)),
     discountUsd: Number(discount.toFixed(2)),
     totalUsd: Number(total.toFixed(2)),
     plusDiscountApplied: isPlus,
     affiliateCreatorId: validCreatorId,
     creatorPayoutUsd,
-    status: orderType === 'instant_pay' ? 'redeemed' : 'paid',
-  });
+    status: orderStatus,
+  };
+  saveIdempotency(req.user!.sub, 'POST /orders', idemKey, 201, orderPayload);
+  res.status(201).json(orderPayload);
 });
 
 // Subscribe to Orbis Plus Consumer Membership ($7.99/mo)
@@ -396,7 +479,7 @@ commerceRouter.get('/orders/my', requireAuth, (req: AuthRequest, res) => {
 });
 
 // One-click Refund for unredeemed vouchers (Anytime Refund policy like Dianping!)
-commerceRouter.post('/orders/:id/refund', requireAuth, (req: AuthRequest, res) => {
+commerceRouter.post('/orders/:id/refund', requireAuth, async (req: AuthRequest, res) => {
   const id = String(req.params.id);
   const { reason } = req.body as { reason?: string };
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id) as
@@ -410,12 +493,62 @@ commerceRouter.post('/orders/:id/refund', requireAuth, (req: AuthRequest, res) =
     res.status(400).json({ error: `Cannot refund order in status "${order.status}"` });
     return;
   }
+  try {
+    const intentId = String((order as { payment_intent_id?: string | null }).payment_intent_id || '');
+    if (intentId) await refundStripePayment(intentId);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Refund provider error' });
+    return;
+  }
   db.prepare("UPDATE orders SET status = 'refunded', refund_reason = ? WHERE id = ?").run(
     reason || 'Customer requested anytime refund before redemption',
     id
   );
   logAudit(req.user!.sub, req.user!.role, 'ORDER_REFUNDED', 'order', id, { amount: order.total_usd });
   res.json({ status: 'refunded', refundedUsd: order.total_usd });
+});
+
+// Signed Stripe Webhook (verifies HMAC-SHA256 Stripe-Signature before settling pending_payment orders)
+commerceRouter.post('/webhooks/stripe', (req, res) => {
+  const sigHeader = req.header('Stripe-Signature');
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+  if (!verifyStripeWebhookSignature(rawBody, sigHeader, webhookSecret)) {
+    res.status(401).json({ error: 'Invalid Stripe webhook signature' });
+    return;
+  }
+  const event = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as {
+    type?: string;
+    data?: { object?: { id?: string; amount_received?: number; currency?: string } };
+  };
+  const intentId = event.data?.object?.id;
+  if (event.type === 'payment_intent.succeeded' && intentId) {
+    const ord = db.prepare('SELECT * FROM orders WHERE payment_intent_id = ?').get(intentId) as
+      | { id: string; user_id: string; business_id: string; voucher_id: string | null; order_type: string; quantity: number; total_usd: number; platform_fee_usd: number; status: string; referred_by_creator_id: string | null }
+      | undefined;
+    if (ord && ord.status === 'pending_payment') {
+      const expectedCents = Math.max(50, Math.round(ord.total_usd * 100));
+      if (Number(event.data?.object?.amount_received || 0) >= expectedCents) {
+        const nextStatus = ord.order_type === 'instant_pay' ? 'redeemed' : 'paid';
+        db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(nextStatus, ord.id);
+        if (ord.order_type === 'voucher' && ord.voucher_id) {
+          db.prepare('UPDATE vouchers SET stock = stock - ?, sold_count = sold_count + ? WHERE id = ?').run(ord.quantity, ord.quantity, ord.voucher_id);
+        }
+        if (ord.referred_by_creator_id) {
+          const payout = Number((ord.total_usd * 0.05).toFixed(2));
+          const net = Number(Math.max(0, ord.platform_fee_usd - payout).toFixed(2));
+          db.prepare(
+            `INSERT INTO creator_earnings (id, creator_id, order_id, business_id, source_type, gross_order_usd, creator_payout_usd, platform_net_usd, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'settled')`
+          ).run(generateId('ce'), ord.referred_by_creator_id, ord.id, ord.business_id, `affiliate_${ord.order_type}`, ord.total_usd, payout, net);
+        }
+        logAudit(ord.user_id, 'consumer', 'ORDER_WEBHOOK_SETTLED', 'order', ord.id, { intentId });
+      }
+    }
+  } else if (event.type === 'charge.refunded' && intentId) {
+    db.prepare("UPDATE orders SET status = 'refunded' WHERE payment_intent_id = ? AND status = 'paid'").run(intentId);
+  }
+  res.json({ received: true });
 });
 
 // File a dispute

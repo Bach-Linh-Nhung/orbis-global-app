@@ -227,8 +227,10 @@ export const PlaceDetailPage: React.FC = () => {
     }
     if (!requireLogin() || !data) return;
     try {
+      const idemKey = `bk_${data.business.id}_${bookingDate}_${bookingTime}_${Date.now()}`;
       const res = await apiRequest<{ confirmationCode: string }>('/commerce/bookings', {
         method: 'POST',
+        headers: { 'Idempotency-Key': idemKey },
         body: JSON.stringify({
           businessId: data.business.id,
           branchId: selectedBranchId || undefined,
@@ -250,8 +252,10 @@ export const PlaceDetailPage: React.FC = () => {
   const handleBuyVoucher = async (voucherId: string) => {
     if (!requireLogin() || !data) return;
     try {
+      const idemKey = `ord_v_${voucherId}_${Date.now()}`;
       const res = await apiRequest<{ redemptionCode: string; totalUsd: number; creatorPayoutUsd?: number }>('/commerce/orders', {
         method: 'POST',
+        headers: { 'Idempotency-Key': idemKey },
         body: JSON.stringify({
           businessId: data.business.id,
           voucherId,
@@ -279,8 +283,10 @@ export const PlaceDetailPage: React.FC = () => {
       return;
     }
     try {
+      const idemKey = `ord_ip_${data.business.id}_${amount}_${Date.now()}`;
       const res = await apiRequest<{ totalUsd: number; discountUsd: number; redemptionCode: string; creatorPayoutUsd?: number }>('/commerce/orders', {
         method: 'POST',
+        headers: { 'Idempotency-Key': idemKey },
         body: JSON.stringify({
           businessId: data.business.id,
           orderType: 'instant_pay',

@@ -29,6 +29,10 @@ export function getIntegrationsStatus() {
   };
 }
 
+function isSandboxAllowed(): boolean {
+  return process.env.NODE_ENV !== 'production' || process.env.ALLOW_SANDBOX_PAYMENTS === 'true';
+}
+
 export async function createPaymentIntent(params: {
   amountUsd: number;
   currency?: string;
@@ -58,20 +62,29 @@ export async function createPaymentIntent(params: {
       },
       body: form.toString(),
     });
-    if (res.ok) {
-      const data = (await res.json()) as { id: string; client_secret: string; status: string };
-      return {
-        intentId: data.id,
-        clientSecret: data.client_secret,
-        provider: 'stripe_live',
-        amountCents,
-        currency,
-        status: data.status,
-      };
+    const data = (await res.json().catch(() => ({}))) as {
+      id?: string;
+      client_secret?: string;
+      status?: string;
+      error?: { message?: string };
+    };
+    if (!res.ok || !data.id) {
+      throw new Error(data.error?.message || `Payment provider error (HTTP ${res.status})`);
     }
+    return {
+      intentId: data.id,
+      clientSecret: data.client_secret || '',
+      provider: 'stripe_live',
+      amountCents,
+      currency,
+      status: data.status || 'requires_payment_method',
+    };
   }
 
-  // Deterministic Orbis Sandbox Gateway when STRIPE_SECRET_KEY is not configured
+  if (!isSandboxAllowed()) {
+    throw new Error('Live payment gateway (STRIPE_SECRET_KEY) is required in production');
+  }
+
   const intentId = `pi_orbis_${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
   const clientSecret = `${intentId}_secret_${crypto.randomBytes(8).toString('hex')}`;
   return {
@@ -82,4 +95,90 @@ export async function createPaymentIntent(params: {
     currency,
     status: 'succeeded',
   };
+}
+
+export async function verifyPaymentIntent(intentId: string): Promise<{
+  intentId: string;
+  provider: 'stripe_live' | 'orbis_sandbox';
+  amountCents: number;
+  currency: string;
+  status: string;
+}> {
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  if (stripeKey) {
+    const res = await fetch(`https://api.stripe.com/v1/payment_intents/${encodeURIComponent(intentId)}`, {
+      headers: { Authorization: `Bearer ${stripeKey}` },
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      id?: string;
+      amount?: number;
+      amount_received?: number;
+      currency?: string;
+      status?: string;
+      error?: { message?: string };
+    };
+    if (!res.ok || !data.id) {
+      throw new Error(data.error?.message || `Unable to verify payment intent (${res.status})`);
+    }
+    return {
+      intentId: data.id,
+      provider: 'stripe_live',
+      amountCents: Number(data.amount_received || data.amount || 0),
+      currency: String(data.currency || 'usd').toLowerCase(),
+      status: String(data.status || 'requires_payment_method'),
+    };
+  }
+
+  if (!isSandboxAllowed() || !intentId.startsWith('pi_orbis_')) {
+    throw new Error('Invalid or unverified payment intent');
+  }
+  return {
+    intentId,
+    provider: 'orbis_sandbox',
+    amountCents: 0,
+    currency: 'usd',
+    status: 'succeeded',
+  };
+}
+
+export async function refundStripePayment(intentId: string): Promise<void> {
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  if (!stripeKey || !intentId.startsWith('pi_') || intentId.startsWith('pi_orbis_')) return;
+  const form = new URLSearchParams();
+  form.set('payment_intent', intentId);
+  const res = await fetch('https://api.stripe.com/v1/refunds', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${stripeKey}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: form.toString(),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+    throw new Error(data.error?.message || `Stripe refund failed (${res.status})`);
+  }
+}
+
+export function verifyStripeWebhookSignature(
+  rawBody: string,
+  signatureHeader: string | undefined,
+  webhookSecret: string | undefined
+): boolean {
+  if (!signatureHeader || !webhookSecret) return false;
+  const parts = Object.fromEntries(
+    signatureHeader.split(',').map((kv) => {
+      const idx = kv.indexOf('=');
+      return idx > 0 ? [kv.slice(0, idx).trim(), kv.slice(idx + 1).trim()] : ['', ''];
+    })
+  );
+  const timestamp = parts.t;
+  const v1 = parts.v1;
+  if (!timestamp || !v1) return false;
+  const expected = crypto.createHmac('sha256', webhookSecret).update(`${timestamp}.${rawBody}`).digest('hex');
+  try {
+    return crypto.timingSafeEqual(Buffer.from(v1, 'utf8'), Buffer.from(expected, 'utf8'));
+  } catch {
+    return false;
+  }
 }
