@@ -132,27 +132,39 @@ export const AppShell: React.FC<{
               <SunMedium className="w-3 h-3" /> {weatherText}
             </span>
 
-            <div data-no-translate="true" className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-1.5 sm:px-2 py-1 text-[11px] max-w-[68px] sm:max-w-[118px]">
-              <Globe className="w-3 h-3 text-stone-400 me-0.5 sm:me-1 shrink-0" />
+            <div data-no-translate="true" className="relative flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-xs font-semibold text-stone-800 dark:text-stone-100 shrink-0">
+              <Globe className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 me-1 shrink-0" />
+              <span className="sm:hidden uppercase tracking-wide">{selectedLang}</span>
+              <span className="hidden sm:inline truncate max-w-[92px]">
+                {selectedLang === 'ar'
+                  ? 'AR · Arabic'
+                  : selectedLang === 'th'
+                  ? 'TH · Thai'
+                  : (languages.find((l) => l.code === selectedLang)?.native_name || selectedLang.toUpperCase())}
+              </span>
               <select
                 aria-label="Language"
                 value={selectedLang}
                 onChange={(e) => setSelectedLang(e.target.value)}
-                className="bg-transparent text-stone-800 dark:text-stone-100 focus:outline-none cursor-pointer font-medium w-full truncate"
+                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
               >
                 {(languages.length > 0
                   ? languages
                   : [
                       { code: 'vi', native_name: 'Tiếng Việt' },
                       { code: 'en', native_name: 'English' },
-                      { code: 'zh', native_name: '中文' },
+                      { code: 'zh', native_name: '简体中文' },
                       { code: 'ja', native_name: '日本語' },
                       { code: 'ko', native_name: '한국어' },
-                      { code: 'ar', native_name: 'AR · Arabic' },
+                      { code: 'ar', native_name: 'العربية (Arabic)' },
+                      { code: 'fr', native_name: 'Français' },
+                      { code: 'es', native_name: 'Español' },
+                      { code: 'de', native_name: 'Deutsch' },
+                      { code: 'th', native_name: 'ภาษาไทย (Thai)' },
                     ]
                 ).map((l) => (
-                  <option key={l.code} value={l.code} className="dark:bg-zinc-900">
-                    {l.code === 'ar' ? 'AR · Arabic' : l.code === 'th' ? 'TH · Thai' : l.native_name}
+                  <option key={l.code} value={l.code} className="dark:bg-zinc-900 text-stone-900 dark:text-white">
+                    {l.code === 'ar' ? 'العربية · Arabic' : l.code === 'th' ? 'ภาษาไทย · Thai' : l.native_name}
                   </option>
                 ))}
               </select>
@@ -244,7 +256,7 @@ export const AppShell: React.FC<{
                   >
                     <Icon className="w-6 h-6" />
                   </div>
-                  <span className={`text-[11px] mt-0.5 ${active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-500 dark:text-zinc-400'}`}>
+                  <span className={`text-xs leading-[1.3] mt-0.5 ${active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-500 dark:text-zinc-400'}`}>
                     {tab.label}
                   </span>
                 </Link>
@@ -254,12 +266,12 @@ export const AppShell: React.FC<{
               <Link
                 key={tab.to}
                 to={tab.to}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 text-xs leading-[1.3] transition-colors ${
                   active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-500 dark:text-zinc-400 hover:text-teal-700 dark:hover:text-teal-300'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="truncate max-w-[66px]">{tab.label}</span>
+                <span className="truncate max-w-[72px]">{tab.label}</span>
               </Link>
             );
           })}

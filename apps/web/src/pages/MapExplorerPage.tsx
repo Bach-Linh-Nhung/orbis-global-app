@@ -141,15 +141,43 @@ export const MapExplorerPage: React.FC = () => {
           }
         });
 
+        const placedPoints: Array<{ x: number; y: number }> = [];
+        const isNarrow = map.getSize().x < 540;
+        const localizeRegion = (lbl: string) => {
+          if (selectedLang === 'vi') {
+            if (lbl === 'Europe') return 'Châu Âu';
+            if (lbl === 'East Asia') return 'Đông Á';
+            if (lbl === 'Ho Chi Minh City') return 'TP. Hồ Chí Minh';
+          } else if (selectedLang === 'ja') {
+            if (lbl === 'Europe') return 'ヨーロッパ';
+            if (lbl === 'East Asia') return '東アジア';
+            if (lbl === 'Ho Chi Minh City') return 'ホーチミン市';
+          } else if (selectedLang === 'ko') {
+            if (lbl === 'Europe') return '유럽';
+            if (lbl === 'East Asia') return '동아시아';
+            if (lbl === 'Ho Chi Minh City') return '호찌민시';
+          }
+          return lbl;
+        };
+
         groups.forEach(({ label, items: group }) => {
           const avgLat = group.reduce((s, b) => s + b.lat, 0) / group.length;
           const avgLng = group.reduce((s, b) => s + b.lng, 0) / group.length;
+          const pt = map.latLngToContainerPoint([avgLat, avgLng]);
+          let anchorY = 15;
+          for (const prev of placedPoints) {
+            if (Math.abs(pt.x - prev.x) < (isNarrow ? 82 : 96) && Math.abs(pt.y - anchorY - prev.y) < 26) {
+              anchorY = anchorY <= 15 ? -16 : anchorY + 26;
+            }
+          }
+          placedPoints.push({ x: pt.x, y: pt.y - anchorY });
+          const displayLabel = localizeRegion(label);
           if (group.length > 1) {
             const clusterIcon = L.divIcon({
               className: 'orbis-cluster-pin',
-              html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:6px;background:#09090B;color:#F6E3B4;padding:5px 11px;border-radius:999px;font-weight:800;font-size:11px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,0.35);border:2px solid #D4AF37;"><span>${label}</span><span style="background:#D4AF37;color:#09090B;border-radius:999px;padding:1px 7px;font-size:10px;">${group.length}</span></div>`,
+              html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:5px;background:#09090B;color:#F6E3B4;padding:${isNarrow ? '3px 8px' : '5px 11px'};border-radius:999px;font-weight:800;font-size:${isNarrow ? '10px' : '11px'};white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,0.35);border:2px solid #D4AF37;"><span>${displayLabel}</span><span style="background:#D4AF37;color:#09090B;border-radius:999px;padding:1px 6px;font-size:10px;">${group.length}</span></div>`,
               iconSize: [0, 0],
-              iconAnchor: [50, 15],
+              iconAnchor: [isNarrow ? 40 : 50, anchorY],
             });
             const marker = L.marker([avgLat, avgLng], { icon: clusterIcon }).addTo(layer);
             marker.on('click', () => {
@@ -159,9 +187,9 @@ export const MapExplorerPage: React.FC = () => {
             const biz = group[0];
             const icon = L.divIcon({
               className: 'orbis-map-pin',
-              html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:4px;background:#09090B;color:#FFFFFF;padding:5px 10px;border-radius:999px;font-weight:700;font-size:11px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.3);border:2px solid #D4AF37;">★ ${Number(biz.rating).toFixed(1)} · ${biz.city_name}</div>`,
+              html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:4px;background:#09090B;color:#FFFFFF;padding:${isNarrow ? '3px 8px' : '5px 10px'};border-radius:999px;font-weight:700;font-size:${isNarrow ? '10px' : '11px'};white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.3);border:2px solid #D4AF37;">★ ${Number(biz.rating).toFixed(1)} · ${displayLabel}</div>`,
               iconSize: [0, 0],
-              iconAnchor: [45, 14],
+              iconAnchor: [isNarrow ? 38 : 45, anchorY],
             });
             const marker = L.marker([biz.lat, biz.lng], {
               icon,
@@ -209,10 +237,11 @@ export const MapExplorerPage: React.FC = () => {
             <span style="font-size:12px;color:#64748b">${popupCat} · ${popupDist}</span><br/>
             <span style="font-size:13px;font-weight:700;color:#e11d48">★ ${Number(biz.rating).toFixed(1)} (${biz.review_count})</span><br/>
             <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
-              <a href="/place/${biz.slug}" data-orbis-place="${biz.slug}" style="font-size:12px;font-weight:700;color:#e11d48;text-decoration:underline">${selectedLang === 'vi' ? 'Xem chi tiết →' : 'View details →'}</a>
+              <a href="/place/${biz.slug}" data-orbis-place="${biz.slug}" style="font-size:12px;font-weight:700;color:#e11d48;text-decoration:underline">${t('viewDetails')}</a>
               <a href="${navUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:700;color:#2563eb;text-decoration:underline">Google Maps →</a>
             </div>
-          </div>`
+          </div>`,
+          { autoPan: true, autoPanPadding: [24, 24] }
         );
         marker.on('click', () => {
           pendingPopupIdRef.current = biz.id;

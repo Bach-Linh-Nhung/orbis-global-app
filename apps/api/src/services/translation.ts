@@ -190,6 +190,25 @@ export async function translateText(
       };
     }
   }
+  if (normalizedTarget === 'ko') {
+    const CURATED_KO: Record<string, string> = {
+      'phở bò': '소고기 쌀국수 (퍼 보)',
+      'Phở bò': '소고기 쌀국수 (퍼 보)',
+      'bún chả': '분짜 (숯불 돼지고기 쌀국수)',
+      'bánh mì': '반미 (베트남 바게트 샌드위치)',
+      'cà phê sữa đá': '베트남 연유 아이스 커피',
+    };
+    if (CURATED_KO[cleanText]) {
+      return {
+        originalText: cleanText,
+        translatedText: CURATED_KO[cleanText],
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'orbis-ko-curated',
+        cached: true,
+      };
+    }
+  }
 
   const keyHash = hashText(cleanText);
   const cached = db

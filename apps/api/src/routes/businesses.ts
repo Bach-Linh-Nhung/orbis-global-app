@@ -105,7 +105,10 @@ businessesRouter.get('/', optionalAuth, async (req: AuthRequest, res) => {
       }
       return haystack.includes(word);
     };
+    const wantsPets = /(pet|thú cưng|dog|cat|paws|vet|grooming|ペット|반려동물|애견)/i.test(q || '');
+    const wantsHumanSpaOnly = q && /\bspa\b/i.test(q.trim()) && !wantsPets;
     items = items.filter((item) => {
+      if (wantsHumanSpaOnly && String(item.category_slug) === 'pets') return false;
       const blob = `${item.name} ${item.local_name} ${item.tagline} ${item.description} ${item.category_name} ${item.district} ${item.city_name} ${JSON.stringify(item.tags)} ${JSON.stringify(item.vertical_attributes)}`.toLowerCase();
       return searchTerms.some((term) =>
         term

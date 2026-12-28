@@ -107,10 +107,20 @@ export const AuraAiModal: React.FC = () => {
             </div>
             <div>
               <h2 className="font-display font-bold text-lg leading-tight">
-                {isVi ? 'Trợ lý AI Orbis Aura' : 'Orbis Aura AI Concierge'}
+                {selectedLang === 'ja'
+                  ? 'Orbis Aura AI コンシェルジュ'
+                  : selectedLang === 'ko'
+                  ? 'Orbis Aura AI 컨시어지'
+                  : isVi
+                  ? 'Trợ lý AI Orbis Aura'
+                  : 'Orbis Aura AI Concierge'}
               </h2>
               <p className="text-xs text-white/85">
-                {isVi
+                {selectedLang === 'ja'
+                  ? '16分野以上の多言語自然検索 · 広告の影響なし'
+                  : selectedLang === 'ko'
+                  ? '16개 이상 업종 다국어 자연어 검색 · 광고 배제'
+                  : isVi
                   ? 'Khám phá dịch vụ địa phương đa ngôn ngữ · Tách biệt quảng cáo'
                   : 'Multilingual natural-language discovery across all 16+ service verticals · Zero ad bias'}
               </p>
@@ -197,7 +207,16 @@ export const AuraAiModal: React.FC = () => {
                   {result.extractedIntent.categories.map((c) => (c === 'All Verticals' ? t('allVerticals') : catName(c, c))).join(', ')}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
-                  {selectedLang === 'ja' ? '予算:' : selectedLang === 'ko' ? '예산:' : isVi ? 'Ngân sách:' : 'Budget:'} {result.extractedIntent.budget}
+                  {selectedLang === 'ja' ? '予算:' : selectedLang === 'ko' ? '예산:' : isVi ? 'Ngân sách:' : 'Budget:'}{' '}
+                  {result.extractedIntent.budget === 'Flexible'
+                    ? selectedLang === 'ja'
+                      ? '柔軟'
+                      : selectedLang === 'ko'
+                      ? '유연함'
+                      : isVi
+                      ? 'Linh hoạt'
+                      : 'Flexible'
+                    : result.extractedIntent.budget}
                 </span>
               </div>
 
@@ -259,7 +278,8 @@ export const AuraAiModal: React.FC = () => {
                   onClick={reportError}
                   className="inline-flex items-center gap-1 text-slate-500 hover:text-rose-600 shrink-0 cursor-pointer"
                 >
-                  <Flag className="w-3.5 h-3.5" /> {isVi ? 'Báo sai sót AI' : 'Report'}
+                  <Flag className="w-3.5 h-3.5" />{' '}
+                  {selectedLang === 'ja' ? '誤りを報告' : selectedLang === 'ko' ? '오류 신고' : isVi ? 'Báo sai sót AI' : 'Report'}
                 </button>
               </div>
             </div>

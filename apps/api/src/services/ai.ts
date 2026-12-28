@@ -473,27 +473,75 @@ export async function runAuraConcierge(params: {
     lifestyle: 'Đời sống & Tiện ích',
   };
 
+  const targetLang = params.targetLang || detectedLang;
+  const jaCityMap: Record<string, string> = { city_hcmc: 'ホーチミン市', city_tokyo: '東京', city_seoul: 'ソウル', city_singapore: 'シンガポール', city_dubai: 'ドバイ', city_nyc: 'ニューヨーク', city_london: 'ロンドン', city_paris: 'パリ' };
+  const koCityMap: Record<string, string> = { city_hcmc: '호찌민시', city_tokyo: '도쿄', city_seoul: '서울', city_singapore: '싱가포르', city_dubai: '두바이', city_nyc: '뉴욕', city_london: '런던', city_paris: '파리' };
+  const zhCityMap: Record<string, string> = { city_hcmc: '胡志明市', city_tokyo: '东京', city_seoul: '首尔', city_singapore: '新加坡', city_dubai: '迪拜', city_nyc: '纽约', city_london: '伦敦', city_paris: '巴黎' };
+  const jaCatMap: Record<string, string> = { healthcare: '医療・歯科', beauty: 'スパ・美容', dining: 'グルメ', hotels: 'ホテル', fitness: 'フィットネス', hair_nail: 'ヘア・ネイル', pets: 'ペット' };
+  const koCatMap: Record<string, string> = { healthcare: '의료·치과', beauty: '스파·뷰티', dining: '맛집·다이닝', hotels: '호텔·숙소', fitness: '피트니스', hair_nail: '헤어·네일', pets: '반려동물' };
+  const zhCatMap: Record<string, string> = { healthcare: '医疗牙科', beauty: '水疗美容', dining: '美食餐饮', hotels: '酒店住宿', fitness: '健身运动', hair_nail: '美发美甲', pets: '宠物服务' };
+
   const scored = rows.map((row) => {
     let score = 0;
     const reasons: string[] = [];
-    const rowCityVi = viCityMap[String(row.city_id)] || String(row.city_name);
-    const rowCatVi = viCategoryMap[String(row.category_slug)] || String(row.category_name);
+    const cid = String(row.city_id);
+    const cslug = String(row.category_slug);
+    const rowCityVi = viCityMap[cid] || String(row.city_name);
+    const rowCatVi = viCategoryMap[cslug] || String(row.category_name);
+    const rowCityLoc = targetLang === 'ja' ? jaCityMap[cid] || String(row.city_name) : targetLang === 'ko' ? koCityMap[cid] || String(row.city_name) : targetLang === 'zh' ? zhCityMap[cid] || String(row.city_name) : isVi ? rowCityVi : String(row.city_name);
+    const rowCatLoc = targetLang === 'ja' ? jaCatMap[cslug] || String(row.category_name) : targetLang === 'ko' ? koCatMap[cslug] || String(row.category_name) : targetLang === 'zh' ? zhCatMap[cslug] || String(row.category_name) : isVi ? rowCatVi : String(row.category_name);
 
     if (effectiveCityId && row.city_id === effectiveCityId) {
       score += 32;
-      reasons.push(isVi ? `Tại ${rowCityVi}` : `Located in ${row.city_name}`);
+      reasons.push(
+        targetLang === 'ja'
+          ? `エリア: ${rowCityLoc}`
+          : targetLang === 'ko'
+          ? `위치: ${rowCityLoc}`
+          : targetLang === 'zh'
+          ? `位于 ${rowCityLoc}`
+          : isVi
+          ? `Tại ${rowCityVi}`
+          : `Located in ${row.city_name}`
+      );
     }
-    if (matchedCategories.includes(String(row.category_slug))) {
+    if (matchedCategories.includes(cslug)) {
       score += 45;
-      reasons.push(isVi ? `Đúng ngành nghề: ${rowCatVi}` : `Exact vertical match: ${row.category_name}`);
+      reasons.push(
+        targetLang === 'ja'
+          ? `分野一致: ${rowCatLoc}`
+          : targetLang === 'ko'
+          ? `업종 일치: ${rowCatLoc}`
+          : targetLang === 'zh'
+          ? `行业匹配: ${rowCatLoc}`
+          : isVi
+          ? `Đúng ngành nghề: ${rowCatVi}`
+          : `Exact vertical match: ${row.category_name}`
+      );
     }
     if (maxPriceTier && Number(row.price_tier) <= maxPriceTier) {
       score += 14;
-      reasons.push(isVi ? 'Phù hợp ngân sách tiết kiệm' : 'Fits budget-friendly preference');
+      reasons.push(
+        targetLang === 'ja'
+          ? '予算に合う選択肢'
+          : targetLang === 'ko'
+          ? '합리적인 예산에 적합'
+          : isVi
+          ? 'Phù hợp ngân sách tiết kiệm'
+          : 'Fits budget-friendly preference'
+      );
     }
     if (minPriceTier && Number(row.price_tier) >= minPriceTier) {
       score += 14;
-      reasons.push(isVi ? 'Phù hợp trải nghiệm cao cấp' : 'Matches luxury / premium preference');
+      reasons.push(
+        targetLang === 'ja'
+          ? 'プレミアム体験に最適'
+          : targetLang === 'ko'
+          ? '프리미엄 경험에 적합'
+          : isVi
+          ? 'Phù hợp trải nghiệm cao cấp'
+          : 'Matches luxury / premium preference'
+      );
     }
 
     const haystack = `${row.name} ${row.local_name} ${row.tagline} ${row.description} ${row.tags} ${row.district} ${row.vertical_attributes}`.toLowerCase();
@@ -505,14 +553,30 @@ export async function runAuraConcierge(params: {
       }
     }
     if (keywordMatches > 0) {
-      reasons.push(isVi ? `Khớp ${keywordMatches} tiêu chí bạn tìm` : `Matches ${keywordMatches} specific preferences in your request`);
+      reasons.push(
+        targetLang === 'ja'
+          ? `条件に${keywordMatches}件一致`
+          : targetLang === 'ko'
+          ? `검색 조건 ${keywordMatches}개 일치`
+          : targetLang === 'zh'
+          ? `匹配 ${keywordMatches} 项偏好`
+          : isVi
+          ? `Khớp ${keywordMatches} tiêu chí bạn tìm`
+          : `Matches ${keywordMatches} specific preferences in your request`
+      );
     }
 
     const rating = Number(row.rating || 0);
     score += rating * 4;
     if (rating >= 4.7) {
       reasons.push(
-        isVi
+        targetLang === 'ja'
+          ? `高評価 ${rating.toFixed(1)}★ (${row.review_count}件の認証レビュー)`
+          : targetLang === 'ko'
+          ? `높은 평점 ${rating.toFixed(1)}★ (검증 리뷰 ${row.review_count}건)`
+          : targetLang === 'zh'
+          ? `高分推荐 ${rating.toFixed(1)}★ (${row.review_count}条评价)`
+          : isVi
           ? `Đánh giá cao ${rating.toFixed(1)}★ (${row.review_count} đánh giá xác thực)`
           : `Top-rated ${rating.toFixed(1)}★ (${row.review_count} verified reviews)`
       );
@@ -567,26 +631,32 @@ export async function runAuraConcierge(params: {
       : ' Medical notice: Listings are for venue discovery only; please consult a licensed healthcare practitioner.';
   }
 
-  const targetLang = params.targetLang || detectedLang;
   if (targetLang === 'ja') {
-    const jaCats = matchedCategories.map((c) => (c === 'healthcare' ? '医療・歯科' : c === 'beauty' ? 'スパ・美容' : c === 'dining' ? 'グルメ' : c === 'hotels' ? 'ホテル' : c)).join('・');
-    const jaCity = cityObj ? (cityObj.id === 'city_hcmc' ? 'ホーチミン市' : cityObj.name) : 'グローバル';
-    reply = `Orbis Aura AIが認証済みデータベースから「${safeDisplayQuery}」に一致する施設を抽出しました（エリア: ${jaCity}${jaCats ? ` / 分野: ${jaCats}` : ''}）。該当件数: ${topRecommendations.length}件（広告の影響なし・オーガニック評価順）:`;
+    const jaCats = matchedCategories.map((c) => jaCatMap[c] || c).join('・');
+    const jaCity = cityObj ? jaCityMap[cityObj.id] || cityObj.name : 'グローバル';
+    reply = `ご希望の「${safeDisplayQuery}」に合う${jaCats || '施設'}が${topRecommendations.length}件見つかりました（エリア：${jaCity}）。広告の影響を受けない認証済みデータに基づく結果です。`;
     if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
       reply += ' ※医療・健康に関するご注意：掲載情報は施設案内の参考情報であり、診療・治療については必ず有資格の医師に直接ご相談ください。';
     }
   } else if (targetLang === 'ko') {
-    const koCats = matchedCategories.map((c) => (c === 'healthcare' ? '의료·치과' : c === 'beauty' ? '스파·뷰티' : c === 'dining' ? '맛집·다이닝' : c === 'hotels' ? '호텔·숙소' : c)).join('·');
-    const koCity = cityObj ? (cityObj.id === 'city_hcmc' ? '호찌민시' : cityObj.name) : '글로벌';
-    reply = `Orbis Aura AI가 검증된 데이터베이스에서 "${safeDisplayQuery}" 조건에 맞는 장소를 필터링했습니다 (지역: ${koCity}${koCats ? ` / 분야: ${koCats}` : ''}). 총 ${topRecommendations.length}곳이 정확히 일치합니다 (광고 영향 없음):`;
+    const koCats = matchedCategories.map((c) => koCatMap[c] || c).join('·');
+    const koCity = cityObj ? koCityMap[cityObj.id] || cityObj.name : '글로벌';
+    reply = `요청하신 "${safeDisplayQuery}" 조건에 맞는 ${koCats || '장소'} ${topRecommendations.length}곳을 찾았습니다 (지역: ${koCity}). 광고 영향 없는 검증 데이터 기준입니다.`;
     if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
       reply += ' ※의료 안내: 본 정보는 시설 탐색 참고용이며, 정확한 진료 및 상담은 반드시 면허를 보유한 전문 의료진과 직접 상의하시기 바랍니다.';
     }
+  } else if (targetLang === 'zh') {
+    const zhCats = matchedCategories.map((c) => zhCatMap[c] || c).join('·');
+    const zhCity = cityObj ? zhCityMap[cityObj.id] || cityObj.name : '全球';
+    reply = `已为您从认证数据库中筛选出 ${topRecommendations.length} 家符合“${safeDisplayQuery}”的${zhCats || '商户'}（地区：${zhCity}，不含任何付费广告干扰）：`;
+    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
+      reply += ' ※医疗提示：以上信息仅作机构参考，具体诊疗请务必咨询持证专业医生。';
+    }
   }
 
-  // Optional Commercial Gemini 2.0 Flash Enhancement when GEMINI_API_KEY is configured
+  // Optional Commercial Gemini 2.0 Flash Enhancement for languages without curated deterministic templates
   const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey && topRecommendations.length > 0) {
+  if (geminiKey && topRecommendations.length > 0 && !['vi', 'ja', 'ko', 'zh'].includes(targetLang)) {
     try {
       const summaryCtx = topRecommendations
         .map((r, i) => {

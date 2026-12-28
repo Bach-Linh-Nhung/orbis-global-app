@@ -36,8 +36,22 @@ export const CompareModal: React.FC = () => {
   if (compareList.length === 0) return null;
   const isVi = selectedLang === 'vi';
 
-  const formatAttrValue = (val: string) =>
-    val.replace(/\$(\d+(?:\.\d+)?)/g, (_m, num) => price(Number(num)));
+  const ATTR_VALUES_VI: Record<string, string> = {
+    'CIDESCO & Traditional Medicine Certified': 'Chứng nhận CIDESCO & Y học cổ truyền',
+    'Cedar Steam + Herbal Plunge': 'Xông hơi gỗ tuyết tùng + Ngâm thảo mộc',
+    'Full Plant-Based Tasting Available': 'Có thực đơn thuần chay đầy đủ',
+    'Wood-Fired Modern Vietnamese': 'Ẩm thực Việt hiện đại bếp củi',
+    'Smart Casual': 'Lịch sự thoải mái (Smart Casual)',
+    'Heirloom Pho Broth & Wood-Roasted Duck': 'Nước dùng Phở gia truyền & Vịt nướng củi',
+  };
+
+  const formatAttrValue = (val: string) => {
+    let out = val.replace(/\$(\d+(?:\.\d+)?)/g, (_m, num) => price(Number(num)));
+    if (isVi && ATTR_VALUES_VI[out]) {
+      out = ATTR_VALUES_VI[out];
+    }
+    return out;
+  };
 
   return (
     <>

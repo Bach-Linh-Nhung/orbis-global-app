@@ -126,6 +126,11 @@ export const ExplorePage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [fetchBusinesses, query]);
 
+  // Clear stale Menu Translate output whenever UI language changes so old language never masquerades as new
+  useEffect(() => {
+    setMenuResult('');
+  }, [selectedLang]);
+
   const handleTranslateMenu = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!menuInput.trim()) return;
@@ -293,7 +298,20 @@ export const ExplorePage: React.FC = () => {
           className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-teal-200 dark:border-zinc-700 shadow-md space-y-2.5"
         >
           <div className="flex items-center justify-between text-xs font-bold">
-            <span>{isVi ? 'Dịch nhanh thực đơn / bảng giá nước ngoài' : 'Quick Menu & Price List Translator'}</span>
+            <span>
+              {selectedLang === 'ja'
+                ? 'メニュー・料金表クイック翻訳'
+                : selectedLang === 'ko'
+                ? '메뉴판·가격표 빠른 번역'
+                : selectedLang === 'zh'
+                ? '菜单与价目表快速翻译'
+                : isVi
+                ? 'Dịch nhanh thực đơn / bảng giá nước ngoài'
+                : 'Quick Menu & Price List Translator'}{' '}
+              <span className="ms-1 px-1.5 py-0.5 rounded bg-teal-50 dark:bg-zinc-800 text-teal-700 dark:text-teal-300 text-[10px]">
+                → {selectedLang.toUpperCase()}
+              </span>
+            </span>
             <button type="button" onClick={() => setMenuTranslatorOpen(false)} className="text-stone-400 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
@@ -303,11 +321,19 @@ export const ExplorePage: React.FC = () => {
               type="text"
               value={menuInput}
               onChange={(e) => setMenuInput(e.target.value)}
-              placeholder={isVi ? 'Nhập tên món (vd: 大トロおまかせ, 불고기...)' : 'Paste menu item...'}
+              placeholder={
+                selectedLang === 'ja'
+                  ? '料理名を入力 (例: phở bò, 大トロおまかせ...)'
+                  : selectedLang === 'ko'
+                  ? '메뉴 입력 (예: phở bò, 大トロおまかせ...)'
+                  : isVi
+                  ? 'Nhập tên món (vd: 大トロおまかせ, 味噌ラーメン...)'
+                  : 'Paste menu item...'
+              }
               className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
             />
             <button type="submit" disabled={translatingMenu} className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer shrink-0">
-              {translatingMenu ? '...' : isVi ? 'Dịch' : 'Translate'}
+              {translatingMenu ? '...' : t('translate')}
             </button>
           </div>
           {menuResult && <div className="text-xs p-2.5 rounded-xl bg-teal-50 dark:bg-zinc-800 text-stone-800 dark:text-stone-100">{menuResult}</div>}

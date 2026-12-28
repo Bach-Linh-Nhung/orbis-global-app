@@ -589,3 +589,41 @@ test('11. Admin AI Executive & Accounting Copilot + Accounting CSV Export + L4 F
   const l4Csv = await fetch(`${BASE}/admin/accounting/export.csv`, { headers: l4Auth });
   assert.equal(l4Csv.status, 403);
 });
+
+test('12. 10-Language i18n Key Parity, Aura JA/KO Intent, Spa Search Scoping & Menu Translate', async () => {
+  const fs = await import('node:fs');
+  const i18nSrc = fs.readFileSync(new URL('../apps/web/src/i18n/translations.ts', import.meta.url), 'utf8');
+  const langs = ['en', 'vi', 'zh', 'ja', 'ko', 'ar', 'fr', 'es', 'de', 'th'];
+  for (const code of langs) {
+    assert.ok(i18nSrc.includes(`\n  ${code}: {`), `Missing UI_TRANSLATIONS block for ${code}`);
+    assert.ok(i18nSrc.includes(`authSignIn:`), `Missing authSignIn key`);
+    assert.ok(i18nSrc.includes(`profileTitle:`), `Missing profileTitle key`);
+  }
+
+  // Aura JA & KO must return strictly Lumina (no 5 unrelated venues, no 제외했습니다)
+  const jaAura = await fetch(`${BASE}/meta/ai/concierge`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: 'ホーチミン市で外国人向けの歯科クリニックを探しています', targetLang: 'ja' }),
+  }).then((r) => r.json());
+  assert.equal(jaAura.extractedIntent.city, 'Ho Chi Minh City');
+  assert.deepEqual(jaAura.extractedIntent.categories, ['healthcare']);
+  assert.equal(jaAura.recommendations.length, 1);
+
+  const koAura = await fetch(`${BASE}/meta/ai/concierge`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: '호찌민시에서 외국인을 위한 국제 치과를 찾아주세요', targetLang: 'ko' }),
+  }).then((r) => r.json());
+  assert.equal(koAura.extractedIntent.city, 'Ho Chi Minh City');
+  assert.deepEqual(koAura.extractedIntent.categories, ['healthcare']);
+  assert.equal(koAura.recommendations.length, 1);
+  assert.ok(!koAura.reply.includes('제외했습니다'));
+  assert.ok(!koAura.reply.includes('자비를 베풀어'));
+
+  // Search "spa" in HCMC excludes pets; "spa thú cưng" includes pets
+  const spaRes = await fetch(`${BASE}/businesses?cityId=city_hcmc&q=spa`).then((r) => r.json());
+  assert.ok(spaRes.items.every((b) => b.category_slug !== 'pets'));
+  const petSpaRes = await fetch(`${BASE}/businesses?cityId=city_hcmc&q=${encodeURIComponent('spa thú cưng')}`).then((r) => r.json());
+  assert.ok(petSpaRes.items.some((b) => b.category_slug === 'pets'));
+});

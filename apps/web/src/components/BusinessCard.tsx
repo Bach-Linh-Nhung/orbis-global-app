@@ -72,10 +72,10 @@ export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => 
 
       {/* Ultra-Clean 3-Line Editorial Caption (Zero Clutter, Zero Redundant Words) */}
       <div className="pt-3 px-0.5 space-y-0.5">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-1.5">
           <h3
             data-no-translate="true"
-            className="font-display font-semibold text-[15px] sm:text-base text-stone-900 dark:text-white leading-[1.35] group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors line-clamp-2"
+            className="font-display font-semibold text-[13.5px] sm:text-base text-stone-900 dark:text-white leading-[1.3] group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors line-clamp-2 min-h-[2.6em]"
           >
             {business.name}
           </h3>
