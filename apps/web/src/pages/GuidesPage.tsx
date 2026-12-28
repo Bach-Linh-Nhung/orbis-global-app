@@ -203,16 +203,19 @@ export const GuidesPage: React.FC = () => {
 
   const hasActiveFilters = cityFilter !== 'all' || catFilter !== 'all' || guideFilter !== 'all';
 
+  const spotlightEat = items.find((b) => b.ranking_badges.some((g) => /must-eat/i.test(g))) || items.find((b) => b.category_slug === 'dining');
+  const spotlightVisit = items.find((b) => b.ranking_badges.some((g) => /must-visit/i.test(g))) || items.find((b) => b.category_slug !== 'dining');
+
   return (
-    <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-24 lg:pb-12 space-y-4">
-      {/* Compact Quiet-Luxury Header Card (Tailored for both Light & Dark Mode) */}
-      <section className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900/95 border border-stone-200/80 dark:border-zinc-800 shadow-2xs space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-3.5 sm:py-5 pb-24 lg:pb-12 space-y-3.5">
+      {/* Compact Header + Dianping-Style 2-Card Spotlight Strip (Must-Eat & Top Spots) */}
+      <section className="p-3.5 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900/95 border border-stone-200/80 dark:border-zinc-800 shadow-2xs space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-display font-bold text-stone-900 dark:text-white tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-display font-bold text-stone-900 dark:text-white tracking-tight">
               {t('guidesTitle')}
             </h1>
-            <p data-no-translate="true" className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
+            <p data-no-translate="true" className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-1">
               {ui.subtitle}
             </p>
           </div>
@@ -224,6 +227,60 @@ export const GuidesPage: React.FC = () => {
             {loading ? t('authPleaseWait') : `${items.length} ${t('rankedVenuesLabel')}`}
           </span>
         </div>
+
+        {/* 2 Side-by-Side Spotlight Cards (Dianping MUST-EAT LIST & TOP SPOTS) */}
+        {!loading && items.length > 0 && (spotlightEat || spotlightVisit) && (
+          <div data-no-translate="true" className="grid grid-cols-2 gap-2.5">
+            {spotlightEat && (
+              <button
+                type="button"
+                onClick={() => updateFilter('guide', 'Must-Eat')}
+                className="text-start p-2.5 rounded-2xl bg-gradient-to-br from-rose-50/90 via-amber-50/50 to-white dark:from-zinc-800/90 dark:to-zinc-900 border border-rose-200/60 dark:border-zinc-700/80 hover:border-rose-400 transition cursor-pointer"
+              >
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 truncate">
+                  ★ {t('mustEat')} · 2026
+                </div>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <img
+                    src={spotlightEat.cover_image}
+                    alt={spotlightEat.name}
+                    className="w-11 h-11 rounded-xl object-cover shrink-0 bg-stone-100 dark:bg-zinc-800"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-stone-900 dark:text-white truncate">{spotlightEat.name}</div>
+                    <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5 tabular-nums">
+                      ★ {Number(spotlightEat.rating).toFixed(1)} · #{spotlightEat.rank}
+                    </div>
+                  </div>
+                </div>
+              </button>
+            )}
+            {spotlightVisit && (
+              <button
+                type="button"
+                onClick={() => updateFilter('guide', 'Must-Visit')}
+                className="text-start p-2.5 rounded-2xl bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white dark:from-zinc-800/90 dark:to-zinc-900 border border-teal-200/60 dark:border-zinc-700/80 hover:border-teal-500 transition cursor-pointer"
+              >
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 truncate">
+                  ◆ {t('mustVisit')} · 2026
+                </div>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <img
+                    src={spotlightVisit.cover_image}
+                    alt={spotlightVisit.name}
+                    className="w-11 h-11 rounded-xl object-cover shrink-0 bg-stone-100 dark:bg-zinc-800"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-stone-900 dark:text-white truncate">{spotlightVisit.name}</div>
+                    <div className="text-[11px] text-teal-700 dark:text-teal-300 font-semibold mt-0.5 tabular-nums">
+                      ★ {Number(spotlightVisit.rating).toFixed(1)} · #{spotlightVisit.rank}
+                    </div>
+                  </div>
+                </div>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 6 Ranking Guide Pills (Horizontally scrollable with right-fade cue on mobile, wrapped on desktop) */}
         <div className="relative">
@@ -306,11 +363,11 @@ export const GuidesPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Leaderboard List / Loading / Error / Empty State */}
+      {/* Leaderboard 2-Column Dianping-Style Vertical 3:4 Feed (3 cols on Desktop) */}
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 rounded-2xl bg-stone-200/70 dark:bg-zinc-800/80 animate-pulse" />
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="aspect-[3/4] rounded-2xl bg-stone-200/70 dark:bg-zinc-800/80 animate-pulse" />
           ))}
         </div>
       ) : loadError ? (
@@ -339,93 +396,91 @@ export const GuidesPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
           {items.map((item) => (
             <article
               key={item.id}
-              className="relative flex flex-col sm:flex-row items-start sm:items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:border-teal-600/50 dark:hover:border-teal-500/50 hover:shadow-md transition group"
+              className="relative flex flex-col rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:border-teal-600/50 dark:hover:border-teal-500/50 hover:shadow-md transition group"
             >
-              <div className="flex items-center gap-3 w-full sm:w-auto">
+              {/* Tall 3:4 Dianping-style Visual Cover */}
+              <div className="relative aspect-[3/4] w-full overflow-hidden bg-stone-100 dark:bg-zinc-800">
+                <img
+                  src={item.cover_image}
+                  alt={item.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/20 to-transparent pointer-events-none" />
+
+                {/* Top-Left Rank Badge */}
                 <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center font-display font-bold text-sm shrink-0 tabular-nums ${
+                  className={`absolute top-2 start-2 px-2 py-0.5 rounded-full text-xs font-extrabold tabular-nums shadow-sm ${
                     (item.rank || 99) <= 3
-                      ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-500/30'
-                      : 'bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-stone-300'
+                      ? 'bg-amber-400 text-stone-950'
+                      : 'bg-stone-900/80 text-white backdrop-blur-sm'
                   }`}
                 >
                   #{item.rank}
                 </div>
 
-                <img
-                  src={item.cover_image}
-                  alt={item.name}
-                  className="w-24 sm:w-28 aspect-[4/3] sm:h-20 rounded-xl object-cover shrink-0 bg-stone-100 dark:bg-zinc-800"
-                />
-
-                <div className="sm:hidden flex-1 min-w-0 flex flex-col items-end justify-center gap-1">
-                  <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-xs tabular-nums">
-                    <Star className="w-3.5 h-3.5 fill-amber-400" /> {Number(item.rating).toFixed(1)}
-                  </div>
-                  <div data-no-translate="true" className="text-xs text-stone-500 dark:text-stone-400">
-                    {item.review_count} {t('reviews')}
-                  </div>
+                {/* Top-Right Rating Pill */}
+                <div className="absolute top-2 end-2 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-stone-900/80 text-amber-300 text-xs font-bold tabular-nums backdrop-blur-sm">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {Number(item.rating).toFixed(1)}
                 </div>
-              </div>
 
-              <div className="flex-1 min-w-0 w-full">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 data-no-translate="true" className="font-display font-bold text-base text-stone-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 line-clamp-2">
-                    <Link to={`/place/${item.slug}`} className="after:absolute after:inset-0 focus:outline-none">
-                      {item.name}
-                    </Link>
-                  </h3>
+                {/* Bottom-Left Distinction / Sponsored Pill */}
+                <div className="absolute bottom-2 inset-x-2 flex flex-wrap items-center gap-1">
                   {item.is_sponsored ? (
                     <span
                       data-no-translate="true"
-                      className="relative z-10 text-[11px] px-2 py-0.5 rounded-full border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 text-stone-600 dark:text-stone-300 font-medium"
+                      className="relative z-10 text-[10px] px-2 py-0.5 rounded-full bg-white/90 dark:bg-zinc-900/90 text-stone-700 dark:text-stone-200 font-semibold"
                     >
                       {ui.sponsored}
                     </span>
-                  ) : null}
-                  {item.ranking_badges.map((b) => (
-                    <span
-                      key={b}
-                      className="relative z-10 text-[11px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold"
-                    >
-                      {b}
+                  ) : item.ranking_badges[0] ? (
+                    <span className="relative z-10 text-[10px] px-2 py-0.5 rounded-full bg-amber-400/95 text-stone-950 font-bold truncate max-w-full">
+                      {item.ranking_badges[0]}
                     </span>
-                  ))}
-                </div>
-                <div className="relative z-10 mt-1">
-                  <TranslatableText
-                    text={item.tagline}
-                    sourceLang={item.description_lang}
-                    className="text-sm text-stone-600 dark:text-stone-300 leading-snug"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[13px] text-stone-600 dark:text-stone-400">
-                  <span className="font-semibold text-stone-800 dark:text-stone-200">
-                    {catName(item.category_slug, item.category_name)}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-rose-500" /> {item.district},{' '}
-                    {item.city_id === 'city_hcmc' && selectedLang === 'vi' ? 'TP. Hồ Chí Minh' : item.city_name}
-                  </span>
-                  <span data-no-translate="true" className="tabular-nums font-medium text-stone-700 dark:text-stone-300">
-                    {price(item.avg_spend_usd)} {ui.perPerson}
-                  </span>
-                  <span data-no-translate="true" className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
-                    <ShieldCheck className="w-3.5 h-3.5" /> {ui.trust} {item.trust_index}%
-                  </span>
+                  ) : null}
                 </div>
               </div>
 
-              <div className="hidden sm:flex flex-col items-end justify-center gap-1 shrink-0">
-                <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-sm tabular-nums">
-                  <Star className="w-4 h-4 fill-amber-400" /> {Number(item.rating).toFixed(1)}
+              {/* Card Body */}
+              <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col gap-1.5">
+                <h3
+                  data-no-translate="true"
+                  className="font-display font-bold text-[13px] sm:text-sm text-stone-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 line-clamp-2 leading-snug"
+                >
+                  <Link to={`/place/${item.slug}`} className="after:absolute after:inset-0 focus:outline-none">
+                    {item.name}
+                  </Link>
+                </h3>
+
+                <div className="relative z-10">
+                  <TranslatableText
+                    text={item.tagline}
+                    sourceLang={item.description_lang}
+                    compact
+                    className="text-xs sm:text-[13px] text-stone-500 dark:text-stone-400 line-clamp-2 leading-snug"
+                  />
                 </div>
-                <div data-no-translate="true" className="text-xs text-stone-500 dark:text-stone-400">
-                  {item.review_count} {t('reviews')}
+
+                <div className="mt-auto pt-1.5 border-t border-stone-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-1 text-[11px] sm:text-xs text-stone-600 dark:text-stone-400">
+                  <span className="inline-flex items-center gap-0.5 truncate max-w-[58%]">
+                    <MapPin className="w-3 h-3 text-rose-500 shrink-0" />
+                    <span className="truncate">
+                      {item.district} · {item.city_id === 'city_hcmc' && selectedLang === 'vi' ? 'TP.HCM' : item.city_name}
+                    </span>
+                  </span>
+                  <span data-no-translate="true" className="tabular-nums font-bold text-stone-800 dark:text-stone-200 shrink-0">
+                    {price(item.avg_spend_usd)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+                  <span data-no-translate="true" className="inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+                    <ShieldCheck className="w-3 h-3" /> {ui.trust} {item.trust_index}%
+                  </span>
+                  <span data-no-translate="true">{item.review_count} {t('reviews')}</span>
                 </div>
               </div>
             </article>
