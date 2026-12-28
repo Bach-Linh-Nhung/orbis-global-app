@@ -164,6 +164,28 @@ export async function translateText(
         'Chỗ ngồi linh hoạt tức thì / Giặt ủi nhanh quần áo trong 4 giờ',
       '1Gbps Wi-Fi, focus pods & printing credits':
         'Wi-Fi 1Gbps, buồng làm việc tập trung & hạn mức in ấn',
+      '10-seat hinoki counter sourcing daily Toyosu dawn auctions':
+        'Quầy gỗ hinoki 10 chỗ ngồi, tuyển chọn hải sản tươi sống từ phiên đấu giá sáng sớm Toyosu mỗi ngày',
+      'Architectural strength studio, reformer pilates, Finnish sauna & cold plunge':
+        'Phòng tập thể hình kiến trúc hiện đại, Reformer Pilates, xông hơi Phần Lan & bồn ngâm lạnh',
+      '4,500m² interactive projection universe & bayfront sky deck':
+        'Không gian trình chiếu ánh sáng tương tác 4.500m² & đài ngắm cảnh vịnh Tokyo',
+      'Celebrity colorists, 15-step Korean head spa & glass-skin aesthetics':
+        'Chuyên gia nhuộm tóc nổi tiếng, gội đầu dưỡng sinh 15 bước kiểu Hàn & chăm sóc da căng bóng',
+      'Curated Asian designers, instant tax-free lounge & botanical atrium':
+        'Quy tụ nhà thiết kế châu Á tuyển chọn, quầy hoàn thuế tại chỗ & sảnh vườn xanh',
+      'AAHA-accredited vet care, cat-only quiet wing, fear-free grooming & live-cam suites':
+        'Thú y chuẩn AAHA, khu riêng yên tĩnh cho mèo, spa không căng thẳng & phòng lưu trú có camera 24/7',
+      'Ceramic PPF armor, high-voltage EV diagnostics & climate-controlled lounge':
+        'Dán PPF phủ ceramic, chẩn đoán xe điện cao áp & phòng chờ điều hòa cao cấp',
+      'Infinity sky-pool overlooking Palm Jumeirah, private beach & Arabic hammam':
+        'Hồ bơi vô cực trên cao ngắm Palm Jumeirah, bãi biển riêng & phòng tắm hammam Ả Rập',
+      'Haute bridal tailoring, Seine editorial photography & château event planning':
+        'May đo váy cưới cao cấp, chụp ảnh nghệ thuật bên sông Seine & tổ chức tiệc lâu đài',
+      'British Council accredited language immersion, IELTS & leadership workshops':
+        'Đào tạo ngôn ngữ chuẩn Hội đồng Anh, luyện thi IELTS & hội thảo lãnh đạo',
+      'Boutique Dolby Atmos theatre, theatrical mystery escape rooms & craft vinyl bar':
+        'Rạp chiếu phim boutique Dolby Atmos, phòng giải đố nhập vai & quầy bar đĩa than',
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
       '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',
@@ -353,6 +375,28 @@ export async function translateText(
         'Chỗ ngồi linh hoạt tức thì / Giặt ủi nhanh quần áo trong 4 giờ',
       '1Gbps Wi-Fi, focus pods & printing credits':
         'Wi-Fi 1Gbps, buồng làm việc tập trung & hạn mức in ấn',
+      '10-seat hinoki counter sourcing daily Toyosu dawn auctions':
+        'Quầy gỗ hinoki 10 chỗ ngồi, tuyển chọn hải sản tươi sống từ phiên đấu giá sáng sớm Toyosu mỗi ngày',
+      'Architectural strength studio, reformer pilates, Finnish sauna & cold plunge':
+        'Phòng tập thể hình kiến trúc hiện đại, Reformer Pilates, xông hơi Phần Lan & bồn ngâm lạnh',
+      '4,500m² interactive projection universe & bayfront sky deck':
+        'Không gian trình chiếu ánh sáng tương tác 4.500m² & đài ngắm cảnh vịnh Tokyo',
+      'Celebrity colorists, 15-step Korean head spa & glass-skin aesthetics':
+        'Chuyên gia nhuộm tóc nổi tiếng, gội đầu dưỡng sinh 15 bước kiểu Hàn & chăm sóc da căng bóng',
+      'Curated Asian designers, instant tax-free lounge & botanical atrium':
+        'Quy tụ nhà thiết kế châu Á tuyển chọn, quầy hoàn thuế tại chỗ & sảnh vườn xanh',
+      'AAHA-accredited vet care, cat-only quiet wing, fear-free grooming & live-cam suites':
+        'Thú y chuẩn AAHA, khu riêng yên tĩnh cho mèo, spa không căng thẳng & phòng lưu trú có camera 24/7',
+      'Ceramic PPF armor, high-voltage EV diagnostics & climate-controlled lounge':
+        'Dán PPF phủ ceramic, chẩn đoán xe điện cao áp & phòng chờ điều hòa cao cấp',
+      'Infinity sky-pool overlooking Palm Jumeirah, private beach & Arabic hammam':
+        'Hồ bơi vô cực trên cao ngắm Palm Jumeirah, bãi biển riêng & phòng tắm hammam Ả Rập',
+      'Haute bridal tailoring, Seine editorial photography & château event planning':
+        'May đo váy cưới cao cấp, chụp ảnh nghệ thuật bên sông Seine & tổ chức tiệc lâu đài',
+      'British Council accredited language immersion, IELTS & leadership workshops':
+        'Đào tạo ngôn ngữ chuẩn Hội đồng Anh, luyện thi IELTS & hội thảo lãnh đạo',
+      'Boutique Dolby Atmos theatre, theatrical mystery escape rooms & craft vinyl bar':
+        'Rạp chiếu phim boutique Dolby Atmos, phòng giải đố nhập vai & quầy bar đĩa than',
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
       '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',

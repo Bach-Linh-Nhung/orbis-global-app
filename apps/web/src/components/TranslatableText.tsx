@@ -74,7 +74,9 @@ export const TranslatableText: React.FC<TranslatableTextProps> = ({
     };
   }, [allowAuto, autoTranslate, sameLang, text, title, selectedLang, sourceLang]);
 
-  const handleToggle = async () => {
+  const handleToggle = async (e?: React.MouseEvent<HTMLButtonElement>) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     if (showTranslated) {
       userManuallyReverted.current = true;
       setShowTranslated(false);
@@ -126,8 +128,8 @@ export const TranslatableText: React.FC<TranslatableTextProps> = ({
             type="button"
             onClick={handleToggle}
             disabled={loading}
-            className={`inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer ${
-              compact ? 'text-[11px]' : 'text-xs'
+            className={`inline-flex items-center gap-1.5 min-h-[34px] py-1.5 px-2.5 -ms-2.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 hover:underline font-medium cursor-pointer ${
+              compact ? 'text-xs' : 'text-[13px]'
             }`}
           >
             {showTranslated ? (

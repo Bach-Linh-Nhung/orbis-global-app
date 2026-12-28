@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Award, Star, ShieldCheck, MapPin, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -153,6 +153,16 @@ export const GuidesPage: React.FC = () => {
   const [items, setItems] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const pillsScrollRef = useRef<HTMLDivElement | null>(null);
+  const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (guideFilter === 'all') {
+      pillsScrollRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+    } else {
+      pillRefs.current[guideFilter]?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [guideFilter]);
 
   const ui = GUIDES_UI[selectedLang] || GUIDES_UI.en;
 
@@ -218,8 +228,9 @@ export const GuidesPage: React.FC = () => {
         {/* 6 Ranking Guide Pills (Horizontally scrollable with right-fade cue on mobile, wrapped on desktop) */}
         <div className="relative">
           <div
+            ref={pillsScrollRef}
             data-no-translate="true"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pe-6 sm:pe-0 sm:flex-wrap"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar pe-8 sm:pe-0 sm:flex-wrap"
           >
             {[
               { id: 'all', label: t('allRankings') },
@@ -232,11 +243,14 @@ export const GuidesPage: React.FC = () => {
               const active = guideFilter === g.id;
               return (
                 <button
+                  ref={(el) => {
+                    pillRefs.current[g.id] = el;
+                  }}
                   type="button"
                   key={g.id}
                   aria-pressed={active}
                   onClick={() => updateFilter('guide', g.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                  className={`px-3.5 py-2 min-h-[36px] rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                     active
                       ? 'bg-teal-700 dark:bg-teal-600 text-white shadow-2xs'
                       : 'bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200/80 dark:hover:bg-zinc-700'
@@ -251,12 +265,12 @@ export const GuidesPage: React.FC = () => {
         </div>
 
         {/* Two Independent Filters: City + Vertical + Reset */}
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-1 border-t border-stone-100 dark:border-zinc-800/80">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 pt-2 border-t border-stone-100 dark:border-zinc-800/80">
           <select
             aria-label={t('allCities')}
             value={cityFilter}
             onChange={(e) => updateFilter('city', e.target.value)}
-            className="w-full sm:w-auto px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 text-xs font-semibold text-stone-800 dark:text-stone-100 cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2.5 min-h-[40px] rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 text-[13px] font-semibold text-stone-800 dark:text-stone-100 cursor-pointer"
           >
             <option value="all">{t('allCities')}</option>
             {cities.map((c) => (
@@ -270,7 +284,7 @@ export const GuidesPage: React.FC = () => {
             aria-label={t('allVerticals')}
             value={catFilter}
             onChange={(e) => updateFilter('category', e.target.value)}
-            className="w-full sm:w-auto px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 text-xs font-semibold text-stone-800 dark:text-stone-100 cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2.5 min-h-[40px] rounded-xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700 text-[13px] font-semibold text-stone-800 dark:text-stone-100 cursor-pointer"
           >
             <option value="all">{t('allVerticals')}</option>
             {categories.map((c) => (
@@ -284,7 +298,7 @@ export const GuidesPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-xs font-semibold text-stone-700 dark:text-stone-200 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[40px] rounded-xl bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-[13px] font-semibold text-stone-700 dark:text-stone-200 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" /> {ui.reset}
             </button>
@@ -327,10 +341,9 @@ export const GuidesPage: React.FC = () => {
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <Link
+            <article
               key={item.id}
-              to={`/place/${item.slug}`}
-              className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:border-teal-600/50 dark:hover:border-teal-500/50 hover:shadow-md transition group"
+              className="relative flex flex-col sm:flex-row items-start sm:items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:border-teal-600/50 dark:hover:border-teal-500/50 hover:shadow-md transition group"
             >
               <div className="flex items-center gap-3 w-full sm:w-auto">
                 <div
@@ -353,7 +366,7 @@ export const GuidesPage: React.FC = () => {
                   <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-xs tabular-nums">
                     <Star className="w-3.5 h-3.5 fill-amber-400" /> {Number(item.rating).toFixed(1)}
                   </div>
-                  <div data-no-translate="true" className="text-[11px] text-stone-500 dark:text-stone-400">
+                  <div data-no-translate="true" className="text-xs text-stone-500 dark:text-stone-400">
                     {item.review_count} {t('reviews')}
                   </div>
                 </div>
@@ -361,16 +374,15 @@ export const GuidesPage: React.FC = () => {
 
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h3
-                    data-no-translate="true"
-                    className="font-display font-bold text-base text-stone-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 line-clamp-2"
-                  >
-                    {item.name}
+                  <h3 data-no-translate="true" className="font-display font-bold text-base text-stone-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-400 line-clamp-2">
+                    <Link to={`/place/${item.slug}`} className="after:absolute after:inset-0 focus:outline-none">
+                      {item.name}
+                    </Link>
                   </h3>
                   {item.is_sponsored ? (
                     <span
                       data-no-translate="true"
-                      className="text-[11px] px-2 py-0.5 rounded-full border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 text-stone-600 dark:text-stone-300 font-medium"
+                      className="relative z-10 text-[11px] px-2 py-0.5 rounded-full border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 text-stone-600 dark:text-stone-300 font-medium"
                     >
                       {ui.sponsored}
                     </span>
@@ -378,18 +390,20 @@ export const GuidesPage: React.FC = () => {
                   {item.ranking_badges.map((b) => (
                     <span
                       key={b}
-                      className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold"
+                      className="relative z-10 text-[11px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold"
                     >
                       {b}
                     </span>
                   ))}
                 </div>
-                <TranslatableText
-                  text={item.tagline}
-                  sourceLang={item.description_lang}
-                  className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-1"
-                />
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-stone-600 dark:text-stone-400">
+                <div className="relative z-10 mt-1">
+                  <TranslatableText
+                    text={item.tagline}
+                    sourceLang={item.description_lang}
+                    className="text-sm text-stone-600 dark:text-stone-300 leading-snug"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[13px] text-stone-600 dark:text-stone-400">
                   <span className="font-semibold text-stone-800 dark:text-stone-200">
                     {catName(item.category_slug, item.category_name)}
                   </span>
@@ -410,11 +424,11 @@ export const GuidesPage: React.FC = () => {
                 <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-sm tabular-nums">
                   <Star className="w-4 h-4 fill-amber-400" /> {Number(item.rating).toFixed(1)}
                 </div>
-                <div data-no-translate="true" className="text-[11px] text-stone-500 dark:text-stone-400">
+                <div data-no-translate="true" className="text-xs text-stone-500 dark:text-stone-400">
                   {item.review_count} {t('reviews')}
                 </div>
               </div>
-            </Link>
+            </article>
           ))}
         </div>
       )}

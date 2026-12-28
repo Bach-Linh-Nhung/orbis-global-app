@@ -114,6 +114,28 @@ export const AppShell: React.FC<{
             </div>
           </div>
 
+          {/* Desktop Inline Top Navigation (Zero floating dock covering content at 1280×720) */}
+          <nav data-no-translate="true" className="hidden lg:flex items-center gap-1">
+            {bottomTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = isActive(tab.to);
+              return (
+                <Link
+                  key={`top-${tab.to}`}
+                  to={tab.to}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold transition ${
+                    active
+                      ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-600'
+                      : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800/80'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
           {/* Right: Compact Currency + Weather + Language (Visible on 390px Mobile too!) + Theme + App Frame / Profile */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ms-auto">
             <div data-no-translate="true" className="relative flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-[11px] font-bold text-stone-800 dark:text-stone-100 shrink-0">
@@ -245,9 +267,9 @@ export const AppShell: React.FC<{
         </div>
       </footer>
 
-      {/* ORBIS Signature 5-Tab Bottom Navigation Bar (Coral + Deep Teal Identity) */}
-      <nav data-no-translate="true" className="fixed bottom-0 inset-x-0 z-40 lg:bottom-3 lg:inset-x-auto lg:left-1/2 lg:-translate-x-1/2 lg:w-[460px] bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t lg:border border-stone-200/90 dark:border-zinc-800 lg:rounded-full lg:shadow-xl pb-safe">
-        <div className="grid grid-cols-5 h-15 items-center px-1.5">
+      {/* Mobile 5-Tab Bottom Navigation Bar (Hidden on Desktop lg+ so it never overlaps content) */}
+      <nav data-no-translate="true" className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-stone-200/90 dark:border-zinc-800 pb-safe">
+        <div className="grid grid-cols-5 h-15 items-center px-1">
           {bottomTabs.map((tab) => {
             const Icon = tab.icon;
             const active = isActive(tab.to);
@@ -256,19 +278,19 @@ export const AppShell: React.FC<{
                 <Link
                   key={tab.to}
                   to={tab.to}
-                  className="flex flex-col items-center justify-center -mt-4"
+                  className="flex flex-col items-center justify-center -mt-2.5"
                   title={tab.label}
                 >
                   <div
-                    className={`w-12 h-12 rounded-full text-white shadow-lg flex items-center justify-center ring-4 ring-[#FAF9F7] dark:ring-[#0A0A0C] hover:scale-105 transition-transform ${
+                    className={`w-10 h-10 rounded-full text-white shadow-md flex items-center justify-center ring-3 ring-[#FAF9F7] dark:ring-[#0A0A0C] hover:scale-105 transition-transform ${
                       active
                         ? 'bg-gradient-to-br from-rose-500 to-teal-700 shadow-rose-500/30'
                         : 'bg-stone-700 dark:bg-zinc-700 shadow-stone-900/20'
                     }`}
                   >
-                    <Icon className="w-6 h-6" />
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <span className={`text-xs leading-[1.3] mt-0.5 ${active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-500 dark:text-zinc-400'}`}>
+                  <span className={`text-[11px] leading-[1.3] mt-0.5 ${active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-600 dark:text-zinc-300'}`}>
                     {tab.label}
                   </span>
                 </Link>
@@ -278,12 +300,12 @@ export const AppShell: React.FC<{
               <Link
                 key={tab.to}
                 to={tab.to}
-                className={`flex flex-col items-center justify-center gap-0.5 text-xs leading-[1.3] transition-colors ${
-                  active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-500 dark:text-zinc-400 hover:text-teal-700 dark:hover:text-teal-300'
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] leading-[1.3] transition-colors ${
+                  active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-600 dark:text-zinc-300 hover:text-teal-700 dark:hover:text-teal-300'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="truncate max-w-[72px]">{tab.label}</span>
+                <span className="truncate max-w-[62px]">{tab.label}</span>
               </Link>
             );
           })}
