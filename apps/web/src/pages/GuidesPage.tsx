@@ -230,7 +230,7 @@ export const GuidesPage: React.FC = () => {
                 <div className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-extrabold text-sm tabular-nums">
                   <Star className="w-4 h-4 fill-amber-400" /> {Number(item.rating).toFixed(1)}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-stone-400">{item.review_count} verified reviews</div>
+                <div data-no-translate="true" className="text-[11px] text-slate-500 dark:text-stone-400">{item.review_count} {t('reviews')}</div>
               </div>
             </Link>
           ))}

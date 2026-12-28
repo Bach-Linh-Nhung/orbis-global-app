@@ -273,7 +273,11 @@ export const CommunityPage: React.FC = () => {
           <input
             type="text"
             required
-            placeholder="Catchy title (e.g., 24 Hours of Wellness & Specialty Coffee in District 1)"
+            placeholder={
+              selectedLang === 'vi'
+                ? 'Tiêu đề hấp dẫn (vd: 24 giờ thư giãn & cà phê đặc sản ở Quận 1)'
+                : 'Catchy title (e.g., 24 Hours of Wellness & Specialty Coffee in District 1)'
+            }
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
@@ -281,7 +285,11 @@ export const CommunityPage: React.FC = () => {
           <textarea
             rows={3}
             required
-            placeholder="Share your authentic journey, tips, prices & honest pros/cons..."
+            placeholder={
+              selectedLang === 'vi'
+                ? 'Chia sẻ trải nghiệm thực tế, mẹo hay, giá cả & ưu/nhược điểm...'
+                : 'Share your authentic journey, tips, prices & honest pros/cons...'
+            }
             value={content}
             onChange={(e) => setContent(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
@@ -292,7 +300,7 @@ export const CommunityPage: React.FC = () => {
               onChange={(e) => setBusinessId(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
             >
-              <option value="">Tag a Venue / Service (Optional)</option>
+              <option value="">{selectedLang === 'vi' ? 'Gắn địa điểm / dịch vụ (tùy chọn)' : 'Tag a Venue / Service (Optional)'}</option>
               {businesses.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name} ({b.city_name})
@@ -301,7 +309,7 @@ export const CommunityPage: React.FC = () => {
             </select>
             <input
               type="url"
-              placeholder="Photo/Video cover URL (optional)"
+              placeholder={selectedLang === 'vi' ? 'Link ảnh/video bìa (tùy chọn)' : 'Photo/Video cover URL (optional)'}
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"

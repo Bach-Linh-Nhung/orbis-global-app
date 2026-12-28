@@ -194,10 +194,19 @@ export const MapExplorerPage: React.FC = () => {
         }).addTo(layer);
         markersByIdRef.current[biz.id] = marker;
         const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}`;
+        const popupCat = catName(biz.category_slug, biz.category_name);
+        const popupDist =
+          selectedLang === 'vi'
+            ? biz.district
+                .replace('District ', 'Quận ')
+                .replace('Thao Dien', 'Thảo Điền')
+                .replace('Thu Thiem / Sala', 'Thủ Thiêm / Sala')
+                .replace('Binh Thanh', 'Bình Thạnh')
+            : biz.district;
         marker.bindPopup(
           `<div style="min-width:190px;font-family:system-ui,sans-serif">
             <strong>${biz.name}</strong><br/>
-            <span style="font-size:12px;color:#64748b">${biz.category_name} · ${biz.district}</span><br/>
+            <span style="font-size:12px;color:#64748b">${popupCat} · ${popupDist}</span><br/>
             <span style="font-size:13px;font-weight:700;color:#e11d48">★ ${Number(biz.rating).toFixed(1)} (${biz.review_count})</span><br/>
             <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
               <a href="/place/${biz.slug}" data-orbis-place="${biz.slug}" style="font-size:12px;font-weight:700;color:#e11d48;text-decoration:underline">${selectedLang === 'vi' ? 'Xem chi tiết →' : 'View details →'}</a>

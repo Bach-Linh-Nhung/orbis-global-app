@@ -149,6 +149,7 @@ export async function translateText(
       'Is the 15-Step Korean Waterfall Head Spa in Cheongdam Worth the Hype?':
         'Gội đầu dưỡng sinh thác nước 15 bước kiểu Hàn tại Cheongdam có thực sự đáng thử?',
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
+      '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
@@ -166,6 +167,25 @@ export async function translateText(
         sourceLang: detected,
         targetLang: normalizedTarget,
         provider: 'orbis-vi-curated',
+        cached: true,
+      };
+    }
+  }
+  if (normalizedTarget === 'ja') {
+    const CURATED_JA: Record<string, string> = {
+      'phở bò': '牛肉フォー (Pho Bo)',
+      'Phở bò': '牛肉フォー (Pho Bo)',
+      'bún chả': 'ブンチャー (Bun Cha)',
+      'bánh mì': 'バインミー (Banh Mi)',
+      'cà phê sữa đá': 'ベトナム練乳アイスコーヒー',
+    };
+    if (CURATED_JA[cleanText]) {
+      return {
+        originalText: cleanText,
+        translatedText: CURATED_JA[cleanText],
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'orbis-ja-curated',
         cached: true,
       };
     }
@@ -242,6 +262,7 @@ export async function translateText(
       'Tested the microscopic scalp scan and botanical mist treatment at Atelier Cheongdam—plus they had fluent English consultation and zero pressure to buy extra ampoules. Full before/after breakdown inside.':
         'Trải nghiệm soi da đầu chuyên sâu và liệu trình phun sương thảo mộc tại Atelier Cheongdam — tư vấn viên nói tiếng Anh lưu loát, không ép mua thêm tinh chất. Chi tiết đánh giá trước/sau ở bên dưới.',
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
+      '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',

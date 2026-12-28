@@ -10,7 +10,11 @@ export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => 
   const isCompared = compareList.some((b) => b.id === business.id);
   const isVi = selectedLang === 'vi';
   const locDistrict = isVi
-    ? business.district.replace('District ', 'Quận ').replace('Thao Dien', 'Thảo Điền')
+    ? business.district
+        .replace('District ', 'Quận ')
+        .replace('Thao Dien', 'Thảo Điền')
+        .replace('Thu Thiem / Sala', 'Thủ Thiêm / Sala')
+        .replace('Binh Thanh', 'Bình Thạnh')
     : business.district;
   const locCity = isVi && business.city_id === 'city_hcmc' ? 'TP. Hồ Chí Minh' : business.city_name;
 
@@ -54,7 +58,7 @@ export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => 
             e.stopPropagation();
             toggleCompare(business);
           }}
-          title="Compare side-by-side (PK)"
+          title={isVi ? 'So sánh đối chiếu (PK)' : 'Compare side-by-side (PK)'}
           className={`absolute top-3 end-3 inline-flex items-center justify-center gap-1 rounded-full backdrop-blur-md transition cursor-pointer ${
             isCompared
               ? 'px-2.5 py-1 bg-stone-950 text-amber-300 text-[10px] font-bold shadow'

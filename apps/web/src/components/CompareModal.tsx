@@ -25,7 +25,7 @@ const ATTR_LABELS_VI: Record<string, string> = {
 export const CompareModal: React.FC = () => {
   const { compareList, toggleCompare, clearCompare, compareOpen, setCompareOpen, price, catName, selectedLang } = useApp();
   const location = useLocation();
-  const showFloatingDock = location.pathname === '/' || location.pathname.startsWith('/place/');
+  const showFloatingDock = location.pathname === '/';
 
   if (compareList.length === 0) return null;
   const isVi = selectedLang === 'vi';
@@ -92,7 +92,7 @@ export const CompareModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCompareOpen(false)}
-                  aria-label="Close comparison"
+                  aria-label={isVi ? 'Đóng so sánh' : 'Close comparison'}
                   className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
