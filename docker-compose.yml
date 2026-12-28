@@ -1,0 +1,45 @@
+services:
+  orbis-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_PATH: /app/data/orbis.sqlite
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-prod-use-32-chars-minimum}
+      ENABLE_DEMO_MODE: ${ENABLE_DEMO_MODE:-false}
+    volumes:
+      - orbis_data:/app/data
+
+  # Optional multi-region scale infrastructure (for PostgreSQL 16 + PostGIS migration)
+  postgres:
+    image: postgis/postgis:16-3.4
+    profiles: ["scale"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: orbis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orbis_change_me}
+      POSTGRES_DB: orbis
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docs/postgres_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["scale"]
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+volumes:
+  orbis_data:
+  pgdata:

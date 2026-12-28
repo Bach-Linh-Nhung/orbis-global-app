@@ -1,0 +1,1286 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
+import {
+  Star,
+  MapPin,
+  Phone,
+  Globe,
+  ShieldCheck,
+  Heart,
+  Sparkles,
+  ThumbsUp,
+  Ticket,
+  Calendar,
+  Zap,
+  MessageSquare,
+  CheckCircle2,
+  AlertTriangle,
+  Flag,
+  Building,
+  ArrowLeft,
+  Send,
+  Stamp,
+  Share2,
+  Navigation,
+  Scale,
+  Award,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { apiRequest } from '../lib/api';
+import { TranslatableText } from '../components/TranslatableText';
+import type { AiReviewSummary, Business, ReviewItem } from '../types';
+
+interface PlaceDetailPayload {
+  business: Business;
+  branches: Array<{ id: string; branch_name: string; address: string; district: string; phone: string; opening_hours: string }>;
+  services: Array<{ id: string; name: string; description: string; price_usd: number; duration_min: number }>;
+  vouchers: Array<{ id: string; title: string; description: string; original_price_usd: number; sale_price_usd: number; stock: number; sold_count: number; terms: string }>;
+  reviews: ReviewItem[];
+  questions: Array<{
+    id: string;
+    question: string;
+    detected_lang: string;
+    author_name: string;
+    created_at: string;
+    answers: Array<{ id: string; answer: string; author_name: string; author_level: number; is_verified_visitor: number }>;
+  }>;
+  aiSummary: AiReviewSummary;
+  isSaved: boolean;
+}
+
+const BOOKING_FLOW_LABELS: Record<string, { title: string; sizeLabel: string; cta: string }> = {
+  table_reservation: { title: 'Reserve a Table', sizeLabel: 'Guests', cta: 'Confirm Table Reservation' },
+  room_stay: { title: 'Book Stay / Suite', sizeLabel: 'Nights / Guests', cta: 'Confirm Stay Reservation' },
+  ticket_entry: { title: 'Book Timed Entry Tickets', sizeLabel: 'Tickets', cta: 'Reserve Tickets' },
+  home_dispatch: { title: 'Dispatch Technician to Home', sizeLabel: 'Units / Rooms', cta: 'Schedule Home Dispatch' },
+  consultation_lead: { title: 'Book Private Consultation', sizeLabel: 'Attendees', cta: 'Confirm Consultation' },
+  time_slot_appointment: { title: 'Book Appointment', sizeLabel: 'Guests', cta: 'Confirm Appointment' },
+};
+
+export const PlaceDetailPage: React.FC = () => {
+  const { slug } = useParams();
+  const [searchParams] = useSearchParams();
+  const refCreatorId = searchParams.get('ref') || undefined;
+  const { user, selectedLang, selectedCurrency, price, t, catName, notify, setAuthModalOpen, refreshUser, compareList, toggleCompare } = useApp();
+  const [data, setData] = useState<PlaceDetailPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'overview' | 'reviews' | 'qa'>('overview');
+
+  // Booking & Transaction states
+  const [selectedBranchId, setSelectedBranchId] = useState('');
+  const [selectedServiceId, setSelectedServiceId] = useState('');
+  const [bookingDate, setBookingDate] = useState(() => new Date(Date.now() + 86400_000).toISOString().slice(0, 10));
+  const [bookingTime, setBookingTime] = useState('14:00');
+  const [partySize, setPartySize] = useState(2);
+  const [bookingNotes, setBookingNotes] = useState('');
+  const [instantBill, setInstantBill] = useState('');
+  const [queueResult, setQueueResult] = useState<{ ticketNumber: string; aheadCount: number; estWaitMin: number } | null>(null);
+
+  // Review composer states
+  const [reviewRating, setReviewRating] = useState(5);
+  const [dimScores, setDimScores] = useState<Record<string, number>>({});
+  const [reviewContent, setReviewContent] = useState('');
+  const [reviewSpend, setReviewSpend] = useState('');
+  const [reviewPhotos, setReviewPhotos] = useState<string[]>([]);
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  // Q&A states
+  const [newQuestion, setNewQuestion] = useState('');
+  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
+
+  // Direct Customer <-> Merchant Chat & Check-In states
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<Array<{ id: string; sender_name: string; sender_role: string; body: string; created_at: string }>>([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [checkedInBadge, setCheckedInBadge] = useState<string | null>(null);
+
+  const loadDetail = useCallback(async () => {
+    if (!slug) return;
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const payload = await apiRequest<PlaceDetailPayload>(`/businesses/${slug}`);
+      setData(payload);
+      if (payload.branches[0]) setSelectedBranchId(payload.branches[0].id);
+      if (payload.services[0]) setSelectedServiceId(payload.services[0].id);
+      if (payload.business.category_slug !== 'dining') setPartySize(1);
+      const dims = payload.business.schema_config?.ratingDimensions || ['Quality', 'Service', 'Value'];
+      const initDims: Record<string, number> = {};
+      dims.forEach((d) => (initDims[d] = 5));
+      setDimScores(initDims);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load business';
+      if (!/404|not found/i.test(msg)) {
+        setLoadError(msg);
+      }
+      notify(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [slug, notify]);
+
+  useEffect(() => {
+    loadDetail();
+  }, [loadDetail]);
+
+  const requireLogin = () => {
+    if (!user) {
+      setAuthModalOpen(true);
+      notify('Please sign in (or click a 1-click Demo Role) to continue.', 'info');
+      return false;
+    }
+    return true;
+  };
+
+  const handleToggleSave = async () => {
+    if (!requireLogin() || !data) return;
+    try {
+      const res = await apiRequest<{ saved: boolean }>(`/auth/favorites/${data.business.id}`, { method: 'POST' });
+      setData({ ...data, isSaved: res.saved });
+      notify(res.saved ? 'Saved to your favorites!' : 'Removed from favorites', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update favorites', 'error');
+    }
+  };
+
+  const handleCheckIn = async () => {
+    if (!requireLogin() || !data) return;
+    try {
+      const res = await apiRequest<{ badgeEarned: string; pointsAwarded: number }>('/commerce/checkins', {
+        method: 'POST',
+        body: JSON.stringify({ businessId: data.business.id }),
+      });
+      setCheckedInBadge(res.badgeEarned);
+      notify(`Checked in! Earned "${res.badgeEarned}" (+${res.pointsAwarded} pts)`, 'success');
+      refreshUser();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Check-in failed', 'error');
+    }
+  };
+
+  const openDirectChat = async () => {
+    if (!requireLogin() || !data) return;
+    setChatOpen(true);
+    try {
+      const res = await apiRequest<{ messages: typeof chatMessages }>(`/commerce/messages/${data.business.id}`);
+      setChatMessages(res.messages);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not load chat', 'error');
+    }
+  };
+
+  const sendDirectChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!requireLogin() || !data) return;
+    if (!chatDraft.trim()) {
+      notify('Please type a message first.', 'error');
+      return;
+    }
+    try {
+      await apiRequest(`/commerce/messages/${data.business.id}`, {
+        method: 'POST',
+        body: JSON.stringify({ body: chatDraft.trim() }),
+      });
+      setChatDraft('');
+      const res = await apiRequest<{ messages: typeof chatMessages }>(`/commerce/messages/${data.business.id}`);
+      setChatMessages(res.messages);
+      notify('Message sent directly to merchant!', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not send message', 'error');
+    }
+  };
+
+  const handleBook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!requireLogin() || !data) return;
+    try {
+      const res = await apiRequest<{ confirmationCode: string }>('/commerce/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          businessId: data.business.id,
+          branchId: selectedBranchId || undefined,
+          serviceId: selectedServiceId || undefined,
+          bookingDate,
+          bookingTime,
+          partySize,
+          notes: bookingNotes,
+        }),
+      });
+      notify(`Confirmed! Code: ${res.confirmationCode} — View in Profile`, 'success');
+      setBookingNotes('');
+      refreshUser();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Booking failed', 'error');
+    }
+  };
+
+  const handleBuyVoucher = async (voucherId: string) => {
+    if (!requireLogin() || !data) return;
+    try {
+      const res = await apiRequest<{ redemptionCode: string; totalUsd: number; creatorPayoutUsd?: number }>('/commerce/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          businessId: data.business.id,
+          voucherId,
+          orderType: 'voucher',
+          quantity: 1,
+          referredByCreatorId: refCreatorId,
+        }),
+      });
+      notify(
+        `Voucher Purchased! QR Code: ${res.redemptionCode}${res.creatorPayoutUsd ? ` · Creator earned ${price(res.creatorPayoutUsd)}` : ''}`,
+        'success'
+      );
+      loadDetail();
+      refreshUser();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Purchase failed', 'error');
+    }
+  };
+
+  const handleInstantPay = async () => {
+    if (!requireLogin() || !data) return;
+    const amount = Number(instantBill);
+    if (!amount || amount <= 0) {
+      notify('Please enter a valid bill amount greater than 0.', 'error');
+      return;
+    }
+    try {
+      const res = await apiRequest<{ totalUsd: number; discountUsd: number; redemptionCode: string; creatorPayoutUsd?: number }>('/commerce/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          businessId: data.business.id,
+          orderType: 'instant_pay',
+          billAmountUsd: amount,
+          referredByCreatorId: refCreatorId,
+        }),
+      });
+      notify(`Instant Pay Complete! Paid ${price(res.totalUsd)} (Saved ${price(res.discountUsd)}) · Receipt ${res.redemptionCode}`, 'success');
+      setInstantBill('');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Instant Pay failed', 'error');
+    }
+  };
+
+  const handleJoinQueue = async () => {
+    if (!requireLogin() || !data) return;
+    try {
+      const res = await apiRequest<{ ticketNumber: string; aheadCount: number; estWaitMin: number }>('/commerce/queue', {
+        method: 'POST',
+        body: JSON.stringify({ businessId: data.business.id, partySize }),
+      });
+      setQueueResult(res);
+      notify(`Remote Queue Ticket #${res.ticketNumber} issued (~${res.estWaitMin} min wait)`, 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Queue unavailable', 'error');
+    }
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!requireLogin() || !data) return;
+    setSubmittingReview(true);
+    try {
+      const res = await apiRequest<{
+        moderationStatus: string;
+        fraudAssessment: { fraudScore: number; reasons: string[] };
+        isVerifiedVisit: boolean;
+      }>(`/businesses/${data.business.id}/reviews`, {
+        method: 'POST',
+        body: JSON.stringify({
+          overallRating: reviewRating,
+          dimensionScores: dimScores,
+          content: reviewContent,
+          photos: reviewPhotos,
+          spendUsd: reviewSpend ? Number(reviewSpend) : undefined,
+        }),
+      });
+      if (res.moderationStatus === 'flagged') {
+        notify(
+          `Review routed to AI Anti-Fraud Moderation (Risk ${res.fraudAssessment.fraudScore}/100: ${res.fraudAssessment.reasons[0] || 'Suspicious pattern'}).`,
+          'info'
+        );
+      } else {
+        notify(
+          `Review published! ${res.isVerifiedVisit ? '✓ Verified Visit badge attached!' : ''} (+40 reputation points)`,
+          'success'
+        );
+      }
+      setReviewContent('');
+      setReviewSpend('');
+      setReviewPhotos([]);
+      loadDetail();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not publish review', 'error');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleAskQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!requireLogin() || !data) return;
+    if (!newQuestion.trim()) {
+      notify('Please type a question first.', 'error');
+      return;
+    }
+    try {
+      await apiRequest(`/businesses/${data.business.id}/questions`, {
+        method: 'POST',
+        body: JSON.stringify({ question: newQuestion }),
+      });
+      setNewQuestion('');
+      notify('Question posted to Ask Everyone!', 'success');
+      loadDetail();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not post question', 'error');
+    }
+  };
+
+  const handleAnswerQuestion = async (questionId: string) => {
+    if (!requireLogin()) return;
+    const answer = answerDrafts[questionId];
+    if (!answer?.trim()) {
+      notify('Please enter your answer first.', 'error');
+      return;
+    }
+    try {
+      await apiRequest(`/businesses/questions/${questionId}/answers`, {
+        method: 'POST',
+        body: JSON.stringify({ answer }),
+      });
+      setAnswerDrafts((p) => ({ ...p, [questionId]: '' }));
+      notify('Answer published (+25 reputation points)!', 'success');
+      loadDetail();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not post answer', 'error');
+    }
+  };
+
+  const handleReportAi = async () => {
+    if (!data) return;
+    try {
+      await apiRequest('/businesses/ai-feedback', {
+        method: 'POST',
+        body: JSON.stringify({
+          feature: 'review_summary',
+          targetId: data.business.id,
+          reason: 'inaccurate_summary',
+          details: 'Flagged by user on POI page',
+        }),
+      });
+      notify('AI accuracy feedback recorded. Thank you!', 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not submit feedback', 'error');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 space-y-4">
+        <div className="h-16 rounded-2xl bg-stone-200/70 dark:bg-zinc-800 animate-pulse" />
+        <div className="h-80 rounded-3xl bg-stone-200/70 dark:bg-zinc-800 animate-pulse" />
+      </div>
+    );
+  }
+
+  if (loadError && !data) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
+        <h2 className="text-xl font-bold">Không thể tải thông tin địa điểm</h2>
+        <p className="text-sm text-stone-500 dark:text-stone-400">{loadError}</p>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={loadDetail}
+            className="px-5 py-2.5 rounded-full bg-rose-600 text-white text-xs font-bold cursor-pointer hover:bg-rose-700"
+          >
+            Thử lại
+          </button>
+          <Link to="/" className="px-5 py-2.5 rounded-full border border-stone-200 dark:border-zinc-700 text-xs font-semibold">
+            ← Quay lại Khám phá
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-3">
+        <h2 className="text-xl font-bold">Business not found</h2>
+        <Link to="/" className="inline-block text-rose-600 font-semibold">
+          ← Return to Explore
+        </Link>
+      </div>
+    );
+  }
+
+  const { business, branches, services, vouchers, reviews, questions, aiSummary, isSaved } = data;
+  const flowMeta = BOOKING_FLOW_LABELS[business.booking_flow] || BOOKING_FLOW_LABELS.time_slot_appointment;
+  const ratingDims = business.schema_config?.ratingDimensions || ['Quality', 'Service', 'Value'];
+  const isCompared = compareList.some((b) => b.id === business.id);
+  const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${business.lat},${business.lng}`;
+
+  return (
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 pb-28 lg:pb-14 space-y-5">
+      {/* 1. Clean Editorial Venue Header (Utility actions grouped neatly on right — ZERO clutter on photo!) */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-white transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> {t('backDiscovery')}
+          </Link>
+
+          {/* Grouped Utility Actions: Save · Compare · Share */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSave}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
+                isSaved
+                  ? 'bg-rose-600 border-rose-600 text-white'
+                  : 'bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800 text-stone-700 dark:text-stone-200 hover:border-stone-400'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-white' : ''}`} />
+              <span>{isSaved ? t('saved') : t('save')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleCompare(business)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
+                isCompared
+                  ? 'bg-stone-900 border-stone-900 text-amber-300 dark:bg-white dark:text-stone-950'
+                  : 'bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800 text-stone-700 dark:text-stone-200 hover:border-stone-400'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>{isCompared ? '✓ PK' : 'PK'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(window.location.href);
+                notify('Venue link copied to clipboard!', 'success');
+              }}
+              title="Share venue"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-stone-700 dark:text-stone-200 hover:border-stone-400 text-xs font-semibold transition cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Title + Key Trust & Rating Line */}
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-950 text-[11px] font-bold">
+              {catName(business.category_slug, business.category_name)}
+            </span>
+            {business.ranking_badges.slice(0, 2).map((b) => (
+              <span
+                key={b}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100/90 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 text-[11px] font-bold"
+              >
+                <Award className="w-3 h-3 text-amber-600" /> {b}
+              </span>
+            ))}
+          </div>
+
+          <h1 data-no-translate="true" className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight text-stone-900 dark:text-white">
+            {business.name}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-stone-600 dark:text-stone-300 tabular-nums">
+            <span className="inline-flex items-center gap-1 font-extrabold text-stone-900 dark:text-white">
+              <Star className="w-4 h-4 fill-amber-400 text-amber-400" /> {Number(business.rating).toFixed(1)}
+            </span>
+            <span>({business.review_count} {t('reviews')})</span>
+            <span className="text-stone-300 dark:text-zinc-700">·</span>
+            <span className="font-bold text-stone-900 dark:text-white">{price(business.avg_spend_usd)}</span>
+            <span className="text-stone-300 dark:text-zinc-700">·</span>
+            <span>Trust {business.trust_index}%</span>
+            {business.verification_status === 'verified' && (
+              <>
+                <span className="text-stone-300 dark:text-zinc-700">·</span>
+                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <ShieldCheck className="w-4 h-4" /> Verified Business
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Tight 2-Column Workspace: Left (Photo + Compact Info Strip + Tabs) | Right (Unified Sticky Action Hub) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+        {/* LEFT COLUMN */}
+        <div className="space-y-5 min-w-0">
+          {/* Unobstructed Lush Hero Photo */}
+          <div className="relative aspect-[16/9] rounded-3xl overflow-hidden bg-stone-200 dark:bg-zinc-800 shadow-md">
+            <img
+              src={business.cover_image}
+              alt={business.name}
+              onError={(e) => {
+                e.currentTarget.src = 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1000&q=80';
+              }}
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          {/* Tight Compact Venue Details Strip (Zero wasted white space!) */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="flex items-start gap-2.5">
+              <MapPin className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="min-w-0 space-y-1">
+                <div className="font-bold text-stone-900 dark:text-white">{business.address}</div>
+                <div className="text-stone-500">
+                  {business.district} · {business.city_name}
+                </div>
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 hover:underline pt-0.5"
+                >
+                  <Navigation className="w-3.5 h-3.5" /> Directions in Google Maps
+                </a>
+              </div>
+            </div>
+
+            <div className="space-y-2 sm:border-s sm:border-stone-100 sm:dark:border-zinc-800 sm:ps-4">
+              {branches.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <Building className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <select
+                    aria-label="Select branch"
+                    value={selectedBranchId}
+                    onChange={(e) => setSelectedBranchId(e.target.value)}
+                    className="flex-1 px-2.5 py-1.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-semibold truncate"
+                  >
+                    {branches.map((br) => (
+                      <option key={br.id} value={br.id}>
+                        {br.branch_name} ({br.opening_hours})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-600 dark:text-stone-300">
+                {business.phone && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-stone-400" /> {business.phone}
+                  </span>
+                )}
+                {business.website && (
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <Globe className="w-3.5 h-3.5 text-stone-400" /> {business.website.replace(/^https?:\/\//, '')}
+                  </span>
+                )}
+              </div>
+              {business.payment_methods && business.payment_methods.length > 0 && (
+                <div className="text-[11px] text-stone-500">
+                  {business.payment_methods.join(' · ')}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Segmented Section Tabs */}
+          <div className="flex gap-1.5 p-1 rounded-2xl bg-stone-200/70 dark:bg-zinc-900 w-fit">
+            {[
+              { id: 'overview', label: t('overviewTab') },
+              { id: 'reviews', label: `${t('reviewsTab')} (${reviews.length})` },
+              { id: 'qa', label: `${t('askEveryone')} (${questions.length})` },
+            ].map((tab) => (
+              <button
+                type="button"
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as 'overview' | 'reviews' | 'qa')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-white dark:bg-zinc-800 text-stone-900 dark:text-white shadow-2xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'overview' && (
+            <div className="space-y-5">
+              {/* Group-Buy Vouchers & Deals (High-value deals first!) */}
+              {vouchers.length > 0 && (
+                <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 space-y-3">
+                  <h2 className="font-display font-bold text-base flex items-center gap-2">
+                    <Ticket className="w-4 h-4 text-rose-600" /> Group-Buy Vouchers &amp; Packages
+                  </h2>
+                  <div className="space-y-2.5">
+                    {vouchers.map((v) => {
+                      const pct = Math.round(((v.original_price_usd - v.sale_price_usd) / v.original_price_usd) * 100);
+                      return (
+                        <div
+                          key={v.id}
+                          className="p-4 rounded-2xl border border-stone-200/80 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-sm text-stone-900 dark:text-white">{v.title}</span>
+                              {pct > 0 && (
+                                <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">
+                                  -{pct}%
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-stone-500 mt-1">{v.description}</p>
+                            <div className="text-[11px] text-stone-400 mt-1">
+                              {v.sold_count} {selectedLang === 'vi' ? 'đã bán · Hoàn tiền mọi lúc trước khi sử dụng' : 'sold · Anytime Refund before redemption'}
+                            </div>
+                          </div>
+                          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                            <div className="text-end tabular-nums">
+                              <div className="text-lg font-display font-extrabold text-rose-600 dark:text-rose-400">
+                                {price(v.sale_price_usd)}
+                              </div>
+                              <div className="text-xs line-through text-stone-400">{price(v.original_price_usd)}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleBuyVoucher(v.id)}
+                              className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:text-stone-950 text-white text-xs font-bold transition cursor-pointer"
+                            >
+                              {t('buyVoucher')}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Services / Menu / Transparent Pricing */}
+              {services.length > 0 && (
+                <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 space-y-2">
+                  <h2 className="font-display font-bold text-base">{t('servicesTitle')}</h2>
+                  <div className="divide-y divide-stone-100 dark:divide-zinc-800">
+                    {services.map((s) => (
+                      <div key={s.id} className="py-3 flex items-center justify-between gap-4">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-bold text-sm text-stone-900 dark:text-white">{s.name}</div>
+                          <TranslatableText text={s.description} compact className="text-xs text-stone-500" />
+                          <div className="text-[11px] text-stone-400">{s.duration_min} {selectedLang === 'vi' ? 'phút' : 'min'}</div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-display font-bold text-sm text-stone-900 dark:text-white tabular-nums">
+                            {s.price_usd === 0 ? (selectedLang === 'vi' ? 'Miễn phí' : 'Free') : price(s.price_usd)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedServiceId(s.id);
+                              notify(`Selected "${s.name}" in booking panel`, 'info');
+                            }}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                              selectedServiceId === s.id
+                                ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-950'
+                                : 'bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200'
+                            }`}
+                          >
+                            {selectedServiceId === s.id ? (selectedLang === 'vi' ? 'Đã chọn' : 'Selected') : selectedLang === 'vi' ? 'Chọn' : 'Select'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* About & Vertical-Specific Attributes */}
+              <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 space-y-4">
+                <div>
+                  <h2 className="font-display font-bold text-base mb-1.5">
+                    {t('aboutTitle')} <span data-no-translate="true">{business.name}</span>
+                  </h2>
+                  <TranslatableText
+                    text={business.description}
+                    sourceLang={business.description_lang}
+                    className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-stone-100 dark:border-zinc-800">
+                  {Object.entries(business.vertical_attributes || {}).map(([k, v]) => (
+                    <div key={k} className="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">{k}</div>
+                      <div className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-100 mt-0.5">{v}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* ORBIS AI Review Consensus */}
+              <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <h2 className="font-display font-bold text-base">{t('aiSummaryTitle')}</h2>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-stone-200 font-bold">
+                      {aiSummary.confidence}% {selectedLang === 'vi' ? 'Độ tin cậy' : 'Confidence'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleReportAi}
+                    className="inline-flex items-center gap-1 text-xs text-stone-400 hover:text-rose-600 cursor-pointer"
+                  >
+                    <Flag className="w-3.5 h-3.5" /> {t('reportAi')}
+                  </button>
+                </div>
+
+                <TranslatableText
+                  text={aiSummary.executiveSummary}
+                  sourceLang="en"
+                  className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed"
+                />
+
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-xs font-semibold tabular-nums">
+                    <span className="text-emerald-600">Positive {aiSummary.sentimentBreakdown.positive}%</span>
+                    <span className="text-stone-500">Neutral {aiSummary.sentimentBreakdown.neutral}%</span>
+                    <span className="text-rose-600">Critical {aiSummary.sentimentBreakdown.negative}%</span>
+                  </div>
+                  <div className="h-2 rounded-full overflow-hidden flex bg-stone-100 dark:bg-zinc-800">
+                    <div className="bg-emerald-500" style={{ width: `${aiSummary.sentimentBreakdown.positive}%` }} />
+                    <div className="bg-amber-400" style={{ width: `${aiSummary.sentimentBreakdown.neutral}%` }} />
+                    <div className="bg-rose-500" style={{ width: `${aiSummary.sentimentBreakdown.negative}%` }} />
+                  </div>
+                </div>
+
+                {Object.keys(aiSummary.dimensionAverages).length > 0 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {Object.entries(aiSummary.dimensionAverages).map(([dim, val]) => (
+                      <div key={dim} className="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/60 text-center">
+                        <div className="text-[11px] text-stone-500">{dim}</div>
+                        <div className="text-base font-display font-extrabold text-stone-900 dark:text-white tabular-nums">{val}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
+                    <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1.5">Key Strengths</div>
+                    <ul className="space-y-1 text-xs text-stone-700 dark:text-stone-200">
+                      {aiSummary.pros.map((p, i) => (
+                        <li key={i} className="flex items-start gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                          <span>{p}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900">
+                    <div className="text-xs font-bold text-amber-800 dark:text-amber-300 mb-1.5">Watch-Outs</div>
+                    <ul className="space-y-1 text-xs text-stone-700 dark:text-stone-200">
+                      {aiSummary.cons.map((c, i) => (
+                        <li key={i} className="flex items-start gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                          <span>{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'reviews' && (
+            <div className="space-y-4">
+              <form
+                onSubmit={handleSubmitReview}
+                className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 space-y-3.5"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display font-bold text-base">{t('writeReview')}</h3>
+                  <span className="text-[11px] text-stone-400">Protected by AI Anti-Fraud</span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label className="text-[11px] font-semibold text-stone-500 block mb-1">Overall (1–5)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      step={0.5}
+                      value={reviewRating}
+                      onChange={(e) => setReviewRating(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-bold"
+                    />
+                  </div>
+                  {ratingDims.map((dim) => (
+                    <div key={dim}>
+                      <label className="text-[11px] font-semibold text-stone-500 block mb-1">{dim}</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={5}
+                        step={0.5}
+                        value={dimScores[dim] ?? 5}
+                        onChange={(e) => setDimScores((p) => ({ ...p, [dim]: Number(e.target.value) }))}
+                        className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={3}
+                  required
+                  value={reviewContent}
+                  onChange={(e) => setReviewContent(e.target.value)}
+                  placeholder="Share honest details in any language..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-stone-900"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      placeholder={selectedLang === 'vi' ? `Chi tiêu (${selectedCurrency})` : `Spend (${selectedCurrency})`}
+                      value={reviewSpend}
+                      onChange={(e) => setReviewSpend(e.target.value)}
+                      className="w-44 px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+                    />
+                    <label className="px-3 py-2 rounded-xl bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer hover:border-stone-400">
+                      + Photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              setReviewPhotos((prev) => [...prev.slice(0, 2), reader.result as string]);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submittingReview}
+                    className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:text-stone-950 text-white text-xs font-bold transition cursor-pointer"
+                  >
+                    {submittingReview ? 'Publishing...' : 'Publish Verified Review'}
+                  </button>
+                </div>
+                {reviewPhotos.length > 0 && (
+                  <div className="flex gap-2">
+                    {reviewPhotos.map((src, i) => (
+                      <img key={i} src={src} alt="Upload preview" className="w-16 h-16 rounded-xl object-cover border border-stone-200" />
+                    ))}
+                  </div>
+                )}
+              </form>
+
+              <div className="space-y-3.5">
+                {reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <img src={rev.author_avatar} alt={rev.author_name} className="w-9 h-9 rounded-full object-cover" />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-sm text-stone-900 dark:text-white">{rev.author_name}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-zinc-800 text-[10px] font-bold">
+                              LV{rev.author_level}
+                            </span>
+                            {rev.is_verified_visit ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                <CheckCircle2 className="w-3 h-3" /> {t('verifiedVisit')}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="text-[11px] text-stone-500">
+                            {new Date(rev.created_at).toLocaleDateString()}
+                            {rev.spend_usd ? ` · ${price(rev.spend_usd)}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="inline-flex items-center gap-1 font-bold text-xs text-stone-900 dark:text-white tabular-nums">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {rev.overall_rating}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {Object.entries(rev.dimension_scores || {}).map(([k, v]) => (
+                        <span key={k} className="text-[11px] px-2 py-0.5 rounded-md bg-stone-100 dark:bg-zinc-800 text-stone-600 dark:text-stone-300">
+                          {k}: <strong>{v}</strong>
+                        </span>
+                      ))}
+                    </div>
+
+                    <TranslatableText
+                      text={rev.content}
+                      sourceLang={rev.detected_lang}
+                      className="text-xs sm:text-sm text-stone-700 dark:text-stone-200 leading-relaxed"
+                    />
+
+                    {rev.photos && rev.photos.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {rev.photos.map((photo, idx) => (
+                          <img key={idx} src={photo} alt="Review attachment" className="w-24 h-24 rounded-xl object-cover border border-stone-200 dark:border-zinc-700" />
+                        ))}
+                      </div>
+                    )}
+
+                    {rev.merchant_reply && (
+                      <div className="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/70 border-s-2 border-stone-900 dark:border-white text-xs">
+                        <div className="font-bold text-stone-900 dark:text-white mb-0.5">Merchant Response</div>
+                        <TranslatableText text={rev.merchant_reply} compact className="text-stone-600 dark:text-stone-300" />
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-zinc-800">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!requireLogin()) return;
+                          try {
+                            await apiRequest(`/businesses/reviews/${rev.id}/helpful`, { method: 'POST' });
+                            notify('Marked review helpful!', 'info');
+                            loadDetail();
+                          } catch (err) {
+                            notify(err instanceof Error ? err.message : 'Could not vote', 'error');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                      >
+                        <ThumbsUp className="w-3.5 h-3.5" /> Helpful ({rev.helpful_count})
+                      </button>
+                      <span className="text-[11px] text-stone-400">Fraud risk: {rev.fraud_score}/100</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'qa' && (
+            <div className="space-y-3.5">
+              <form onSubmit={handleAskQuestion} className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 flex gap-2">
+                <input
+                  type="text"
+                  value={newQuestion}
+                  onChange={(e) => setNewQuestion(e.target.value)}
+                  placeholder="Ask past visitors anything (parking, English staff, dress code)..."
+                  className="flex-1 px-3.5 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs sm:text-sm"
+                />
+                <button type="submit" className="px-4 py-2 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-950 text-xs font-bold cursor-pointer">
+                  Ask Everyone
+                </button>
+              </form>
+
+              {questions.map((q) => (
+                <div key={q.id} className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <span className="px-2 py-0.5 rounded-md bg-stone-900 dark:bg-white text-white dark:text-stone-950 text-[11px] font-bold mt-0.5">Q</span>
+                    <div className="flex-1">
+                      <TranslatableText text={q.question} sourceLang={q.detected_lang} className="font-bold text-sm text-stone-900 dark:text-white" />
+                      <div className="text-[11px] text-stone-400 mt-0.5">Asked by {q.author_name}</div>
+                    </div>
+                  </div>
+                  <div className="space-y-2 ps-7">
+                    {q.answers.map((a) => (
+                      <div key={a.id} className="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/70 text-xs space-y-1">
+                        <TranslatableText text={a.answer} compact className="text-stone-700 dark:text-stone-200" />
+                        <div className="text-[11px] text-stone-500">
+                          {a.author_name} · LV{a.author_level} {a.is_verified_visitor ? '· ✓ Verified Visitor' : ''}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="flex gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={answerDrafts[q.id] || ''}
+                        onChange={(e) => setAnswerDrafts((p) => ({ ...p, [q.id]: e.target.value }))}
+                        placeholder="Share a firsthand answer..."
+                        className="flex-1 px-3 py-1.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAnswerQuestion(q.id)}
+                        className="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-950 text-xs font-semibold cursor-pointer"
+                      >
+                        Answer
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT STICKY COLUMN: Unified Action Hub (Chat + Check-In + Booking + Instant Pay + Queue) */}
+        <aside className="sticky top-16 space-y-3.5">
+          {/* 2 Equal Crisp Engagement Buttons (Chat & Check-In — NEVER floating awkwardly on the photo!) */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={openDirectChat}
+              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 hover:border-stone-900 dark:hover:border-white text-xs font-bold text-stone-900 dark:text-white transition cursor-pointer shadow-2xs"
+            >
+              <MessageSquare className="w-4 h-4 text-indigo-600 shrink-0" />
+              <span className="truncate">Chat</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCheckIn}
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl border text-xs font-bold transition cursor-pointer shadow-2xs ${
+                checkedInBadge
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'bg-white dark:bg-zinc-900 border-stone-200/90 dark:border-zinc-800 hover:border-emerald-600 text-stone-900 dark:text-white'
+              }`}
+            >
+              <Stamp className={`w-4 h-4 shrink-0 ${checkedInBadge ? 'text-white' : 'text-emerald-600'}`} />
+              <span key={checkedInBadge || 'checkin-idle'} className="truncate">
+                {checkedInBadge ? `✓ ${checkedInBadge}` : 'Check-In'}
+              </span>
+            </button>
+          </div>
+
+          {/* Primary Booking Card */}
+          <form
+            onSubmit={handleBook}
+            className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-stone-200/90 dark:border-zinc-800 shadow-lg shadow-stone-900/5 space-y-3.5"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-rose-600" /> {flowMeta.title}
+              </h3>
+              <span data-no-translate="true" className="text-xs font-bold text-stone-500 tabular-nums">
+                {price(business.avg_spend_usd)} {selectedLang === 'vi' ? '/ người' : 'avg'}
+              </span>
+            </div>
+
+            {services.length > 0 && (
+              <div>
+                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Service / Package</label>
+                <select
+                  value={selectedServiceId}
+                  onChange={(e) => setSelectedServiceId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-medium"
+                >
+                  {services.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.price_usd === 0 ? 'Free' : price(s.price_usd)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Date</label>
+                <input
+                  type="date"
+                  value={bookingDate}
+                  onChange={(e) => setBookingDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Time</label>
+                <input
+                  type="time"
+                  value={bookingTime}
+                  onChange={(e) => setBookingTime(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-[100px_1fr] gap-2.5">
+              <div>
+                <label className="text-[11px] font-semibold text-stone-500 block mb-1">{flowMeta.sizeLabel}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={partySize}
+                  onChange={(e) => setPartySize(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Notes</label>
+                <input
+                  type="text"
+                  value={bookingNotes}
+                  onChange={(e) => setBookingNotes(e.target.value)}
+                  placeholder={
+                    business.category_slug === 'healthcare'
+                      ? selectedLang === 'vi' ? 'Triệu chứng, dị ứng thuốc, bảo hiểm...' : 'Symptoms, allergies, insurance...'
+                      : business.category_slug === 'dining'
+                        ? selectedLang === 'vi' ? 'Phòng riêng, dị ứng thực phẩm...' : 'Table preference, allergies...'
+                        : business.category_slug === 'auto'
+                          ? selectedLang === 'vi' ? 'Dòng xe, biển số, tình trạng...' : 'Car model, plate, notes...'
+                          : selectedLang === 'vi' ? 'Yêu cầu đặc biệt...' : 'Special requests...'
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition cursor-pointer shadow-sm"
+            >
+              {flowMeta.cta}
+            </button>
+
+            {/* Instant Pay integrated cleanly below Primary CTA */}
+            {business.supports_instant_pay ? (
+              <div className="pt-3.5 mt-1 border-t border-stone-100 dark:border-zinc-800 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold flex items-center gap-1 text-stone-900 dark:text-white">
+                    <Zap className="w-3.5 h-3.5 text-amber-500" /> {t('instantPay')}
+                  </span>
+                  <span className="font-bold text-rose-600">-{business.instant_pay_discount_pct}%</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    placeholder={selectedLang === 'vi' ? `Số tiền hóa đơn (${selectedCurrency})` : `Bill amount (${selectedCurrency})`}
+                    value={instantBill}
+                    onChange={(e) => setInstantBill(e.target.value)}
+                    className="flex-1 px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleInstantPay}
+                    className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:text-stone-950 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {selectedLang === 'vi' ? 'Thanh toán' : 'Pay'}
+                  </button>
+                </div>
+                {selectedCurrency !== 'USD' && (
+                  <p data-no-translate="true" className="text-[10px] text-stone-400">
+                    {selectedLang === 'vi'
+                      ? `Tỷ giá ${selectedCurrency} mang tính tham khảo · Cổng thanh toán sẽ trừ bằng USD`
+                      : `Display currency (${selectedCurrency}) is indicative · Checkout settles in USD`}
+                  </p>
+                )}
+              </div>
+            ) : null}
+
+            {/* Remote Queue integrated cleanly when supported */}
+            {business.supports_queue ? (
+              <div className="pt-3 border-t border-stone-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+                <div className="text-xs">
+                  <div className="font-bold text-stone-900 dark:text-white flex items-center gap-1">
+                    <Ticket className="w-3.5 h-3.5 text-sky-600" /> {t('joinQueue')}
+                  </div>
+                  <div data-no-translate="true" className="text-[11px] text-stone-500">
+                    {queueResult
+                      ? `#${queueResult.ticketNumber} · ${queueResult.aheadCount} ${selectedLang === 'vi' ? 'người trước' : 'ahead'} (~${queueResult.estWaitMin} ${selectedLang === 'vi' ? 'phút' : 'min'})`
+                      : selectedLang === 'vi'
+                        ? 'Chờ hiện tại ~12 phút'
+                        : 'Live Wait ~12 min'}
+                  </div>
+                </div>
+                {!queueResult && (
+                  <button
+                    type="button"
+                    onClick={handleJoinQueue}
+                    className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                  >
+                    Take Ticket
+                  </button>
+                )}
+              </div>
+            ) : null}
+          </form>
+        </aside>
+      </div>
+
+      {/* Real-Time Customer <-> Merchant Direct Chat Drawer */}
+      {chatOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
+            <div className="px-5 py-3.5 bg-stone-950 text-white flex items-center justify-between">
+              <div>
+                <div className="font-display font-bold text-sm">
+                  Direct Chat · <span data-no-translate="true">{business.name}</span>
+                </div>
+                <div className="text-[11px] text-stone-400">Messages sync directly to the Merchant Inbox</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[220px]">
+              {chatMessages.length === 0 ? (
+                <div className="text-center text-xs text-stone-400 py-10">
+                  Ask the merchant directly about availability, custom requests, or language support.
+                </div>
+              ) : (
+                chatMessages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`p-3 rounded-2xl text-xs max-w-[85%] ${
+                      m.sender_role === 'customer'
+                        ? 'ms-auto bg-stone-900 text-white'
+                        : 'me-auto bg-stone-100 dark:bg-zinc-800 text-stone-800 dark:text-stone-100'
+                    }`}
+                  >
+                    <div className="font-bold text-[10px] opacity-75 mb-0.5">
+                      {m.sender_role === 'merchant' ? `${business.name} (Merchant)` : m.sender_name}
+                    </div>
+                    <div>{m.body}</div>
+                  </div>
+                ))
+              )}
+            </div>
+            <form onSubmit={sendDirectChat} className="p-3 border-t border-stone-200 dark:border-zinc-800 flex gap-2">
+              <input
+                type="text"
+                value={chatDraft}
+                onChange={(e) => setChatDraft(e.target.value)}
+                placeholder="Type a message to the merchant..."
+                className="flex-1 px-3.5 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+              />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-950 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                <Send className="w-3.5 h-3.5" /> Send
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,103 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Star, Award, Scale } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { apiRequest } from '../lib/api';
+import type { Business } from '../types';
+
+export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => {
+  const { price, dist, t, catName, selectedLang, compareList, toggleCompare } = useApp();
+  const isCompared = compareList.some((b) => b.id === business.id);
+  const isVi = selectedLang === 'vi';
+  const locDistrict = isVi
+    ? business.district.replace('District ', 'Quận ').replace('Thao Dien', 'Thảo Điền')
+    : business.district;
+  const locCity = isVi && business.city_id === 'city_hcmc' ? 'TP. Hồ Chí Minh' : business.city_name;
+
+  const handleSponsoredClick = () => {
+    if (business.is_sponsored && business.campaign_id) {
+      apiRequest(`/businesses/ads/${business.campaign_id}/click`, { method: 'POST' }).catch(() => {});
+    }
+  };
+
+  return (
+    <Link to={`/place/${business.slug}`} onClick={handleSponsoredClick} className="group block">
+      {/* Tall Portrait Social-Editorial Photography (3:4 Super-App Aspect Ratio) */}
+      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-stone-200 dark:bg-zinc-800 shadow-sm group-hover:shadow-xl group-hover:shadow-stone-900/10 transition-all duration-300">
+        <img
+          src={
+            business.cover_image.includes('images.unsplash.com')
+              ? `${business.cover_image.split('?')[0]}?auto=format&fit=crop&w=720&h=960&crop=faces,center&q=80`
+              : business.cover_image
+          }
+          alt={business.name}
+          loading="lazy"
+          onError={(e) => {
+            e.currentTarget.src = 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1000&q=80';
+          }}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+        />
+        <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
+
+        {/* Single Discreet Top-Left Editorial Badge */}
+        {business.ranking_badges?.[0] && (
+          <span className="absolute top-3 start-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/92 dark:bg-zinc-950/85 text-stone-900 dark:text-amber-300 text-[11px] font-semibold shadow-xs backdrop-blur-md">
+            <Award className="w-3 h-3 text-amber-500" /> {business.ranking_badges[0]}
+          </span>
+        )}
+
+        {/* Whisper-Quiet Top-Right Compare Toggle */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleCompare(business);
+          }}
+          title="Compare side-by-side (PK)"
+          className={`absolute top-3 end-3 inline-flex items-center justify-center gap-1 rounded-full backdrop-blur-md transition cursor-pointer ${
+            isCompared
+              ? 'px-2.5 py-1 bg-stone-950 text-amber-300 text-[10px] font-bold shadow'
+              : 'w-8 h-8 bg-black/35 text-white hover:bg-stone-950/80'
+          }`}
+        >
+          <Scale className="w-3.5 h-3.5" />
+          {isCompared && <span>PK</span>}
+        </button>
+      </div>
+
+      {/* Ultra-Clean 3-Line Editorial Caption (Zero Clutter, Zero Redundant Words) */}
+      <div className="pt-3 px-0.5 space-y-0.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3
+            data-no-translate="true"
+            className="font-display font-semibold text-[15px] sm:text-base text-stone-900 dark:text-white leading-[1.4] group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors truncate"
+          >
+            {business.name}
+          </h3>
+          <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-stone-900 dark:text-white shrink-0 tabular-nums">
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+            {Number(business.rating || 0).toFixed(1)}
+          </span>
+        </div>
+
+        <div className="text-[13px] font-normal text-stone-500 dark:text-stone-400 truncate">
+          {catName(business.category_slug, business.category_name)} · {locDistrict}, {locCity}
+          {business.distance_km !== null && business.distance_km !== undefined ? ` · ${dist(business.distance_km)}` : ''}
+        </div>
+
+        <div className="pt-1 flex items-center justify-between text-[13px] tabular-nums">
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm font-bold text-stone-900 dark:text-white">{price(business.avg_spend_usd)}</span>
+            <span className="text-[13px] text-stone-400">({business.review_count} {t('reviews')})</span>
+          </div>
+          {business.supports_instant_pay ? (
+            <span className="text-[13px] font-semibold text-rose-600 dark:text-rose-400">
+              -{business.instant_pay_discount_pct}%
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </Link>
+  );
+};

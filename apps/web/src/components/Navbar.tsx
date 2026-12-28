@@ -1,0 +1,297 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import {
+  Compass,
+  MapPin,
+  Award,
+  MessageSquare,
+  User as UserIcon,
+  Globe,
+  Coins,
+  Sun,
+  Moon,
+  Smartphone,
+  Monitor,
+  SunMedium,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { CURRENCY_RATES } from '../i18n/translations';
+import { OrbisLogo } from './OrbisLogo';
+
+const CITY_WEATHER: Record<string, string> = {
+  city_hcmc: '30°C ☀',
+  city_tokyo: '18°C ⛅',
+  city_seoul: '14°C 🌤',
+  city_singapore: '31°C ☀',
+  city_dubai: '33°C ☀',
+  city_nyc: '16°C ⛅',
+  city_london: '13°C ☁',
+  city_paris: '15°C ⛅',
+  all: '26°C ☀',
+};
+
+export const AppShell: React.FC<{
+  children: React.ReactNode;
+  phonePreview?: boolean;
+  setPhonePreview?: (v: boolean) => void;
+}> = ({ children, phonePreview: controlledPreview, setPhonePreview: setControlledPreview }) => {
+  const {
+    user,
+    cities,
+    languages,
+    selectedCityId,
+    setSelectedCityId,
+    selectedLang,
+    setSelectedLang,
+    selectedCurrency,
+    setSelectedCurrency,
+    theme,
+    toggleTheme,
+    setAuthModalOpen,
+    t,
+  } = useApp();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isEmbedded = searchParams.get('appframe') === '1';
+  const [localPreview, setLocalPreview] = useState(false);
+  const phonePreview = controlledPreview ?? localPreview;
+  const setPhonePreview = setControlledPreview ?? setLocalPreview;
+
+  const isVi = selectedLang === 'vi';
+  const isActive = (path: string) =>
+    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  const weatherText = CITY_WEATHER[selectedCityId] || '26°C ☀';
+
+  // Custom ORBIS 5-Tab Bottom Navigation: Vị trí · Xếp hạng · [Khám phá] · Cộng đồng · Cá nhân
+  const bottomTabs = [
+    { to: '/map', label: isVi ? 'Vị trí' : 'Nearby', icon: MapPin },
+    { to: '/guides', label: isVi ? 'Xếp hạng' : 'Rankings', icon: Award },
+    { to: '/', label: isVi ? 'Khám phá' : 'Explore', icon: Compass, isCenter: true },
+    { to: '/community', label: isVi ? 'Cộng đồng' : 'Moments', icon: MessageSquare },
+    { to: '/profile', label: isVi ? 'Cá nhân' : 'Profile', icon: UserIcon },
+  ];
+
+  const appSurface = (
+    <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-[#FAF9F7] dark:bg-[#0A0A0C] overflow-x-hidden">
+      {/* Ultra-Clean ORBIS Header (Fits 390px cleanly with zero overlap or overflow) */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0E0E11]/95 backdrop-blur-xl border-b border-stone-200/70 dark:border-zinc-800/80 px-3 sm:px-5 h-14 flex items-center">
+        <div className="max-w-[1140px] w-full mx-auto flex items-center justify-between gap-2 min-w-0">
+          {/* Left: ORBIS Mark + City Selector */}
+          <div className="flex items-center gap-2 min-w-0">
+            <Link to="/" className="shrink-0 flex items-center" title="ORBIS">
+              <OrbisLogo size={28} />
+            </Link>
+
+            <div className="flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2.5 py-1 text-xs font-bold max-w-[140px] sm:max-w-[190px] min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0 me-1" />
+              <select
+                aria-label="Select city"
+                value={selectedCityId}
+                onChange={(e) => setSelectedCityId(e.target.value)}
+                className="bg-transparent text-stone-900 dark:text-white focus:outline-none cursor-pointer w-full truncate"
+              >
+                <option value="all" className="dark:bg-zinc-900">
+                  {t('allCities')}
+                </option>
+                {cities.map((c) => (
+                  <option key={c.id} value={c.id} className="dark:bg-zinc-900">
+                    {c.id === 'city_hcmc' && isVi ? 'TP. Hồ Chí Minh' : c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Right: Compact Currency + Weather + Language + Theme + App Frame / Profile */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div data-no-translate="true" className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-[11px]">
+              <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-1 shrink-0" />
+              <select
+                aria-label="Currency"
+                value={selectedCurrency}
+                onChange={(e) => {
+                  localStorage.setItem('orbis_currency_manual', '1');
+                  setSelectedCurrency(e.target.value);
+                }}
+                className="bg-transparent text-stone-800 dark:text-stone-100 focus:outline-none cursor-pointer font-bold"
+              >
+                {Object.keys(CURRENCY_RATES).map((code) => (
+                  <option key={code} value={code} className="dark:bg-zinc-900">
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <span data-no-translate="true" className="hidden xs:inline-flex items-center gap-1 px-2 py-1 rounded-full bg-rose-50 dark:bg-zinc-900 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+              <SunMedium className="w-3 h-3" /> {weatherText}
+            </span>
+
+            <div data-no-translate="true" className="hidden sm:flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-[11px] max-w-[118px]">
+              <Globe className="w-3 h-3 text-stone-400 me-1 shrink-0" />
+              <select
+                aria-label="Language"
+                value={selectedLang}
+                onChange={(e) => setSelectedLang(e.target.value)}
+                className="bg-transparent text-stone-800 dark:text-stone-100 focus:outline-none cursor-pointer font-medium w-full truncate"
+              >
+                {(languages.length > 0
+                  ? languages
+                  : [
+                      { code: 'vi', native_name: 'Tiếng Việt' },
+                      { code: 'en', native_name: 'English' },
+                      { code: 'zh', native_name: '中文' },
+                      { code: 'ja', native_name: '日本語' },
+                      { code: 'ko', native_name: '한국어' },
+                      { code: 'ar', native_name: 'AR · Arabic' },
+                    ]
+                ).map((l) => (
+                  <option key={l.code} value={l.code} className="dark:bg-zinc-900">
+                    {l.code === 'ar' ? 'AR · Arabic' : l.code === 'th' ? 'TH · Thai' : l.native_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle Light/Dark Mode"
+              className="p-1.5 rounded-full bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 text-stone-600 dark:text-stone-300 hover:border-teal-600 transition cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+
+            {!isEmbedded && (
+              <button
+                type="button"
+                onClick={() => setPhonePreview(!phonePreview)}
+                title={t('appFrame')}
+                aria-label={t('appFrame')}
+                className="hidden lg:inline-flex items-center justify-center p-1.5 rounded-full bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 text-stone-600 dark:text-stone-300 hover:border-teal-600 transition cursor-pointer"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            {!user ? (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="px-3 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-[13px] font-semibold cursor-pointer"
+              >
+                {t('signIn')}
+              </button>
+            ) : (
+              <Link to="/profile" className="shrink-0" title={user.name}>
+                <img src={user.avatar} alt={user.name} className="w-7 h-7 rounded-full object-cover ring-2 ring-rose-500/60" />
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Scrollable App Content */}
+      <main className="flex-1 pb-24">{children}</main>
+
+      {/* Editorial Footer */}
+      <footer data-no-translate="true" className="border-t border-stone-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-zinc-950/70 px-6 pt-6 pb-28 text-xs text-stone-500 dark:text-stone-400">
+        <div className="max-w-[1140px] mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <span className="font-display font-extrabold tracking-widest text-teal-800 dark:text-teal-400">ORBIS</span>
+            <span>·</span>
+            <span>{isVi ? 'Siêu ứng dụng Dịch vụ Địa phương Toàn cầu' : 'Global Multi-Vertical Local Services'}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link to="/guides" className="hover:text-stone-900 dark:hover:text-white transition">{t('navGuides')}</Link>
+            <Link to="/map" className="hover:text-stone-900 dark:hover:text-white transition">{t('navMap')}</Link>
+            <Link to="/community" className="hover:text-stone-900 dark:hover:text-white transition">{t('navCommunity')}</Link>
+            <Link to="/legal" className="hover:text-stone-900 dark:hover:text-white transition">{isVi ? 'Điều khoản & Bảo mật' : 'Terms & Privacy'}</Link>
+            <span className="text-stone-300 dark:text-zinc-700">|</span>
+            <Link to="/merchant" className="hover:text-stone-900 dark:hover:text-white transition">{isVi ? 'Cổng Doanh nghiệp' : 'Partner Portal'}</Link>
+            {user && ['admin', 'moderator', 'super_admin', 'ops_director', 'trust_manager', 'support_staff'].includes(user.role) && (
+              <Link to="/admin" className="hover:text-stone-900 dark:hover:text-white transition">{isVi ? 'Quản trị Hệ thống' : 'Corporate Console'}</Link>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      {/* ORBIS Signature 5-Tab Bottom Navigation Bar (Coral + Deep Teal Identity) */}
+      <nav data-no-translate="true" className="fixed bottom-0 inset-x-0 z-40 lg:bottom-3 lg:inset-x-auto lg:left-1/2 lg:-translate-x-1/2 lg:w-[460px] bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t lg:border border-stone-200/90 dark:border-zinc-800 lg:rounded-full lg:shadow-xl pb-safe">
+        <div className="grid grid-cols-5 h-15 items-center px-1.5">
+          {bottomTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = isActive(tab.to);
+            if (tab.isCenter) {
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  className="flex flex-col items-center justify-center -mt-4"
+                  title={tab.label}
+                >
+                  <div
+                    className={`w-12 h-12 rounded-full text-white shadow-lg flex items-center justify-center ring-4 ring-[#FAF9F7] dark:ring-[#0A0A0C] hover:scale-105 transition-transform ${
+                      active
+                        ? 'bg-gradient-to-br from-rose-500 to-teal-700 shadow-rose-500/30'
+                        : 'bg-stone-700 dark:bg-zinc-700 shadow-stone-900/20'
+                    }`}
+                  >
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <span className={`text-[11px] mt-0.5 ${active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-500 dark:text-zinc-400'}`}>
+                    {tab.label}
+                  </span>
+                </Link>
+              );
+            }
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${
+                  active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-500 dark:text-zinc-400 hover:text-teal-700 dark:hover:text-teal-300'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="truncate max-w-[66px]">{tab.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+
+  if (phonePreview && !isEmbedded) {
+    const iframeUrl = `${location.pathname}${location.search ? `${location.search}&` : '?'}appframe=1`;
+    return (
+      <div className="min-h-screen bg-slate-200 dark:bg-zinc-900 flex flex-col items-center justify-center py-4 px-4 gap-3 text-slate-900 dark:text-white">
+        <div className="flex items-center gap-2.5 text-xs text-slate-800 dark:text-zinc-100">
+          <span className="font-bold">ORBIS Mobile App (390×844)</span>
+          <button
+            data-no-translate="true"
+            onClick={() => setPhonePreview(false)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-teal-700 text-white font-bold cursor-pointer"
+          >
+            <Monitor className="w-3.5 h-3.5" /> {t('exitAppFrame')}
+          </button>
+        </div>
+        <div className="w-[406px] h-[860px] rounded-[46px] p-2 bg-slate-950 shadow-2xl border-4 border-slate-800">
+          <iframe
+            title="ORBIS Mobile App Viewport"
+            src={iframeUrl}
+            className="w-[390px] h-[844px] rounded-[38px] bg-white dark:bg-zinc-950 border-0"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return appSurface;
+};

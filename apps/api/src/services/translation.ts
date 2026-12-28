@@ -1,0 +1,448 @@
+import crypto from 'node:crypto';
+import { db } from '../db/database.js';
+
+export interface TranslationResult {
+  originalText: string;
+  translatedText: string;
+  sourceLang: string;
+  targetLang: string;
+  provider: string;
+  cached: boolean;
+}
+
+export function detectLanguage(text: string): string {
+  const sample = text.trim();
+  if (!sample) return 'en';
+  // Arabic script
+  if (/[\u0600-\u06FF]/.test(sample)) return 'ar';
+  // Korean Hangul
+  if (/[\uAC00-\uD7AF\u1100-\u11FF]/.test(sample)) return 'ko';
+  // Japanese Hiragana / Katakana
+  if (/[\u3040-\u309F\u30A0-\u30FF]/.test(sample)) return 'ja';
+  // Thai script
+  if (/[\u0E00-\u0E7F]/.test(sample)) return 'th';
+  // Chinese Hanzi (without Kana)
+  if (/[\u4E00-\u9FFF]/.test(sample)) return 'zh';
+  // Vietnamese-exclusive diacritics or Vietnamese function words (avoids false positives on English sentences with "café" / "Khói")
+  const hasEnglishCommon = /\b(the|and|for|with|your|from|paid|saved|order|review|merchant|admin|verified|active|pending|status|booking|voucher|discount|instant|queue|points|badges|explore|rankings|global|profile|privacy|terms|disputes|backup)\b/i.test(sample);
+  const viExclusive = (sample.match(/[ăđơưĂĐƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỷỹỵ]/gi) || []).length;
+  const viCommonWords = (sample.match(/\b(và|của|rất|không|nhưng|được|người|dịch|vụ|tuyệt|sạch|mình|bạn|quận|khách|phòng|món|tài|khoản|trang|quản|trị)\b/gi) || []).length;
+  if ((!hasEnglishCommon && (viExclusive >= 2 || (sample.length < 30 && viExclusive >= 1))) || viCommonWords >= 2) {
+    return 'vi';
+  }
+  const lower = sample.toLowerCase();
+  if (/\b(très|avec|pour|dans|bonjour|merci|superbe|excellente|quartier|hôtel|cuisine)\b/.test(lower)) return 'fr';
+  if (/\b(muy|excelente|servicio|bueno|gracias|lugar|recomendado|habitación|precio)\b/.test(lower)) return 'es';
+  if (/\b(sehr|ausgezeichnet|und|mit|für|wunderbar|empfehlenswert|sauber|freundlich)\b/.test(lower)) return 'de';
+  return 'en';
+}
+
+function hashText(text: string): string {
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
+
+async function translateViaGoogleGtx(text: string, sourceLang: string, targetLang: string): Promise<{ text: string; detectedLang: string } | null> {
+  try {
+    const sl = sourceLang === 'auto' ? 'auto' : sourceLang;
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'Mozilla/5.0 OrbisGlobalTranslator/1.0' },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown[];
+    if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
+    const translated = (data[0] as unknown[][])
+      .map((segment) => (Array.isArray(segment) && typeof segment[0] === 'string' ? segment[0] : ''))
+      .join('');
+    const detected = typeof data[2] === 'string' ? data[2] : sourceLang;
+    if (!translated) return null;
+    return { text: translated, detectedLang: detected };
+  } catch {
+    return null;
+  }
+}
+
+async function translateViaMyMemory(text: string, sourceLang: string, targetLang: string): Promise<string | null> {
+  try {
+    const sl = sourceLang === 'auto' ? detectLanguage(text) : sourceLang;
+    if (sl === targetLang) return text;
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(targetLang)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = (await res.json()) as { responseData?: { translatedText?: string } };
+    const translated = data?.responseData?.translatedText;
+    if (!translated || translated.toUpperCase().includes('MYMEMORY WARNING')) return null;
+    return translated;
+  } catch {
+    return null;
+  }
+}
+
+async function translateViaGemini(text: string, targetLang: string): Promise<string | null> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `Translate the following local service / user review text accurately and naturally into ISO language "${targetLang}". Return ONLY the translated text without quotes or explanations.\n\n${text}`,
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function translateText(
+  text: string,
+  targetLang: string,
+  sourceLangHint = 'auto'
+): Promise<TranslationResult> {
+  const cleanText = text.trim();
+  const normalizedTarget = targetLang.toLowerCase().split('-')[0];
+  const detected = sourceLangHint !== 'auto' ? sourceLangHint : detectLanguage(cleanText);
+
+  if (!cleanText || detected === normalizedTarget) {
+    return {
+      originalText: cleanText,
+      translatedText: cleanText,
+      sourceLang: detected,
+      targetLang: normalizedTarget,
+      provider: 'identity',
+      cached: true,
+    };
+  }
+
+  // Tier 0: Curated editorial Vietnamese dictionary for ORBIS Moments, titles & menus (overrides stale MT cache)
+  if (normalizedTarget === 'vi') {
+    const CURATED_VI: Record<string, string> = {
+      'My Ultimate Self-Care Sunday in Saigon: Herbal Spa + Wood-Fire Dinner':
+        'Chủ nhật thư giãn trọn vẹn tại Sài Gòn: Spa thảo mộc + Bữa tối bếp củi',
+      '48 Hours of Design & Calm in Tokyo: Ryokan Onsen, Light Art & Omakase':
+        '48 giờ tận hưởng Thiết kế & Sự tĩnh lặng tại Tokyo: Ryokan Onsen, Nghệ thuật Ánh sáng & Omakase',
+      'Inside Dubai’s Cleanest EV Detailing Lab + Marina Sky-Pool Daycation':
+        'Khám phá xưởng chăm sóc xe điện chuẩn mực nhất Dubai + Nghỉ dưỡng hồ bơi tầng thượng Marina',
+      'Is the 15-Step Korean Waterfall Head Spa in Cheongdam Worth the Hype?':
+        'Gội đầu dưỡng sinh thác nước 15 bước kiểu Hàn tại Cheongdam có thực sự đáng thử?',
+      '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
+      'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
+      '불고기': 'Thịt bò nướng Bulgogi truyền thống Hàn Quốc',
+      '삼겹살': 'Thịt ba chỉ nướng Samgyeopsal',
+      '寿司': 'Sushi tươi tuyển chọn',
+      'ラーメン': 'Mì Ramen nước hầm xương',
+      '抹茶': 'Trà xanh Matcha Nhật Bản',
+    };
+    if (CURATED_VI[cleanText]) {
+      return {
+        originalText: cleanText,
+        translatedText: CURATED_VI[cleanText],
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'orbis-vi-curated',
+        cached: true,
+      };
+    }
+  }
+
+  const keyHash = hashText(cleanText);
+  const cached = db
+    .prepare(
+      `SELECT source_lang, translated_text, provider
+       FROM translations_cache
+       WHERE source_hash = ? AND target_lang = ?`
+    )
+    .get(keyHash, normalizedTarget) as
+    | { source_lang: string; translated_text: string; provider: string }
+    | undefined;
+
+  if (cached) {
+    return {
+      originalText: cleanText,
+      translatedText: cached.translated_text,
+      sourceLang: cached.source_lang,
+      targetLang: normalizedTarget,
+      provider: cached.provider,
+      cached: true,
+    };
+  }
+
+  let translatedText: string | null = null;
+  let finalSource = detected;
+  let provider = 'offline-fallback';
+
+  // Tier 1: Gemini API (if configured)
+  if (process.env.GEMINI_API_KEY) {
+    translatedText = await translateViaGemini(cleanText, normalizedTarget);
+    if (translatedText) provider = 'gemini-neural';
+  }
+
+  // Tier 2: Live Neural Translation (Google GTX)
+  if (!translatedText) {
+    const gtx = await translateViaGoogleGtx(cleanText, sourceLangHint, normalizedTarget);
+    if (gtx) {
+      translatedText = gtx.text;
+      finalSource = gtx.detectedLang || detected;
+      provider = 'google-neural-gtx';
+    }
+  }
+
+  // Tier 3: Live Open Translation (MyMemory)
+  if (!translatedText) {
+    const mm = await translateViaMyMemory(cleanText, detected, normalizedTarget);
+    if (mm) {
+      translatedText = mm;
+      provider = 'mymemory-live';
+    }
+  }
+
+  // Tier 4: Curated offline dictionary fallback for Community Moments & reviews when external API is unreachable
+  if (!translatedText && normalizedTarget === 'vi') {
+    const OFFLINE_VI: Record<string, string> = {
+      'My Ultimate Self-Care Sunday in Saigon: Herbal Spa + Wood-Fire Dinner':
+        'Chủ nhật thư giãn trọn vẹn tại Sài Gòn: Spa thảo mộc + Bữa tối bếp củi',
+      '48 Hours of Design & Calm in Tokyo: Ryokan Onsen, Light Art & Omakase':
+        '48 giờ tận hưởng Thiết kế & Sự tĩnh lặng tại Tokyo: Ryokan Onsen, Nghệ thuật Ánh sáng & Omakase',
+      'Inside Dubai’s Cleanest EV Detailing Lab + Marina Sky-Pool Daycation':
+        'Khám phá xưởng chăm sóc xe điện chuẩn mực nhất Dubai + Nghỉ dưỡng hồ bơi tầng thượng Marina',
+      'Is the 15-Step Korean Waterfall Head Spa in Cheongdam Worth the Hype?':
+        'Gội đầu dưỡng sinh thác nước 15 bước kiểu Hàn tại Cheongdam có thực sự đáng thử?',
+      'Skipped the tourist crowds this weekend and combined a 90-minute meridian ritual at Sen Botanical Sanctuary with evening wood-fired dining at Khói Hearth. Used Orbis vouchers and saved over $35 while getting instant verified bookings!':
+        'Cuối tuần tránh chốn đông đúc, mình kết hợp 90 phút trị liệu kinh lạc tại Sen Botanical Sanctuary và bữa tối nướng củi tại Khói Hearth. Dùng voucher Orbis tiết kiệm hơn 35 USD mà đặt chỗ xác thực ngay lập tức!',
+      'Here is my zero-stress Tokyo itinerary for travelers who appreciate craftsmanship: check into Kurokawa Aoyama for rooftop mineral soaking, catch the morning slot at Mirai Light Observatory, and end at Ginza Kuro counter.':
+        'Đây là lịch trình Tokyo thư thái dành cho những ai yêu thích sự tinh tế: nhận phòng tại Kurokawa Aoyama để ngâm khoáng onsen trên tầng thượng, tham quan Bảo tàng Ánh sáng Mirai buổi sáng và kết thúc bữa tối tại quầy omakase Ginza Kuro.',
+      'Dropped off my EV at Apex Motorsport in Al Quoz for full ceramic coating & battery health diagnostics while spending the afternoon at Al Noor Marina infinity sky-pool. Transparent pricing and zero upselling.':
+        'Gửi chiếc xe điện tại Apex Motorsport (Al Quoz) để phủ ceramic toàn bộ và kiểm tra pin, trong lúc thư giãn buổi chiều tại hồ bơi vô cực tầng thượng Al Noor Marina. Bảng giá minh bạch, hoàn toàn không chèo kéo.',
+      'Tested the microscopic scalp scan and botanical mist treatment at Atelier Cheongdam—plus they had fluent English consultation and zero pressure to buy extra ampoules. Full before/after breakdown inside.':
+        'Trải nghiệm soi da đầu chuyên sâu và liệu trình phun sương thảo mộc tại Atelier Cheongdam — tư vấn viên nói tiếng Anh lưu loát, không ép mua thêm tinh chất. Chi tiết đánh giá trước/sau ở bên dưới.',
+      '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
+      'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
+      '불고기': 'Thịt bò nướng Bulgogi truyền thống Hàn Quốc',
+      '삼겹살': 'Thịt ba chỉ nướng Samgyeopsal',
+      '寿司': 'Sushi tươi tuyển chọn',
+      'ラーメン': 'Mì Ramen nước hầm xương',
+      '抹茶': 'Trà xanh Matcha Nhật Bản',
+    };
+    if (OFFLINE_VI[cleanText]) {
+      translatedText = OFFLINE_VI[cleanText];
+      provider = 'orbis-vi-curated';
+    } else {
+      // Partial phrase match for Japanese/Korean/Chinese menu items
+      const MENU_TOKENS: Array<[string, string]> = [
+        ['大トロ', 'Cá ngừ béo Otoro'],
+        ['おまかせ', 'Set Omakase đầu bếp chọn'],
+        ['寿司', 'Sushi'],
+        ['刺身', 'Sashimi'],
+        ['和牛', 'Bò Wagyu'],
+        ['抹茶', 'Trà xanh Matcha'],
+        ['ラーメン', 'Mì Ramen'],
+        ['불고기', 'Thịt nướng Bulgogi'],
+        ['비빔밥', 'Cơm trộn Bibimbap'],
+        ['김치', 'Kimchi'],
+      ];
+      const matchedParts = MENU_TOKENS.filter(([k]) => cleanText.includes(k)).map(([, v]) => v);
+      if (matchedParts.length > 0) {
+        translatedText = matchedParts.join(' · ');
+        provider = 'orbis-menu-glossary';
+      }
+    }
+  }
+
+  // Tier 5: Graceful fallback when offline
+  if (!translatedText) {
+    translatedText = cleanText;
+    provider = 'offline-passthrough';
+  } else {
+    db.prepare(
+      `INSERT OR REPLACE INTO translations_cache (source_hash, source_lang, target_lang, translated_text, provider)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(keyHash, finalSource, normalizedTarget, translatedText, provider);
+  }
+
+  return {
+    originalText: cleanText,
+    translatedText,
+    sourceLang: finalSource,
+    targetLang: normalizedTarget,
+    provider,
+    cached: false,
+  };
+}
+
+export async function translateBatch(
+  items: Array<{ id: string; text: string; sourceLang?: string }>,
+  targetLang: string
+): Promise<Record<string, TranslationResult>> {
+  const normalizedTarget = targetLang.toLowerCase().split('-')[0];
+  const results: Record<string, TranslationResult> = {};
+
+  // Deduplicate unique texts and check cache / identity first
+  const uniqueMissing: Array<{ text: string; hash: string; detected: string }> = [];
+  const seenMissing = new Set<string>();
+  const resolvedByText = new Map<string, TranslationResult>();
+
+  for (const item of items) {
+    const clean = (item.text || '').trim();
+    if (!clean) {
+      results[item.id] = {
+        originalText: item.text,
+        translatedText: item.text,
+        sourceLang: normalizedTarget,
+        targetLang: normalizedTarget,
+        provider: 'identity',
+        cached: true,
+      };
+      continue;
+    }
+
+    if (resolvedByText.has(clean)) continue;
+
+    const detected = item.sourceLang && item.sourceLang !== 'auto' ? item.sourceLang : detectLanguage(clean);
+    if (detected === normalizedTarget) {
+      resolvedByText.set(clean, {
+        originalText: clean,
+        translatedText: clean,
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'identity',
+        cached: true,
+      });
+      continue;
+    }
+
+    const keyHash = hashText(clean);
+    const cached = db
+      .prepare('SELECT source_lang, translated_text, provider FROM translations_cache WHERE source_hash = ? AND target_lang = ?')
+      .get(keyHash, normalizedTarget) as { source_lang: string; translated_text: string; provider: string } | undefined;
+
+    if (cached) {
+      resolvedByText.set(clean, {
+        originalText: clean,
+        translatedText: cached.translated_text,
+        sourceLang: cached.source_lang,
+        targetLang: normalizedTarget,
+        provider: cached.provider,
+        cached: true,
+      });
+      continue;
+    }
+
+    if (!seenMissing.has(clean)) {
+      seenMissing.add(clean);
+      uniqueMissing.push({ text: clean, hash: keyHash, detected });
+    }
+  }
+
+  // Batch-translate cache misses in compact chunks via Google GTX (1 round-trip per ~10 items)
+  const CHUNK_CHAR_LIMIT = 1100;
+  const chunks: Array<typeof uniqueMissing> = [];
+  let currentChunk: typeof uniqueMissing = [];
+  let currentLen = 0;
+
+  for (const entry of uniqueMissing) {
+    const safeSingleLine = entry.text.replace(/\s+/g, ' ');
+    if (currentChunk.length > 0 && (currentLen + safeSingleLine.length > CHUNK_CHAR_LIMIT || currentChunk.length >= 10)) {
+      chunks.push(currentChunk);
+      currentChunk = [];
+      currentLen = 0;
+    }
+    currentChunk.push(entry);
+    currentLen += safeSingleLine.length + 12;
+  }
+  if (currentChunk.length > 0) chunks.push(currentChunk);
+
+  const insCache = db.prepare(
+    `INSERT OR REPLACE INTO translations_cache (source_hash, source_lang, target_lang, translated_text, provider)
+     VALUES (?, ?, ?, ?, ?)`
+  );
+
+  // Process chunks with bounded concurrency (max 3 concurrent GTX requests to avoid Google 429 throttling!)
+  for (let idx = 0; idx < chunks.length; idx += 3) {
+    const batchGroup = chunks.slice(idx, idx + 3);
+    await Promise.all(
+      batchGroup.map(async (chunk) => {
+        if (chunk.length === 1) {
+          const single = await translateText(chunk[0].text, normalizedTarget, chunk[0].detected);
+          resolvedByText.set(chunk[0].text, single);
+          return;
+        }
+
+        // Use explicit source language when uniform so GTX never leaves short words untranslated
+        const allSameSource = chunk.every((c) => c.detected === chunk[0].detected);
+        const batchSl = allSameSource ? chunk[0].detected : 'auto';
+        const joined = chunk.map((c) => c.text.replace(/\r?\n/g, ' ')).join('\n');
+        const gtx = await translateViaGoogleGtx(joined, batchSl, normalizedTarget);
+        if (gtx) {
+          const lines = gtx.text.split(/\r?\n/);
+          if (lines.length === chunk.length) {
+            for (let i = 0; i < chunk.length; i += 1) {
+              const c = chunk[i];
+              const trText = lines[i].trim();
+              if (trText && (trText.toLowerCase() !== c.text.toLowerCase() || c.text.length <= 4)) {
+                insCache.run(c.hash, c.detected, normalizedTarget, trText, 'google-neural-gtx');
+                resolvedByText.set(c.text, {
+                  originalText: c.text,
+                  translatedText: trText,
+                  sourceLang: c.detected,
+                  targetLang: normalizedTarget,
+                  provider: 'google-neural-gtx',
+                  cached: false,
+                });
+              } else {
+                // Retry unchanged line individually (single GTX + MyMemory fallback)
+                const single = await translateText(c.text, normalizedTarget, c.detected);
+                resolvedByText.set(c.text, single);
+              }
+            }
+            return;
+          }
+        }
+
+        // Fallback per-item if line alignment differed
+        for (const c of chunk) {
+          const single = await translateText(c.text, normalizedTarget, c.detected);
+          resolvedByText.set(c.text, single);
+        }
+      })
+    );
+  }
+
+  for (const item of items) {
+    if (results[item.id]) continue;
+    const clean = (item.text || '').trim();
+    results[item.id] =
+      resolvedByText.get(clean) || {
+        originalText: clean,
+        translatedText: clean,
+        sourceLang: 'auto',
+        targetLang: normalizedTarget,
+        provider: 'offline-passthrough',
+        cached: false,
+      };
+  }
+
+  return results;
+}

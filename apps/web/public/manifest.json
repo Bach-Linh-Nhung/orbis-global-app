@@ -1,0 +1,19 @@
+{
+  "name": "ORBIS — Global Local Life Super-App",
+  "short_name": "ORBIS",
+  "description": "Discover, review, book, queue & pay for local services across 16+ industries worldwide.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090B",
+  "theme_color": "#E11D48",
+  "categories": ["lifestyle", "travel", "food", "shopping", "medical"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

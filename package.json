@@ -1,0 +1,30 @@
+{
+  "name": "orbis-global-superapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ORBIS — Global Multi-Vertical Local Services & Discovery Super-App",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm --workspace apps/api run dev",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
+    "start": "npm --workspace apps/api run start",
+    "seed": "npm --workspace apps/api run seed",
+    "db:backup": "node scripts/backup.mjs",
+    "share": "ssh -p 443 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R0:127.0.0.1:4000 a.pinggy.io",
+    "test": "node --test tests/api.integration.test.mjs",
+    "mobile:sync": "npm --workspace apps/web run build && npx cap sync",
+    "mobile:ios": "npx cap open ios",
+    "mobile:android": "npx cap open android"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
+}

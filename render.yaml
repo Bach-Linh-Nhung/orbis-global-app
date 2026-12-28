@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: orbis-global-superapp
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_MODE
+        value: "false"
+    disk:
+      name: orbis-sqlite-data
+      mountPath: /app/apps/api/data
+      sizeGB: 1

@@ -1,0 +1,532 @@
+import { Router } from 'express';
+import { db, logAudit } from '../db/database.js';
+import { generateId, generateRedemptionCode } from '../utils/security.js';
+import { requireAuth, type AuthRequest } from '../middleware/auth.js';
+import { isCompanyRole } from '../utils/rbac.js';
+import { createPaymentIntent, getIntegrationsStatus } from '../services/payments.js';
+
+export const commerceRouter = Router();
+
+// Create vertical-aware booking (table, appointment, room stay, ticket, home dispatch, consultation)
+commerceRouter.post('/bookings', requireAuth, (req: AuthRequest, res) => {
+  const { businessId, branchId, serviceId, bookingDate, bookingTime, partySize, notes, contactPhone } = req.body as {
+    businessId?: string;
+    branchId?: string;
+    serviceId?: string;
+    bookingDate?: string;
+    bookingTime?: string;
+    partySize?: number;
+    notes?: string;
+    contactPhone?: string;
+  };
+
+  if (!businessId || !bookingDate || !bookingTime) {
+    res.status(400).json({ error: 'businessId, bookingDate, and bookingTime are required' });
+    return;
+  }
+
+  const biz = db
+    .prepare(
+      `SELECT b.id, b.name, b.avg_spend_usd, c.booking_flow, c.slug as category_slug
+       FROM businesses b JOIN categories c ON b.category_id = c.id WHERE b.id = ?`
+    )
+    .get(businessId) as { id: string; name: string; avg_spend_usd: number; booking_flow: string; category_slug: string } | undefined;
+
+  if (!biz) {
+    res.status(404).json({ error: 'Business not found' });
+    return;
+  }
+
+  let unitPrice = biz.avg_spend_usd;
+  if (serviceId) {
+    const srv = db.prepare('SELECT price_usd FROM business_services WHERE id = ?').get(serviceId) as { price_usd: number } | undefined;
+    if (srv) unitPrice = srv.price_usd;
+  }
+
+  const size = Math.max(1, Number(partySize || 1));
+  const id = generateId('bk');
+  const code = `ORB-BK-${Math.floor(1000 + Math.random() * 9000)}`;
+
+  db.prepare(
+    `INSERT INTO bookings
+     (id, business_id, branch_id, service_id, user_id, booking_type, booking_date, booking_time, party_size, notes, contact_phone, total_estimate_usd, confirmation_code, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed')`
+  ).run(
+    id,
+    businessId,
+    branchId || null,
+    serviceId || null,
+    req.user!.sub,
+    biz.booking_flow,
+    bookingDate,
+    bookingTime,
+    size,
+    notes || '',
+    contactPhone || '',
+    Number((unitPrice * size).toFixed(2)),
+    code
+  );
+
+  db.prepare(
+    `INSERT INTO notifications (id, user_id, type, title, message, link)
+     VALUES (?, ?, 'booking', ?, ?, '/profile')`
+  ).run(
+    generateId('ntf'),
+    req.user!.sub,
+    `Confirmed · ${biz.name}`,
+    `Your booking on ${bookingDate} at ${bookingTime} is confirmed (Code: ${code}).`
+  );
+
+  db.prepare('UPDATE users SET reputation_points = reputation_points + 30 WHERE id = ?').run(req.user!.sub);
+
+  // Automatic High-Ticket CPL (Cost-Per-Lead) billing for high-value service verticals
+  const CPL_RATES: Record<string, number> = {
+    wedding: 35,
+    healthcare: 18,
+    education: 15,
+    auto: 12,
+    home: 10,
+    shopping: 10,
+  };
+  const cplFee = CPL_RATES[biz.category_slug] || (biz.booking_flow === 'consultation_lead' ? 15 : 0);
+  if (cplFee > 0) {
+    db.prepare(
+      `INSERT INTO cpl_leads (id, business_id, user_id, booking_id, vertical_slug, lead_fee_usd, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'qualified')`
+    ).run(generateId('cpl'), businessId, req.user!.sub, id, biz.category_slug, cplFee);
+  }
+
+  logAudit(req.user!.sub, req.user!.role, 'BOOKING_CREATED', 'booking', id, { businessId, code, cplFee });
+
+  res.status(201).json({
+    id,
+    confirmationCode: code,
+    bookingType: biz.booking_flow,
+    cplLeadFeeUsd: cplFee,
+    status: 'confirmed',
+  });
+});
+
+// List current user's bookings
+commerceRouter.get('/bookings/my', requireAuth, (req: AuthRequest, res) => {
+  const rows = db
+    .prepare(
+      `SELECT bk.*, b.name as business_name, b.cover_image, b.address, b.district,
+              c.name as category_name, s.name as service_name, br.branch_name
+       FROM bookings bk
+       JOIN businesses b ON bk.business_id = b.id
+       JOIN categories c ON b.category_id = c.id
+       LEFT JOIN business_services s ON bk.service_id = s.id
+       LEFT JOIN business_branches br ON bk.branch_id = br.id
+       WHERE bk.user_id = ?
+       ORDER BY bk.created_at DESC`
+    )
+    .all(req.user!.sub);
+  res.json({ bookings: rows });
+});
+
+commerceRouter.patch('/bookings/:id/cancel', requireAuth, (req: AuthRequest, res) => {
+  const id = String(req.params.id);
+  const row = db.prepare('SELECT user_id FROM bookings WHERE id = ?').get(id) as { user_id: string } | undefined;
+  if (!row || (row.user_id !== req.user!.sub && !isCompanyRole(req.user!.role))) {
+    res.status(404).json({ error: 'Booking not found' });
+    return;
+  }
+  db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(id);
+  logAudit(req.user!.sub, req.user!.role, 'BOOKING_CANCELLED', 'booking', id);
+  res.json({ status: 'cancelled' });
+});
+
+// Remote Live Queue Ticket (排队取号)
+commerceRouter.post('/queue', requireAuth, (req: AuthRequest, res) => {
+  const { businessId, partySize } = req.body as { businessId?: string; partySize?: number };
+  if (!businessId) {
+    res.status(400).json({ error: 'businessId is required' });
+    return;
+  }
+  const biz = db.prepare('SELECT id, name FROM businesses WHERE id = ?').get(businessId) as { id: string; name: string } | undefined;
+  if (!biz) {
+    res.status(404).json({ error: 'Business not found' });
+    return;
+  }
+  const activeCount = (
+    db.prepare("SELECT COUNT(*) as cnt FROM queue_tickets WHERE business_id = ? AND status = 'waiting'").get(businessId) as { cnt: number }
+  ).cnt;
+  const userPlus = db.prepare('SELECT is_plus_member FROM users WHERE id = ?').get(req.user!.sub) as { is_plus_member?: number } | undefined;
+  const isPlus = Boolean(userPlus?.is_plus_member);
+  const ahead = isPlus ? Math.max(1, Math.floor((activeCount + 3) / 2)) : activeCount + 3;
+  const ticketNum = `${isPlus ? 'VIP' : (partySize || 2) <= 2 ? 'A' : 'B'}${String(101 + activeCount).slice(-3)}`;
+  const id = generateId('qtk');
+
+  db.prepare(
+    `INSERT INTO queue_tickets (id, business_id, user_id, ticket_number, party_size, ahead_count, est_wait_min, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'waiting')`
+  ).run(id, businessId, req.user!.sub, ticketNum, partySize || 2, ahead, ahead * 4);
+
+  res.status(201).json({
+    id,
+    ticketNumber: ticketNum,
+    aheadCount: ahead,
+    estWaitMin: ahead * 4,
+    status: 'waiting',
+  });
+});
+
+commerceRouter.get('/queue/my', requireAuth, (req: AuthRequest, res) => {
+  const rows = db
+    .prepare(
+      `SELECT q.*, b.name as business_name, b.district
+       FROM queue_tickets q JOIN businesses b ON q.business_id = b.id
+       WHERE q.user_id = ? ORDER BY q.created_at DESC LIMIT 15`
+    )
+    .all(req.user!.sub);
+  res.json({ tickets: rows });
+});
+
+// Purchase Voucher OR Instant Pay (团购 & 买单) with Orbis Plus stacking + Creator Affiliate attribution
+commerceRouter.post('/orders', requireAuth, (req: AuthRequest, res) => {
+  const {
+    businessId,
+    voucherId,
+    orderType = 'voucher',
+    quantity = 1,
+    billAmountUsd,
+    paymentMethod = 'orbis_pay_card',
+    referredByCreatorId,
+  } = req.body as {
+    businessId?: string;
+    voucherId?: string;
+    orderType?: 'voucher' | 'instant_pay';
+    quantity?: number;
+    billAmountUsd?: number;
+    paymentMethod?: string;
+    referredByCreatorId?: string;
+  };
+
+  if (!businessId) {
+    res.status(400).json({ error: 'businessId is required' });
+    return;
+  }
+
+  const biz = db.prepare('SELECT id, name, instant_pay_discount_pct FROM businesses WHERE id = ?').get(businessId) as
+    | { id: string; name: string; instant_pay_discount_pct: number }
+    | undefined;
+  if (!biz) {
+    res.status(404).json({ error: 'Business not found' });
+    return;
+  }
+
+  const buyer = db.prepare('SELECT is_plus_member FROM users WHERE id = ?').get(req.user!.sub) as { is_plus_member?: number } | undefined;
+  const isPlus = Boolean(buyer?.is_plus_member);
+
+  let subtotal = 0;
+  let discount = 0;
+  let total = 0;
+  const qty = Math.max(1, Number(quantity || 1));
+
+  if (orderType === 'voucher') {
+    if (!voucherId) {
+      res.status(400).json({ error: 'voucherId is required for voucher purchases' });
+      return;
+    }
+    const v = db.prepare('SELECT * FROM vouchers WHERE id = ? AND is_active = 1').get(voucherId) as
+      | { id: string; original_price_usd: number; sale_price_usd: number; stock: number }
+      | undefined;
+    if (!v || v.stock < qty) {
+      res.status(400).json({ error: 'Voucher unavailable or out of stock' });
+      return;
+    }
+    subtotal = v.original_price_usd * qty;
+    const baseSale = v.sale_price_usd * qty;
+    const plusExtra = isPlus ? Number((baseSale * 0.05).toFixed(2)) : 0;
+    total = Number((baseSale - plusExtra).toFixed(2));
+    discount = Math.max(0, subtotal - total);
+    db.prepare('UPDATE vouchers SET stock = stock - ?, sold_count = sold_count + ? WHERE id = ?').run(qty, qty, v.id);
+  } else {
+    if (!billAmountUsd || billAmountUsd <= 0) {
+      res.status(400).json({ error: 'Enter a valid bill amount for Instant Pay' });
+      return;
+    }
+    subtotal = Number(billAmountUsd);
+    const effectivePct = biz.instant_pay_discount_pct + (isPlus ? 5 : 0);
+    discount = Number(((subtotal * effectivePct) / 100).toFixed(2));
+    total = Number((subtotal - discount).toFixed(2));
+  }
+
+  const platformFee = Number((total * 0.08).toFixed(2));
+  const id = generateId('ord');
+  const code = generateRedemptionCode();
+
+  // Validate affiliate creator attribution (no self-referral)
+  let validCreatorId: string | null = null;
+  if (referredByCreatorId && referredByCreatorId !== req.user!.sub) {
+    const cr = db.prepare('SELECT id FROM users WHERE id = ?').get(referredByCreatorId) as { id: string } | undefined;
+    if (cr) validCreatorId = cr.id;
+  }
+
+  db.prepare(
+    `INSERT INTO orders
+     (id, user_id, business_id, voucher_id, order_type, quantity, subtotal_usd, discount_usd, total_usd, payment_method, platform_fee_usd, redemption_code, status, referred_by_creator_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    req.user!.sub,
+    businessId,
+    voucherId || null,
+    orderType,
+    qty,
+    Number(subtotal.toFixed(2)),
+    Number(discount.toFixed(2)),
+    Number(total.toFixed(2)),
+    paymentMethod,
+    platformFee,
+    code,
+    orderType === 'instant_pay' ? 'redeemed' : 'paid',
+    validCreatorId
+  );
+
+  // Credit 5% Creator Affiliate Commission (3% platform net cut + 5% creator payout = 8% total take-rate)
+  let creatorPayoutUsd = 0;
+  if (validCreatorId) {
+    creatorPayoutUsd = Number((total * 0.05).toFixed(2));
+    const platformNetUsd = Number(Math.max(0, platformFee - creatorPayoutUsd).toFixed(2));
+    db.prepare(
+      `INSERT INTO creator_earnings (id, creator_id, order_id, business_id, source_type, gross_order_usd, creator_payout_usd, platform_net_usd, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'settled')`
+    ).run(generateId('ce'), validCreatorId, id, businessId, `affiliate_${orderType}`, total, creatorPayoutUsd, platformNetUsd);
+    db.prepare('UPDATE users SET reputation_points = reputation_points + 35 WHERE id = ?').run(validCreatorId);
+    db.prepare(
+      `INSERT INTO notifications (id, user_id, type, title, message, link)
+       VALUES (?, ?, 'affiliate', ?, ?, '/community')`
+    ).run(
+      generateId('ntf'),
+      validCreatorId,
+      `Affiliate Earned · +$${creatorPayoutUsd.toFixed(2)}`,
+      `Your Moments recommendation converted at ${biz.name} ($${total.toFixed(2)} order)!`
+    );
+  }
+
+  db.prepare(
+    `INSERT INTO notifications (id, user_id, type, title, message, link)
+     VALUES (?, ?, 'order', ?, ?, '/profile')`
+  ).run(
+    generateId('ntf'),
+    req.user!.sub,
+    orderType === 'voucher' ? `Voucher Ready · ${biz.name}` : `Instant Pay Receipt · ${biz.name}`,
+    orderType === 'voucher'
+      ? `Show code ${code} at the venue to redeem. ${isPlus ? 'Orbis Plus +5% applied! ' : ''}Instant refund available anytime before use.`
+      : `Paid $${total.toFixed(2)} (Saved $${discount.toFixed(2)}${isPlus ? ' incl. Orbis Plus +5%' : ''}).`
+  );
+
+  db.prepare('UPDATE users SET reputation_points = reputation_points + 50 WHERE id = ?').run(req.user!.sub);
+  logAudit(req.user!.sub, req.user!.role, 'ORDER_COMPLETED', 'order', id, { businessId, orderType, total, validCreatorId, creatorPayoutUsd });
+
+  res.status(201).json({
+    id,
+    redemptionCode: code,
+    subtotalUsd: Number(subtotal.toFixed(2)),
+    discountUsd: Number(discount.toFixed(2)),
+    totalUsd: Number(total.toFixed(2)),
+    plusDiscountApplied: isPlus,
+    affiliateCreatorId: validCreatorId,
+    creatorPayoutUsd,
+    status: orderType === 'instant_pay' ? 'redeemed' : 'paid',
+  });
+});
+
+// Subscribe to Orbis Plus Consumer Membership ($7.99/mo)
+commerceRouter.post('/plus/subscribe', requireAuth, (req: AuthRequest, res) => {
+  const existing = db
+    .prepare("SELECT id FROM subscriptions WHERE subscriber_type = 'consumer' AND subscriber_id = ? AND status = 'active'")
+    .get(req.user!.sub);
+  if (existing) {
+    res.json({ alreadyActive: true, planCode: 'orbis_plus', monthlyPriceUsd: 7.99 });
+    return;
+  }
+  const subId = generateId('sub');
+  db.prepare(
+    `INSERT INTO subscriptions (id, subscriber_type, subscriber_id, plan_code, monthly_price_usd, status)
+     VALUES (?, 'consumer', ?, 'orbis_plus', 7.99, 'active')`
+  ).run(subId, req.user!.sub);
+  db.prepare("UPDATE users SET is_plus_member = 1, membership_tier = 'Orbis Plus VIP', reputation_points = reputation_points + 200 WHERE id = ?").run(
+    req.user!.sub
+  );
+  db.prepare(
+    `INSERT INTO notifications (id, user_id, type, title, message, link)
+     VALUES (?, ?, 'membership', 'Welcome to Orbis Plus VIP!', 'Enjoy +5% extra savings on Vouchers & Instant Pay plus Priority VIP Queue across all cities.', '/profile')`
+  ).run(generateId('ntf'), req.user!.sub);
+  logAudit(req.user!.sub, req.user!.role, 'ORBIS_PLUS_SUBSCRIBED', 'subscription', subId, { monthlyPriceUsd: 7.99 });
+  res.status(201).json({ id: subId, planCode: 'orbis_plus', monthlyPriceUsd: 7.99, status: 'active' });
+});
+
+commerceRouter.get('/orders/my', requireAuth, (req: AuthRequest, res) => {
+  const rows = db
+    .prepare(
+      `SELECT o.*, b.name as business_name, b.cover_image, b.district, v.title as voucher_title
+       FROM orders o
+       JOIN businesses b ON o.business_id = b.id
+       LEFT JOIN vouchers v ON o.voucher_id = v.id
+       WHERE o.user_id = ?
+       ORDER BY o.created_at DESC`
+    )
+    .all(req.user!.sub);
+  res.json({ orders: rows });
+});
+
+// One-click Refund for unredeemed vouchers (Anytime Refund policy like Dianping!)
+commerceRouter.post('/orders/:id/refund', requireAuth, (req: AuthRequest, res) => {
+  const id = String(req.params.id);
+  const { reason } = req.body as { reason?: string };
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id) as
+    | { id: string; user_id: string; status: string; total_usd: number }
+    | undefined;
+  if (!order || (order.user_id !== req.user!.sub && !isCompanyRole(req.user!.role))) {
+    res.status(404).json({ error: 'Order not found' });
+    return;
+  }
+  if (order.status !== 'paid') {
+    res.status(400).json({ error: `Cannot refund order in status "${order.status}"` });
+    return;
+  }
+  db.prepare("UPDATE orders SET status = 'refunded', refund_reason = ? WHERE id = ?").run(
+    reason || 'Customer requested anytime refund before redemption',
+    id
+  );
+  logAudit(req.user!.sub, req.user!.role, 'ORDER_REFUNDED', 'order', id, { amount: order.total_usd });
+  res.json({ status: 'refunded', refundedUsd: order.total_usd });
+});
+
+// File a dispute
+commerceRouter.post('/disputes', requireAuth, (req: AuthRequest, res) => {
+  const { businessId, orderId, category, description } = req.body as {
+    businessId?: string;
+    orderId?: string;
+    category?: string;
+    description?: string;
+  };
+  if (!businessId || !description) {
+    res.status(400).json({ error: 'businessId and description are required' });
+    return;
+  }
+  const id = generateId('dsp');
+  db.prepare(
+    'INSERT INTO disputes (id, user_id, business_id, order_id, category, description) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(id, req.user!.sub, businessId, orderId || null, category || 'service_quality', description.trim());
+  logAudit(req.user!.sub, req.user!.role, 'DISPUTE_OPENED', 'dispute', id, { businessId });
+  res.status(201).json({ id, status: 'open' });
+});
+
+// Integration Status (Stripe / Gemini AI / Translation)
+commerceRouter.get('/integrations/status', (_req, res) => {
+  res.json(getIntegrationsStatus());
+});
+
+// Create Stripe / Sandbox Payment Intent
+commerceRouter.post('/payments/intent', requireAuth, async (req: AuthRequest, res) => {
+  const { amountUsd, currency, description } = req.body as { amountUsd?: number; currency?: string; description?: string };
+  if (!amountUsd || amountUsd <= 0) {
+    res.status(400).json({ error: 'Valid amountUsd required' });
+    return;
+  }
+  const intent = await createPaymentIntent({
+    amountUsd,
+    currency,
+    description: description || 'ORBIS Local Services Order',
+    metadata: { userId: req.user!.sub },
+  });
+  res.status(201).json(intent);
+});
+
+// City Check-In Passport & Explorer Badges (打卡)
+commerceRouter.post('/checkins', requireAuth, (req: AuthRequest, res) => {
+  const { businessId, note } = req.body as { businessId?: string; note?: string };
+  if (!businessId) {
+    res.status(400).json({ error: 'businessId is required' });
+    return;
+  }
+  const biz = db
+    .prepare('SELECT b.id, b.name, b.city_id, ci.name as city_name FROM businesses b JOIN cities ci ON b.city_id = ci.id WHERE b.id = ?')
+    .get(businessId) as { id: string; name: string; city_id: string; city_name: string } | undefined;
+  if (!biz) {
+    res.status(404).json({ error: 'Business not found' });
+    return;
+  }
+  const id = generateId('chk');
+  db.prepare('INSERT INTO checkins (id, user_id, business_id, city_id, note) VALUES (?, ?, ?, ?, ?)').run(
+    id,
+    req.user!.sub,
+    businessId,
+    biz.city_id,
+    (note || '').trim()
+  );
+  db.prepare('UPDATE users SET reputation_points = reputation_points + 25 WHERE id = ?').run(req.user!.sub);
+  const cityCount = (
+    db.prepare('SELECT COUNT(DISTINCT business_id) as c FROM checkins WHERE user_id = ? AND city_id = ?').get(req.user!.sub, biz.city_id) as { c: number }
+  ).c;
+  const badgeEarned = cityCount >= 3 ? `${biz.city_name} Master Explorer` : `${biz.city_name} Stamp #${cityCount}`;
+  logAudit(req.user!.sub, req.user!.role, 'PLACE_CHECKIN', 'checkin', id, { businessId, cityId: biz.city_id });
+  res.status(201).json({ id, cityName: biz.city_name, cityStamps: cityCount, badgeEarned, pointsAwarded: 25 });
+});
+
+commerceRouter.get('/checkins/my', requireAuth, (req: AuthRequest, res) => {
+  const checkins = db
+    .prepare(
+      `SELECT ck.*, b.name as business_name, b.slug as business_slug, b.cover_image, ci.name as city_name, c.name as category_name
+       FROM checkins ck
+       JOIN businesses b ON ck.business_id = b.id
+       JOIN cities ci ON ck.city_id = ci.id
+       JOIN categories c ON b.category_id = c.id
+       WHERE ck.user_id = ?
+       ORDER BY ck.created_at DESC LIMIT 40`
+    )
+    .all(req.user!.sub);
+  const cityBadges = db
+    .prepare(
+      `SELECT ci.id as city_id, ci.name as city_name, ci.country_code, COUNT(DISTINCT ck.business_id) as venues_visited
+       FROM checkins ck JOIN cities ci ON ck.city_id = ci.id
+       WHERE ck.user_id = ?
+       GROUP BY ci.id ORDER BY venues_visited DESC`
+    )
+    .all(req.user!.sub);
+  res.json({ checkins, cityBadges });
+});
+
+// Real-Time Customer <-> Merchant Direct Chat (私信)
+commerceRouter.get('/messages/:businessId', requireAuth, (req: AuthRequest, res) => {
+  const businessId = String(req.params.businessId);
+  const messages = db
+    .prepare(
+      `SELECT m.*, u.name as sender_name, u.avatar as sender_avatar
+       FROM direct_messages m JOIN users u ON m.sender_id = u.id
+       WHERE m.business_id = ? AND m.customer_id = ?
+       ORDER BY m.created_at ASC LIMIT 60`
+    )
+    .all(businessId, req.user!.sub);
+  res.json({ messages });
+});
+
+commerceRouter.post('/messages/:businessId', requireAuth, (req: AuthRequest, res) => {
+  const businessId = String(req.params.businessId);
+  const { body } = req.body as { body?: string };
+  if (!body || !body.trim()) {
+    res.status(400).json({ error: 'Message body cannot be empty' });
+    return;
+  }
+  const biz = db.prepare('SELECT id, name, owner_id FROM businesses WHERE id = ?').get(businessId) as
+    | { id: string; name: string; owner_id: string }
+    | undefined;
+  if (!biz) {
+    res.status(404).json({ error: 'Business not found' });
+    return;
+  }
+  const id = generateId('msg');
+  db.prepare(
+    `INSERT INTO direct_messages (id, business_id, customer_id, sender_id, sender_role, body)
+     VALUES (?, ?, ?, ?, 'customer', ?)`
+  ).run(id, businessId, req.user!.sub, req.user!.sub, body.trim());
+  db.prepare(
+    `INSERT INTO notifications (id, user_id, type, title, message, link)
+     VALUES (?, ?, 'chat', ?, ?, '/merchant')`
+  ).run(generateId('ntf'), biz.owner_id, `New Customer Message · ${biz.name}`, body.trim().slice(0, 100));
+  res.status(201).json({ id, body: body.trim(), senderRole: 'customer' });
+});

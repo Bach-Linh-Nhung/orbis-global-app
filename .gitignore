@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.DS_Store
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.local
+ORBIS_QA_Evidence_Bundle.zip
+ORBIS_QA_Files/
+apps/api/data/*.db*
+apps/api/data/backups/
+ios/
+android/

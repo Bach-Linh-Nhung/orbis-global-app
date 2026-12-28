@@ -1,0 +1,591 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const API_PORT = 4199;
+const BASE = `http://127.0.0.1:${API_PORT}/api`;
+
+let serverProc;
+let testDbPath;
+
+async function waitForHealth() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const res = await fetch(`${BASE}/health`);
+      if (res.ok) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error('API server failed to start within timeout');
+}
+
+async function req(urlPath, opts = {}) {
+  const res = await fetch(`${BASE}${urlPath}`, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data };
+}
+
+test.before(async () => {
+  const apiDir = path.resolve(process.cwd(), 'apps/api');
+  testDbPath = path.join(apiDir, 'data', `orbis.test.${Date.now()}.sqlite`);
+  serverProc = spawn('node', ['dist/server.js'], {
+    cwd: apiDir,
+    env: {
+      ...process.env,
+      PORT: String(API_PORT),
+      DATABASE_PATH: testDbPath,
+      NODE_ENV: 'development',
+    },
+    stdio: 'pipe',
+  });
+  await waitForHealth();
+});
+
+test.after(() => {
+  if (serverProc) serverProc.kill('SIGTERM');
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      if (testDbPath && fs.existsSync(`${testDbPath}${suffix}`)) fs.unlinkSync(`${testDbPath}${suffix}`);
+    } catch {
+      // ignore cleanup race
+    }
+  }
+});
+
+test('1. Health & Global Bootstrap (16+ Verticals, 8 Cities, 10 Languages incl. RTL)', async () => {
+  const health = await req('/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.data.status, 'ok');
+
+  const boot = await req('/meta/bootstrap');
+  assert.equal(boot.status, 200);
+  assert.ok(boot.data.categories.length >= 16, 'Expected at least 16 industry verticals');
+  assert.ok(boot.data.cities.length >= 8, 'Expected at least 8 global cities');
+  assert.ok(boot.data.languages.length >= 10, 'Expected at least 10 languages');
+  const ar = boot.data.languages.find((l) => l.code === 'ar');
+  assert.equal(ar.is_rtl, 1, 'Arabic must be configured as RTL');
+});
+
+test('2. Omni-Search, Vertical Filtering & Transparent Sponsored Separation', async () => {
+  const res = await req('/businesses?categorySlug=spa');
+  assert.equal(res.status, 200);
+  assert.ok(res.data.items.length >= 1);
+  assert.equal(res.data.items[0].category_slug, 'spa');
+  assert.equal(res.data.items[0].is_sponsored, false);
+  if (res.data.sponsored.length > 0) {
+    assert.equal(res.data.sponsored[0].is_sponsored, true);
+    assert.equal(res.data.sponsored[0].ad_label, 'Sponsored');
+  }
+});
+
+test('3. Authentication, RBAC Security & Booking/Voucher/Refund Lifecycle', async () => {
+  // Unauthenticated access to admin must be rejected with 401
+  const unauthAdmin = await req('/admin/dashboard');
+  assert.equal(unauthAdmin.status, 401);
+
+  // Consumer login
+  const consumerLogin = await req('/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ role: 'consumer' }),
+  });
+  assert.equal(consumerLogin.status, 200);
+  const consumerToken = consumerLogin.data.token;
+
+  // Consumer must be forbidden (403) from Admin Dashboard
+  const forbiddenAdmin = await req('/admin/dashboard', {
+    headers: { Authorization: `Bearer ${consumerToken}` },
+  });
+  assert.equal(forbiddenAdmin.status, 403);
+
+  // Create Booking
+  const bk = await req('/commerce/bookings', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${consumerToken}` },
+    body: JSON.stringify({
+      businessId: 'biz_sen_spa',
+      bookingDate: '2026-12-30',
+      bookingTime: '16:00',
+      partySize: 2,
+      notes: 'Integration test booking',
+    }),
+  });
+  assert.equal(bk.status, 201);
+  assert.ok(bk.data.confirmationCode.startsWith('ORB-BK-'));
+
+  // Purchase Voucher -> Anytime Refund
+  const ord = await req('/commerce/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${consumerToken}` },
+    body: JSON.stringify({
+      businessId: 'biz_sen_spa',
+      voucherId: 'vch_biz_sen_spa_1',
+      orderType: 'voucher',
+      quantity: 1,
+    }),
+  });
+  assert.equal(ord.status, 201);
+  assert.ok(ord.data.redemptionCode.startsWith('ORB-'));
+
+  const ref = await req(`/commerce/orders/${ord.data.id}/refund`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${consumerToken}` },
+    body: JSON.stringify({ reason: 'Automated test refund' }),
+  });
+  assert.equal(ref.status, 200);
+  assert.equal(ref.data.status, 'refunded');
+
+  // Remote Queue Ticket
+  const q = await req('/commerce/queue', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${consumerToken}` },
+    body: JSON.stringify({ businessId: 'biz_saigon_hearth', partySize: 4 }),
+  });
+  assert.equal(q.status, 201);
+  assert.ok(q.data.ticketNumber);
+});
+
+test('4. AI Anti-Fraud Review Detection, AI Concierge & Real Translation Engine', async () => {
+  const consumerLogin = await req('/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ role: 'consumer' }),
+  });
+  const token = consumerLogin.data.token;
+
+  // Submit obvious spam review -> MUST be auto-flagged by AI Anti-Fraud
+  const spamRev = await req('/businesses/biz_sen_spa/reviews', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      overallRating: 5,
+      content: 'GUARANTEED #1 DM FOR PROMO https://spam.example.com whatsapp me +84999888777 free voucher click',
+    }),
+  });
+  assert.equal(spamRev.status, 201);
+  assert.equal(spamRev.data.moderationStatus, 'flagged');
+  assert.ok(spamRev.data.fraudAssessment.fraudScore >= 55);
+
+  // Aura AI Concierge natural language search
+  const aura = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Find a luxury ryokan hotel with onsen in Tokyo', targetLang: 'en' }),
+  });
+  assert.equal(aura.status, 200);
+  assert.ok(aura.data.recommendations.length > 0);
+  assert.equal(aura.data.recommendations[0].business.id, 'biz_kurokawa_tokyo');
+
+  // Real Translation API
+  const tr = await req('/meta/translate', {
+    method: 'POST',
+    body: JSON.stringify({ text: 'Không gian sạch sẽ và dịch vụ tuyệt vời', targetLang: 'en' }),
+  });
+  assert.equal(tr.status, 200);
+  assert.equal(tr.data.sourceLang, 'vi');
+  assert.ok(tr.data.translatedText.length > 0);
+});
+
+test('5. Merchant Portal & Admin Dynamic Vertical Expansion (Zero Rebuild)', async () => {
+  const merchantLogin = await req('/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ role: 'merchant' }),
+  });
+  const mToken = merchantLogin.data.token;
+
+  const mOverview = await req('/merchant/overview', {
+    headers: { Authorization: `Bearer ${mToken}` },
+  });
+  assert.equal(mOverview.status, 200);
+  assert.ok(mOverview.data.businesses.length >= 1);
+
+  // Admin creates a brand-new vertical dynamically
+  const adminLogin = await req('/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ role: 'admin' }),
+  });
+  const aToken = adminLogin.data.token;
+
+  const newCat = await req('/admin/categories', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${aToken}` },
+    body: JSON.stringify({
+      name: 'Legal & Notary Services',
+      slug: `legal-notary-${Date.now()}`,
+      bookingFlow: 'consultation_lead',
+      ratingDimensions: ['Expertise', 'Clarity', 'Speed'],
+      filters: ['Certified Notary', 'Multilingual', 'Same-Day'],
+    }),
+  });
+  assert.equal(newCat.status, 201);
+  assert.equal(newCat.data.schema_config.ratingDimensions.length, 3);
+
+  // Verify new vertical immediately appears in public bootstrap
+  const bootAfter = await req('/meta/bootstrap');
+  assert.ok(bootAfter.data.categories.some((c) => c.id === newCat.data.id));
+});
+
+test('6. Full Cross-Role Data Sync Chains (Consumer ↔ Merchant ↔ Admin ↔ Notifications)', async () => {
+  const cLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'consumer' }) });
+  const mLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'merchant' }) });
+  const aLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'admin' }) });
+  const cAuth = { Authorization: `Bearer ${cLogin.data.token}` };
+  const mAuth = { Authorization: `Bearer ${mLogin.data.token}` };
+  const aAuth = { Authorization: `Bearer ${aLogin.data.token}` };
+
+  // Chain A: Consumer buys voucher -> Merchant redeems exact QR -> Consumer sees redeemed & notification -> refund blocked
+  const buy = await req('/commerce/orders', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ businessId: 'biz_sen_spa', voucherId: 'vch_biz_sen_spa_1', orderType: 'voucher', quantity: 1 }),
+  });
+  assert.equal(buy.status, 201);
+  const qrCode = buy.data.redemptionCode;
+
+  const redeem = await req('/merchant/redeem', {
+    method: 'POST',
+    headers: mAuth,
+    body: JSON.stringify({ redemptionCode: qrCode }),
+  });
+  assert.equal(redeem.status, 200);
+  assert.equal(redeem.data.status, 'redeemed');
+
+  const blockedRefund = await req(`/commerce/orders/${buy.data.id}/refund`, {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ reason: 'Try refund after redeem' }),
+  });
+  assert.equal(blockedRefund.status, 400);
+
+  // Chain B: Consumer books -> Merchant marks completed -> Consumer sees completed + notification
+  const bk = await req('/commerce/bookings', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ businessId: 'biz_sen_spa', bookingDate: '2026-12-31', bookingTime: '11:00', partySize: 1 }),
+  });
+  assert.equal(bk.status, 201);
+
+  const bkUpd = await req(`/merchant/bookings/${bk.data.id}/status`, {
+    method: 'PATCH',
+    headers: mAuth,
+    body: JSON.stringify({ status: 'completed' }),
+  });
+  assert.equal(bkUpd.status, 200);
+
+  const cBookings = await req('/commerce/bookings/my', { headers: cAuth });
+  const syncedBk = cBookings.data.bookings.find((b) => b.id === bk.data.id);
+  assert.equal(syncedBk.status, 'completed');
+
+  // Chain C: Consumer reviews -> Merchant replies -> Public POI page shows reply
+  const rev = await req('/businesses/biz_sen_spa/reviews', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ overallRating: 5, content: 'Cross-chain verified spa visit — spotless cedar sauna and attentive therapist!' }),
+  });
+  assert.equal(rev.status, 201);
+  assert.equal(rev.data.isVerifiedVisit, true);
+
+  const reply = await req(`/merchant/reviews/${rev.data.id}/reply`, {
+    method: 'POST',
+    headers: mAuth,
+    body: JSON.stringify({ reply: 'Thank you so much for visiting Sen Botanical Sanctuary!' }),
+  });
+  assert.equal(reply.status, 200);
+
+  const poiDetail = await req('/businesses/biz_sen_spa');
+  const syncedRev = poiDetail.data.reviews.find((r) => r.id === rev.data.id);
+  assert.equal(syncedRev.merchant_reply, 'Thank you so much for visiting Sen Botanical Sanctuary!');
+
+  // Chain D: Merchant adds Branch & Service -> immediately visible on Public POI page
+  const newBranch = await req('/merchant/businesses/biz_sen_spa/branches', {
+    method: 'POST',
+    headers: mAuth,
+    body: JSON.stringify({ branchName: 'Thao Dien Garden Annex', address: '12 Xuan Thuy, Thu Duc', openingHours: '09:00 - 22:00' }),
+  });
+  assert.equal(newBranch.status, 201);
+  const poiAfterBranch = await req('/businesses/biz_sen_spa');
+  assert.ok(poiAfterBranch.data.branches.some((b) => b.id === newBranch.data.id));
+
+  // Chain E: Consumer files Dispute -> Admin sees & resolves -> Consumer receives notification
+  const dsp = await req('/commerce/disputes', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ businessId: 'biz_sen_spa', orderId: buy.data.id, description: 'Cross-flow dispute check' }),
+  });
+  assert.equal(dsp.status, 201);
+
+  const resolve = await req(`/admin/disputes/${dsp.data.id}`, {
+    method: 'PATCH',
+    headers: aAuth,
+    body: JSON.stringify({ status: 'resolved', resolutionNote: 'Resolved cross-flow dispute with voucher credit.' }),
+  });
+  assert.equal(resolve.status, 200);
+
+  const cMe = await req('/auth/me', { headers: cAuth });
+  assert.ok(cMe.data.notifications.some((n) => n.title.includes('Voucher Redeemed')));
+  assert.ok(cMe.data.notifications.some((n) => n.title.includes('Booking COMPLETED')));
+  assert.ok(cMe.data.notifications.some((n) => n.title.includes('Merchant Replied')));
+  assert.ok(cMe.data.notifications.some((n) => n.title.includes('Dispute Resolved')));
+});
+
+test('7. 4-Tier Company RBAC Hierarchy Enforcement (L1 Super Admin -> L4 Support Staff)', async () => {
+  const l1 = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'super_admin' }) });
+  const l2 = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'ops_director' }) });
+  const l3 = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'trust_manager' }) });
+  const l4 = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'support_staff' }) });
+
+  const h1 = { Authorization: `Bearer ${l1.data.token}` };
+  const h2 = { Authorization: `Bearer ${l2.data.token}` };
+  const h3 = { Authorization: `Bearer ${l3.data.token}` };
+  const h4 = { Authorization: `Bearer ${l4.data.token}` };
+
+  // L4 Support Staff: CAN open dashboard, CANNOT see finance/auditLogs/users, gets 403 on Ads & Verticals & Verify Merchant
+  const d4 = await req('/admin/dashboard', { headers: h4 });
+  assert.equal(d4.status, 200);
+  assert.equal(d4.data.rbac.currentTier.level, 4);
+  assert.equal(d4.data.metrics.totalGmvUsd, null);
+  assert.equal(d4.data.transactions.length, 0);
+  assert.equal(d4.data.auditLogs.length, 0);
+
+  const l4Ad = await req('/admin/ads/ad_1', { method: 'PATCH', headers: h4, body: JSON.stringify({ status: 'paused' }) });
+  assert.equal(l4Ad.status, 403);
+  const l4Verify = await req('/admin/businesses/biz_sen_spa', { method: 'PATCH', headers: h4, body: JSON.stringify({ verificationStatus: 'verified' }) });
+  assert.equal(l4Verify.status, 403);
+
+  // L3 Trust Manager: CAN verify merchant, gets 403 on Award Ranking, Ads, Finance & Vertical creation
+  const d3 = await req('/admin/dashboard', { headers: h3 });
+  assert.equal(d3.data.rbac.currentTier.level, 3);
+  assert.equal(d3.data.metrics.totalGmvUsd, null);
+  const l3Verify = await req('/admin/businesses/biz_sen_spa', { method: 'PATCH', headers: h3, body: JSON.stringify({ verificationStatus: 'verified' }) });
+  assert.equal(l3Verify.status, 200);
+  const l3Award = await req('/admin/businesses/biz_sen_spa', { method: 'PATCH', headers: h3, body: JSON.stringify({ rankingBadges: ['Orbis Must-Visit 2026'] }) });
+  assert.equal(l3Award.status, 403);
+  const l3Ad = await req('/admin/ads/ad_1', { method: 'PATCH', headers: h3, body: JSON.stringify({ status: 'paused' }) });
+  assert.equal(l3Ad.status, 403);
+
+  // L2 Ops & Finance Director: CAN see Finance/Transactions & manage Ads & Award Rankings, gets 403 on Verticals, Staff Onboarding & Audit Logs
+  const d2 = await req('/admin/dashboard', { headers: h2 });
+  assert.equal(d2.data.rbac.currentTier.level, 2);
+  assert.ok(d2.data.metrics.totalGmvUsd !== null);
+  assert.equal(d2.data.auditLogs.length, 0);
+  const l2Ad = await req('/admin/ads/ad_1', { method: 'PATCH', headers: h2, body: JSON.stringify({ status: 'paused' }) });
+  assert.equal(l2Ad.status, 200);
+  const l2Cat = await req('/admin/categories', { method: 'POST', headers: h2, body: JSON.stringify({ name: 'Blocked Cat', slug: 'blocked-cat' }) });
+  assert.equal(l2Cat.status, 403);
+  const l2Staff = await req('/admin/staff', { method: 'POST', headers: h2, body: JSON.stringify({ name: 'Test', email: 'blocked@orbis.app', role: 'support_staff' }) });
+  assert.equal(l2Staff.status, 403);
+
+  // L1 Super Admin: FULL access including creating new Tier 1–4 company staff & viewing Audit Logs
+  const d1 = await req('/admin/dashboard', { headers: h1 });
+  assert.equal(d1.data.rbac.currentTier.level, 1);
+  assert.ok(d1.data.auditLogs.length > 0);
+  const l1Staff = await req('/admin/staff', {
+    method: 'POST',
+    headers: h1,
+    body: JSON.stringify({ name: 'Minh Tâm (L3)', email: `staff_${Date.now()}@orbis.app`, role: 'trust_manager' }),
+  });
+  assert.equal(l1Staff.status, 201);
+  assert.equal(l1Staff.data.tierLevel, 3);
+});
+
+test('8. Full 6-Stream Monetization Engine (Orbis Plus + Merchant SaaS + CPL Leads + Creator Affiliate)', async () => {
+  const cLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'consumer' }) });
+  const crLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'creator' }) });
+  const mLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'merchant' }) });
+  const aLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'super_admin' }) });
+  const cAuth = { Authorization: `Bearer ${cLogin.data.token}` };
+  const crAuth = { Authorization: `Bearer ${crLogin.data.token}` };
+  const mAuth = { Authorization: `Bearer ${mLogin.data.token}` };
+  const aAuth = { Authorization: `Bearer ${aLogin.data.token}` };
+
+  // 1. Consumer upgrades to Orbis Plus ($7.99/mo) -> gets +5% extra Instant Pay savings & VIP Queue
+  const plus = await req('/commerce/plus/subscribe', { method: 'POST', headers: cAuth });
+  assert.equal(plus.status, 201);
+  assert.equal(plus.data.monthlyPriceUsd, 7.99);
+
+  // 2. Consumer books Healthcare (high-ticket vertical) -> auto-bills $18 CPL Lead
+  const cplBk = await req('/commerce/bookings', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ businessId: 'biz_lumina_clinic', bookingDate: '2026-12-30', bookingTime: '10:00', partySize: 1 }),
+  });
+  assert.equal(cplBk.status, 201);
+  assert.equal(cplBk.data.cplLeadFeeUsd, 18);
+
+  // 3. Consumer buys via Creator referral (?ref=usr_creator1) -> stacks Orbis Plus +5% AND pays 5% Affiliate to Creator!
+  const affOrder = await req('/commerce/orders', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({
+      businessId: 'biz_sen_spa',
+      orderType: 'instant_pay',
+      billAmountUsd: 100,
+      referredByCreatorId: 'usr_creator1',
+    }),
+  });
+  assert.equal(affOrder.status, 201);
+  assert.equal(affOrder.data.plusDiscountApplied, true);
+  // 8% merchant + 5% Plus = 13% off -> $87 paid; 5% affiliate = $4.35
+  assert.equal(affOrder.data.totalUsd, 87);
+  assert.equal(affOrder.data.creatorPayoutUsd, 4.35);
+
+  const studio = await req('/community/creator-studio', { headers: crAuth });
+  assert.equal(studio.status, 200);
+  assert.ok(studio.data.totals.totalEarnedUsd >= 4.35);
+
+  // 4. Merchant upgrades SaaS plan to Enterprise ($149/mo)
+  const planUp = await req('/merchant/businesses/biz_lumina_clinic/plan', {
+    method: 'POST',
+    headers: mAuth,
+    body: JSON.stringify({ planCode: 'enterprise' }),
+  });
+  assert.equal(planUp.status, 200);
+  assert.equal(planUp.data.monthlyPriceUsd, 149);
+
+  // 5. Admin Finance Dashboard reflects all 5 platform revenue streams accurately
+  const dash = await req('/admin/dashboard', { headers: aAuth });
+  assert.equal(dash.status, 200);
+  assert.ok(dash.data.metrics.saasRevenueUsd >= 149 + 7.99);
+  assert.ok(dash.data.metrics.cplRevenueUsd >= 18);
+  assert.ok(dash.data.metrics.creatorAffiliatePayoutUsd >= 4.35);
+});
+
+test('9. Check-In Passport, Direct Chat, Stripe Adapter & Super Admin Merchant Access', async () => {
+  const cLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'consumer' }) });
+  const aLogin = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'super_admin' }) });
+  const cAuth = { Authorization: `Bearer ${cLogin.data.token}` };
+  const aAuth = { Authorization: `Bearer ${aLogin.data.token}` };
+
+  // Super Admin MUST now access Merchant Overview & Workspace seamlessly (no 403/404!)
+  const mOv = await req('/merchant/overview', { headers: aAuth });
+  assert.equal(mOv.status, 200);
+  assert.ok(mOv.data.businesses.length >= 10);
+
+  // Check-In Passport & City Stamps
+  const chk = await req('/commerce/checkins', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ businessId: 'biz_sen_spa' }),
+  });
+  assert.equal(chk.status, 201);
+  assert.ok(chk.data.badgeEarned.includes('Ho Chi Minh City'));
+
+  // Direct Customer <-> Merchant Chat
+  const msg = await req('/commerce/messages/biz_sen_spa', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ body: 'Do you have a couples suite at 5pm today?' }),
+  });
+  assert.equal(msg.status, 201);
+
+  const mReply = await req('/merchant/businesses/biz_sen_spa/messages/reply', {
+    method: 'POST',
+    headers: aAuth,
+    body: JSON.stringify({ customerId: cLogin.data.user.id, body: 'Yes! Suite 3 is available at 5pm.' }),
+  });
+  assert.equal(mReply.status, 201);
+
+  const thread = await req('/commerce/messages/biz_sen_spa', { headers: cAuth });
+  assert.equal(thread.status, 200);
+  assert.equal(thread.data.messages.length, 2);
+
+  // Stripe / PaymentIntent & Integration Status
+  const pi = await req('/commerce/payments/intent', {
+    method: 'POST',
+    headers: cAuth,
+    body: JSON.stringify({ amountUsd: 49, currency: 'usd', description: 'Orbis Business Pro' }),
+  });
+  assert.equal(pi.status, 201);
+  assert.ok(pi.data.intentId.startsWith('pi_'));
+});
+
+test('10. Production Readiness, Live Hot DB Backup & GDPR Export/Delete Compliance', async () => {
+  const adminLogin = await req('/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ role: 'super_admin' }),
+  });
+  const aAuth = { Authorization: `Bearer ${adminLogin.data.token}` };
+
+  // L1 System Health & Production Readiness Checklist
+  const health = await req('/admin/system/health', { headers: aAuth });
+  assert.equal(health.status, 200);
+  assert.ok(Array.isArray(health.data.readiness.checks));
+  assert.ok(health.data.readiness.checks.length >= 5);
+
+  // L1 Live Hot SQLite Backup Snapshot (VACUUM INTO)
+  const snap = await req('/admin/system/backup', { method: 'POST', headers: aAuth });
+  assert.equal(snap.status, 201);
+  assert.ok(snap.data.backup.filename.endsWith('.sqlite'));
+  assert.ok(snap.data.backup.sizeKb > 0);
+
+  // Register a real consumer -> Export GDPR Data -> Self-Delete Account (App Store 5.1.1v)
+  const email = `gdpr_${Date.now()}@orbis-test.com`;
+  const reg = await req('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, password: 'StrongPassword123!', name: 'GDPR Tester', role: 'consumer' }),
+  });
+  assert.equal(reg.status, 201);
+  const uAuth = { Authorization: `Bearer ${reg.data.token}` };
+
+  const exp = await req('/auth/export-data', { headers: uAuth });
+  assert.equal(exp.status, 200);
+  assert.equal(exp.data.profile.email, email);
+
+  const del = await req('/auth/account', { method: 'DELETE', headers: uAuth });
+  assert.equal(del.status, 200);
+  assert.equal(del.data.deleted, true);
+
+  // Deleted account can no longer access authenticated endpoints
+  const afterDel = await req('/auth/me', { headers: uAuth });
+  assert.equal(afterDel.status, 403);
+});
+
+test('11. Admin AI Executive & Accounting Copilot + Accounting CSV Export + L4 Finance Isolation', async () => {
+  const l1 = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'super_admin' }) });
+  const l4 = await req('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'support_staff' }) });
+  const l1Auth = { Authorization: `Bearer ${l1.data.token}` };
+  const l4Auth = { Authorization: `Bearer ${l4.data.token}` };
+
+  // L1 asks AI Accountant about live revenue & merchant payables
+  const accAi = await req('/admin/ai/assistant', {
+    method: 'POST',
+    headers: l1Auth,
+    body: JSON.stringify({ question: 'Tổng hợp kế toán, doanh thu 5 dòng thu & công nợ phải trả đối tác?', lang: 'vi' }),
+  });
+  assert.equal(accAi.status, 200);
+  assert.equal(accAi.data.topic, 'accounting_settlement');
+  assert.ok(accAi.data.highlights.length >= 3);
+  assert.ok(accAi.data.answer.includes('$'));
+
+  // L1 asks daily executive work briefing
+  const briefAi = await req('/admin/ai/assistant', {
+    method: 'POST',
+    headers: l1Auth,
+    body: JSON.stringify({ question: 'Báo cáo nhanh tình hình công việc hôm nay?', lang: 'vi' }),
+  });
+  assert.equal(briefAi.status, 200);
+  assert.equal(briefAi.data.topic, 'executive_brief');
+
+  // L4 asking accounting question is strictly blocked by RBAC (no financial leakage via AI!)
+  const l4AccAi = await req('/admin/ai/assistant', {
+    method: 'POST',
+    headers: l4Auth,
+    body: JSON.stringify({ question: 'Tổng hợp doanh thu kế toán?', lang: 'vi' }),
+  });
+  assert.equal(l4AccAi.status, 200);
+  assert.ok(!l4AccAi.data.answer.includes('$'));
+
+  // L1 exports UTF-8 CSV accounting ledger; L4 gets 403
+  const csvRes = await fetch(`${BASE}/admin/accounting/export.csv`, { headers: l1Auth });
+  assert.equal(csvRes.status, 200);
+  const csvText = await csvRes.text();
+  assert.ok(csvText.includes('Gross GMV USD'));
+  assert.ok(csvText.includes('Orbis Fee 8% USD'));
+
+  const l4Csv = await fetch(`${BASE}/admin/accounting/export.csv`, { headers: l4Auth });
+  assert.equal(l4Csv.status, 403);
+});
