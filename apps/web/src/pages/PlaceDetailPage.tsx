@@ -68,8 +68,19 @@ export const PlaceDetailPage: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'reviews' | 'qa'>('overview');
 
-  // Booking & Transaction states
-  const todayStr = new Date().toLocaleDateString('en-CA');
+  // Booking & Transaction states (use venue city's timezone when loaded)
+  const VENUE_TZ: Record<string, string> = {
+    city_hcmc: 'Asia/Ho_Chi_Minh',
+    city_tokyo: 'Asia/Tokyo',
+    city_seoul: 'Asia/Seoul',
+    city_singapore: 'Asia/Singapore',
+    city_dubai: 'Asia/Dubai',
+    city_nyc: 'America/New_York',
+    city_london: 'Europe/London',
+    city_paris: 'Europe/Paris',
+  };
+  const venueTz = (data?.business?.city_id && VENUE_TZ[data.business.city_id]) || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: venueTz });
   const [selectedBranchId, setSelectedBranchId] = useState('');
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [bookingDate, setBookingDate] = useState(() => new Date(Date.now() + 86400_000).toISOString().slice(0, 10));
@@ -621,11 +632,19 @@ export const PlaceDetailPage: React.FC = () => {
                 )}
                 {business.website && (
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    <Globe className="w-3.5 h-3.5 text-stone-400" /> {business.website.replace(/^https?:\/\//, '')}
-                    {business.website.includes('.example.com') && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-zinc-800 text-stone-500">
-                        {selectedLang === 'vi' ? 'Minh họa' : 'Demo'}
-                      </span>
+                    <Globe className="w-3.5 h-3.5 text-stone-400" />
+                    {business.website.includes('.example.com') ? (
+                      <>
+                        <span>{business.website.replace(/^https?:\/\//, '')}</span>
+                        <span
+                          title={selectedLang === 'vi' ? 'Hồ sơ minh họa ORBIS — dữ liệu mô phỏng, chưa liên kết tên miền thương mại thật' : 'ORBIS Demo Listing — simulated profile'}
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold"
+                        >
+                          {selectedLang === 'vi' ? 'Dữ liệu minh họa' : 'Demo'}
+                        </span>
+                      </>
+                    ) : (
+                      business.website.replace(/^https?:\/\//, '')
                     )}
                   </span>
                 )}
@@ -780,6 +799,10 @@ export const PlaceDetailPage: React.FC = () => {
                       'Safety Certification': 'Chứng nhận an toàn',
                       'Parent Lounge': 'Khu chờ phụ huynh',
                       'Café Onsite': 'Quán cà phê tại chỗ',
+                      'Service Category': 'Loại hình dịch vụ',
+                      'Turnaround Time': 'Thời gian đáp ứng',
+                      Amenities: 'Tiện ích',
+                      'Membership Plans': 'Gói thành viên',
                     };
                     const attrValVi: Record<string, string> = {
                       'TUV SUD & Soft-Fall Certified': 'Chứng nhận an toàn TUV SUD & Sàn cao su giảm chấn',
@@ -791,6 +814,10 @@ export const PlaceDetailPage: React.FC = () => {
                       'Specialty Coffee & High-Speed Wi-Fi': 'Cà phê đặc sản & Wi-Fi tốc độ cao',
                       'Organic Kids Kitchen': 'Bếp ăn hữu cơ cho bé',
                       '1 – 12 Years': '1 – 12 tuổi',
+                      'Premium Coworking & Concierge': 'Coworking cao cấp & Hỗ trợ doanh nhân',
+                      'Instant hot-desk / 4h express garment press': 'Chỗ ngồi linh hoạt tức thì / Giặt ủi nhanh quần áo trong 4 giờ',
+                      'Podcast Studio, Dual 4K Monitors, Barista Coffee': 'Phòng thu Podcast, Màn hình kép 4K, Cà phê Barista',
+                      'Day Pass, 10-Day Flex, Monthly Resident': 'Vé ngày, Gói 10 ngày linh hoạt, Thành viên tháng',
                     };
                     const label = selectedLang === 'vi' ? attrVi[k] || k : k;
                     const valStr = String(v);

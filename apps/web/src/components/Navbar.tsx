@@ -97,7 +97,7 @@ export const AppShell: React.FC<{
                     : (cities.find((c) => c.id === selectedCityId)?.name || t('allCities'))}
               </span>
               <select
-                aria-label="Select city"
+                aria-label={t('allCities')}
                 value={selectedCityId}
                 onChange={(e) => setSelectedCityId(e.target.value)}
                 className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
@@ -120,7 +120,7 @@ export const AppShell: React.FC<{
               <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-1 shrink-0" />
               <span>{selectedCurrency}</span>
               <select
-                aria-label="Currency"
+                aria-label={({ vi: 'Tiền tệ', ko: '통화', ja: '通貨', zh: '货币', fr: 'Devise', es: 'Moneda', de: 'Währung', ar: 'العملة', th: 'สกุลเงิน' }[selectedLang] || 'Currency')}
                 value={selectedCurrency}
                 onChange={(e) => {
                   localStorage.setItem('orbis_currency_manual', '1');
@@ -151,7 +151,7 @@ export const AppShell: React.FC<{
                   : (languages.find((l) => l.code === selectedLang)?.native_name || selectedLang.toUpperCase())}
               </span>
               <select
-                aria-label="Language"
+                aria-label={({ vi: 'Ngôn ngữ', ko: '언어', ja: '言語', zh: '语言', fr: 'Langue', es: 'Idioma', de: 'Sprache', ar: 'اللغة', th: 'ภาษา' }[selectedLang] || 'Language')}
                 value={selectedLang}
                 onChange={(e) => setSelectedLang(e.target.value)}
                 className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
@@ -181,7 +181,7 @@ export const AppShell: React.FC<{
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle Light/Dark Mode"
+              aria-label={({ vi: 'Đổi giao diện Sáng/Tối', ko: '라이트/다크 모드 전환', ja: 'ライト/ダーク切替', zh: '切换明暗模式', fr: 'Changer le thème', es: 'Cambiar tema', de: 'Design wechseln', ar: 'تبديل الوضع الليلي', th: 'สลับโหมดสว่าง/มืด' }[selectedLang] || 'Toggle Light/Dark Mode')}
               className="p-1.5 rounded-full bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 text-stone-600 dark:text-stone-300 hover:border-teal-600 transition cursor-pointer"
             >
               {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
@@ -231,9 +231,13 @@ export const AppShell: React.FC<{
             <Link to="/guides" className="hover:text-stone-900 dark:hover:text-white transition">{t('navGuides')}</Link>
             <Link to="/map" className="hover:text-stone-900 dark:hover:text-white transition">{t('navMap')}</Link>
             <Link to="/community" className="hover:text-stone-900 dark:hover:text-white transition">{t('navCommunity')}</Link>
-            <Link to="/legal" className="hover:text-stone-900 dark:hover:text-white transition">{isVi ? 'Điều khoản & Bảo mật' : 'Terms & Privacy'}</Link>
+            <Link to="/legal" className="hover:text-stone-900 dark:hover:text-white transition">
+              {({ vi: 'Điều khoản & Bảo mật', ko: '이용약관 및 개인정보처리방침', ja: '利用規約・プライバシー', zh: '条款与隐私', fr: 'Conditions & Confidentialité', es: 'Términos y Privacidad', de: 'AGB & Datenschutz', ar: 'الشروط والخصوصية', th: 'ข้อกำหนดและความเป็นส่วนตัว' }[selectedLang] || 'Terms & Privacy')}
+            </Link>
             <span className="text-stone-300 dark:text-zinc-700">|</span>
-            <Link to="/merchant" className="hover:text-stone-900 dark:hover:text-white transition">{isVi ? 'Cổng Doanh nghiệp' : 'Partner Portal'}</Link>
+            <Link to="/merchant" className="hover:text-stone-900 dark:hover:text-white transition">
+              {({ vi: 'Cổng Doanh nghiệp', ko: '파트너 포털', ja: 'パートナーポータル', zh: '商家后台', fr: 'Portail Partenaire', es: 'Portal de Socios', de: 'Partnerportal', ar: 'بوابة الشركاء', th: 'พอร์ทัลพาร์ทเนอร์' }[selectedLang] || 'Partner Portal')}
+            </Link>
             {user && ['admin', 'moderator', 'super_admin', 'ops_director', 'trust_manager', 'support_staff'].includes(user.role) && (
               <Link to="/admin" className="hover:text-stone-900 dark:hover:text-white transition">{isVi ? 'Quản trị Hệ thống' : 'Corporate Console'}</Link>
             )}

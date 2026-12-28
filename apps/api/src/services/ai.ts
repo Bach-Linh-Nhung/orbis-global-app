@@ -371,14 +371,18 @@ export async function runAuraConcierge(params: {
     }
   }
 
-  // Extract budget preference (including explicit numeric VND / USD caps like "dưới 1.000.000 VND" or "under $30")
+  // Extract budget preference (prefix OR postfix like "予算は500000 VND以内" / "예산은 500000 VND 이하" / "dưới 1.000.000 VND")
   let maxPriceTier: number | null = null;
   let minPriceTier: number | null = null;
   let maxBudgetUsd: number | null = null;
   let parsedBudgetLabel: string | null = null;
-  const numBudgetMatch = originalQuery.match(
-    /(?:tối đa|dưới|<=|under|max(?:imum)?|below|ngân sách|budget(?:\s+maximum)?|presupuesto(?:\s+máximo)?|höchstens|maximal|以下|上限|이하|최대|以内|不超过|حد أقصى|أقل من|ไม่เกิน)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i
+  const numBudgetPrefix = originalQuery.match(
+    /(?:tối đa|dưới|<=|under|max(?:imum)?|below|ngân sách|budget(?:\s+maximum)?|presupuesto(?:\s+máximo)?|höchstens|maximal|予算(?:は|上限)?|以下|上限|예산(?:은|을)?|이하|최대|预算(?:为)?|以内|不超过|حد أقصى|أقل من|ไม่เกิน)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i
   );
+  const numBudgetPostfix = originalQuery.match(
+    /([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?\s*(?:以内|以下|이하|이내|or less|or under)/i
+  );
+  const numBudgetMatch = numBudgetPrefix || numBudgetPostfix;
   if (numBudgetMatch) {
     const rawNum = Number(numBudgetMatch[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
     const unit = (numBudgetMatch[2] || '').toLowerCase();

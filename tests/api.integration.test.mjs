@@ -119,6 +119,19 @@ test('3. Authentication, RBAC Security & Booking/Voucher/Refund Lifecycle', asyn
   assert.equal(bk.status, 201);
   assert.ok(bk.data.confirmationCode.startsWith('ORB-BK-'));
 
+  // Server MUST reject past booking dates (400)
+  const pastBk = await req('/commerce/bookings', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${consumerToken}` },
+    body: JSON.stringify({
+      businessId: 'biz_shoreditch_atelier',
+      bookingDate: '2020-01-01',
+      bookingTime: '14:00',
+      partySize: 2,
+    }),
+  });
+  assert.equal(pastBk.status, 400);
+
   // Purchase Voucher -> Anytime Refund
   const ord = await req('/commerce/orders', {
     method: 'POST',

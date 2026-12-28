@@ -148,6 +148,22 @@ export async function translateText(
         'Khám phá xưởng chăm sóc xe điện chuẩn mực nhất Dubai + Nghỉ dưỡng hồ bơi tầng thượng Marina',
       'Is the 15-Step Korean Waterfall Head Spa in Cheongdam Worth the Hype?':
         'Gội đầu dưỡng sinh thác nước 15 bước kiểu Hàn tại Cheongdam có thực sự đáng thử?',
+      'Skipped the tourist crowds this weekend and combined a 90-minute meridian ritual at Sen Botanical Sanctuary with evening wood-fired dining at Khói Hearth. Used Orbis vouchers and saved over $35 while getting instant verified bookings!':
+        'Cuối tuần tránh chốn đông người, mình kết hợp liệu trình dưỡng sinh 90 phút tại Sen Botanical Sanctuary và bữa tối nướng củi tại Khói Hearth. Dùng voucher Orbis giúp tiết kiệm hơn 35 USD và đặt chỗ xác thực ngay lập tức!',
+      'Here is my zero-stress Tokyo itinerary for travelers who appreciate craftsmanship: check into Kurokawa Aoyama for rooftop mineral soaking, catch the morning slot at Mirai Light Observatory, and end at Ginza Kuro counter.':
+        'Lịch trình Tokyo nhẹ nhàng dành cho tín đồ yêu nghệ thuật thủ công: nhận phòng tại Kurokawa Aoyama để ngâm khoáng trên sân thượng, ghé khung giờ sáng tại Đài quan sát Ánh sáng Mirai và kết thúc bằng bữa omakase tại quầy Ginza Kuro.',
+      'Dropped off my EV at Apex Motorsport in Al Quoz for full ceramic coating & battery health diagnostics while spending the afternoon at Al Noor Marina infinity sky-pool. Transparent pricing and zero upselling.':
+        'Gửi xe điện tại Apex Motorsport (Al Quoz) để phủ ceramic toàn xe & kiểm tra sức khỏe pin, trong lúc mình thư giãn buổi chiều tại hồ bơi vô cực tầng thượng Al Noor Marina. Giá niêm yết minh bạch, không chèo kéo.',
+      'Tested the microscopic scalp scan and botanical mist treatment at Atelier Cheongdam—plus they had fluent English consultation and zero pressure to buy extra ampoules. Full before/after breakdown inside.':
+        'Trải nghiệm soi da đầu vi điểm và xông thảo mộc tại Atelier Cheongdam — nhân viên tư vấn tiếng Anh lưu loát, hoàn toàn không ép mua thêm tinh chất. Xem chi tiết đánh giá trước/sau bên trong bài.',
+      '1Gbps fiber, podcast booths, barista bar & express Savile-grade garment care':
+        'Internet cáp quang 1Gbps, phòng thu podcast, quầy barista & dịch vụ giặt ủi cao cấp chuẩn Savile',
+      'Light-filled warehouse workspace in Shoreditch designed for founders, remote travelers, and creative teams, featuring soundproof call pods, boardrooms, and on-site express dry-cleaning.':
+        'Không gian làm việc ngập tràn ánh sáng tại Shoreditch dành cho nhà sáng lập, khách công tác từ xa và đội ngũ sáng tạo, trang bị buồng gọi điện cách âm, phòng họp lớn và dịch vụ giặt khô lấy nhanh ngay tại chỗ.',
+      'Instant hot-desk / 4h express garment press':
+        'Chỗ ngồi linh hoạt tức thì / Giặt ủi nhanh quần áo trong 4 giờ',
+      '1Gbps Wi-Fi, focus pods & printing credits':
+        'Wi-Fi 1Gbps, buồng làm việc tập trung & hạn mức in ấn',
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
       '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',
@@ -322,13 +338,21 @@ export async function translateText(
       'Is the 15-Step Korean Waterfall Head Spa in Cheongdam Worth the Hype?':
         'Gội đầu dưỡng sinh thác nước 15 bước kiểu Hàn tại Cheongdam có thực sự đáng thử?',
       'Skipped the tourist crowds this weekend and combined a 90-minute meridian ritual at Sen Botanical Sanctuary with evening wood-fired dining at Khói Hearth. Used Orbis vouchers and saved over $35 while getting instant verified bookings!':
-        'Cuối tuần tránh chốn đông đúc, mình kết hợp 90 phút trị liệu kinh lạc tại Sen Botanical Sanctuary và bữa tối nướng củi tại Khói Hearth. Dùng voucher Orbis tiết kiệm hơn 35 USD mà đặt chỗ xác thực ngay lập tức!',
+        'Cuối tuần tránh chốn đông người, mình kết hợp liệu trình dưỡng sinh 90 phút tại Sen Botanical Sanctuary và bữa tối nướng củi tại Khói Hearth. Dùng voucher Orbis giúp tiết kiệm hơn 35 USD và đặt chỗ xác thực ngay lập tức!',
       'Here is my zero-stress Tokyo itinerary for travelers who appreciate craftsmanship: check into Kurokawa Aoyama for rooftop mineral soaking, catch the morning slot at Mirai Light Observatory, and end at Ginza Kuro counter.':
-        'Đây là lịch trình Tokyo thư thái dành cho những ai yêu thích sự tinh tế: nhận phòng tại Kurokawa Aoyama để ngâm khoáng onsen trên tầng thượng, tham quan Bảo tàng Ánh sáng Mirai buổi sáng và kết thúc bữa tối tại quầy omakase Ginza Kuro.',
+        'Lịch trình Tokyo nhẹ nhàng dành cho tín đồ yêu nghệ thuật thủ công: nhận phòng tại Kurokawa Aoyama để ngâm khoáng trên sân thượng, ghé khung giờ sáng tại Đài quan sát Ánh sáng Mirai và kết thúc bằng bữa omakase tại quầy Ginza Kuro.',
       'Dropped off my EV at Apex Motorsport in Al Quoz for full ceramic coating & battery health diagnostics while spending the afternoon at Al Noor Marina infinity sky-pool. Transparent pricing and zero upselling.':
-        'Gửi chiếc xe điện tại Apex Motorsport (Al Quoz) để phủ ceramic toàn bộ và kiểm tra pin, trong lúc thư giãn buổi chiều tại hồ bơi vô cực tầng thượng Al Noor Marina. Bảng giá minh bạch, hoàn toàn không chèo kéo.',
+        'Gửi xe điện tại Apex Motorsport (Al Quoz) để phủ ceramic toàn xe & kiểm tra sức khỏe pin, trong lúc mình thư giãn buổi chiều tại hồ bơi vô cực tầng thượng Al Noor Marina. Giá niêm yết minh bạch, không chèo kéo.',
       'Tested the microscopic scalp scan and botanical mist treatment at Atelier Cheongdam—plus they had fluent English consultation and zero pressure to buy extra ampoules. Full before/after breakdown inside.':
-        'Trải nghiệm soi da đầu chuyên sâu và liệu trình phun sương thảo mộc tại Atelier Cheongdam — tư vấn viên nói tiếng Anh lưu loát, không ép mua thêm tinh chất. Chi tiết đánh giá trước/sau ở bên dưới.',
+        'Trải nghiệm soi da đầu vi điểm và xông thảo mộc tại Atelier Cheongdam — nhân viên tư vấn tiếng Anh lưu loát, hoàn toàn không ép mua thêm tinh chất. Xem chi tiết đánh giá trước/sau bên trong bài.',
+      '1Gbps fiber, podcast booths, barista bar & express Savile-grade garment care':
+        'Internet cáp quang 1Gbps, phòng thu podcast, quầy barista & dịch vụ giặt ủi cao cấp chuẩn Savile',
+      'Light-filled warehouse workspace in Shoreditch designed for founders, remote travelers, and creative teams, featuring soundproof call pods, boardrooms, and on-site express dry-cleaning.':
+        'Không gian làm việc ngập tràn ánh sáng tại Shoreditch dành cho nhà sáng lập, khách công tác từ xa và đội ngũ sáng tạo, trang bị buồng gọi điện cách âm, phòng họp lớn và dịch vụ giặt khô lấy nhanh ngay tại chỗ.',
+      'Instant hot-desk / 4h express garment press':
+        'Chỗ ngồi linh hoạt tức thì / Giặt ủi nhanh quần áo trong 4 giờ',
+      '1Gbps Wi-Fi, focus pods & printing credits':
+        'Wi-Fi 1Gbps, buồng làm việc tập trung & hạn mức in ấn',
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
       '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',

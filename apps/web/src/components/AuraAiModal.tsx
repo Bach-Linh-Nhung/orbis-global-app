@@ -40,7 +40,7 @@ export const AuraAiModal: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<ConciergeResponse | null>(null);
-  const lastLangRef = useRef(selectedLang);
+  const resultLangRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!auraOpen) return;
@@ -56,11 +56,12 @@ export const AuraAiModal: React.FC = () => {
     setQuery(promptText);
     setLoading(true);
     setErrorMsg(null);
+    const reqLang = selectedLang;
     try {
       const payload = JSON.stringify({
         query: promptText,
         cityId: selectedCityId === 'all' ? undefined : selectedCityId,
-        targetLang: selectedLang,
+        targetLang: reqLang,
       });
       let data: ConciergeResponse;
       try {
@@ -69,6 +70,7 @@ export const AuraAiModal: React.FC = () => {
         await new Promise((r) => setTimeout(r, 400));
         data = await apiRequest<ConciergeResponse>('/meta/ai/concierge', { method: 'POST', body: payload });
       }
+      resultLangRef.current = reqLang;
       setResult(data);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Aura AI is temporarily busy. Please try again.';
@@ -80,11 +82,8 @@ export const AuraAiModal: React.FC = () => {
   }, [selectedCityId, selectedLang, notify]);
 
   useEffect(() => {
-    if (lastLangRef.current !== selectedLang) {
-      lastLangRef.current = selectedLang;
-      if (auraOpen && result?.query) {
-        void runSearch(result.query);
-      }
+    if (auraOpen && result?.query && resultLangRef.current && resultLangRef.current !== selectedLang) {
+      void runSearch(result.query);
     }
   }, [selectedLang, auraOpen, result, runSearch]);
 
@@ -173,9 +172,17 @@ export const AuraAiModal: React.FC = () => {
             <div className="py-12 text-center space-y-2">
               <Sparkles className="w-8 h-8 text-indigo-500 mx-auto animate-spin" />
               <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                {isVi
-                  ? 'Trợ lý AI Aura đang phân tích nhu cầu, đánh giá xác thực và địa điểm phù hợp...'
-                  : 'Aura AI is analyzing cross-language intent, verified reviews & local availability...'}
+                {({
+                  vi: 'Trợ lý AI Aura đang phân tích nhu cầu, đánh giá xác thực và địa điểm phù hợp...',
+                  ja: 'Aura AI がご要望・認証済みレビュー・候補施設を分析しています...',
+                  ko: 'Aura AI가 요청 내용, 검증된 리뷰 및 맞춤 장소를 분석하고 있습니다...',
+                  zh: 'Aura AI 正在分析您的需求、真实评价与匹配商户...',
+                  fr: 'Aura AI analyse votre demande, les avis vérifiés et les lieux disponibles...',
+                  es: 'Aura AI está analizando su solicitud, reseñas verificadas y disponibilidad...',
+                  de: 'Aura AI analysiert Ihre Anfrage, verifizierte Bewertungen und Verfügbarkeit...',
+                  ar: 'يقوم Aura AI بتحليل طلبك والمراجعات الموثقة والأماكن المتاحة...',
+                  th: 'Aura AI กำลังวิเคราะห์ความต้องการ รีวิวจริง และสถานที่ที่เหมาะสม...',
+                }[selectedLang] || 'Aura AI is analyzing cross-language intent, verified reviews & local availability...')}
               </div>
             </div>
           )}

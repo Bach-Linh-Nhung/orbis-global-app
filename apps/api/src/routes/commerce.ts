@@ -24,11 +24,6 @@ commerceRouter.post('/bookings', requireAuth, (req: AuthRequest, res) => {
     res.status(400).json({ error: 'businessId, bookingDate, and bookingTime are required' });
     return;
   }
-  const todayStr = new Date().toISOString().slice(0, 10);
-  if (bookingDate < todayStr) {
-    res.status(400).json({ error: 'Booking date cannot be in the past' });
-    return;
-  }
   const sizeNum = Number(partySize || 2);
   if (!Number.isFinite(sizeNum) || sizeNum < 1 || sizeNum > 20) {
     res.status(400).json({ error: 'Party size must be between 1 and 20' });
@@ -37,13 +32,30 @@ commerceRouter.post('/bookings', requireAuth, (req: AuthRequest, res) => {
 
   const biz = db
     .prepare(
-      `SELECT b.id, b.name, b.avg_spend_usd, c.booking_flow, c.slug as category_slug
+      `SELECT b.id, b.name, b.city_id, b.avg_spend_usd, c.booking_flow, c.slug as category_slug
        FROM businesses b JOIN categories c ON b.category_id = c.id WHERE b.id = ?`
     )
-    .get(businessId) as { id: string; name: string; avg_spend_usd: number; booking_flow: string; category_slug: string } | undefined;
+    .get(businessId) as { id: string; name: string; city_id: string; avg_spend_usd: number; booking_flow: string; category_slug: string } | undefined;
 
   if (!biz) {
     res.status(404).json({ error: 'Business not found' });
+    return;
+  }
+
+  const CITY_TZ: Record<string, string> = {
+    city_hcmc: 'Asia/Ho_Chi_Minh',
+    city_tokyo: 'Asia/Tokyo',
+    city_seoul: 'Asia/Seoul',
+    city_singapore: 'Asia/Singapore',
+    city_dubai: 'Asia/Dubai',
+    city_nyc: 'America/New_York',
+    city_london: 'Europe/London',
+    city_paris: 'Europe/Paris',
+  };
+  const venueTz = CITY_TZ[biz.city_id] || 'UTC';
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: venueTz });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) || bookingDate < todayStr) {
+    res.status(400).json({ error: 'Booking date cannot be in the past' });
     return;
   }
 

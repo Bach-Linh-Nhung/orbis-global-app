@@ -48,6 +48,8 @@ export const CompareModal: React.FC = () => {
     'Heirloom Pho Broth & Wood-Roasted Duck': 'Nước dùng Phở gia truyền & Vịt nướng củi',
     'Smoked Phu Quoc Cobia & Fermented Chili Glaze': 'Cá bớp Phú Quốc hun khói & Sốt ớt lên men',
     'Pescatarian / Shellfish-free upon request': 'Có thực đơn ăn cá / không giáp xác theo yêu cầu',
+    '80 seats · Heritage Balcony & AC Loft': '80 chỗ ngồi · Ban công di sản & Gác lửng điều hòa',
+    'Specialty Coffee & Saigon-French Bistro': 'Cà phê đặc sản & Bistro Pháp-Sài Gòn',
   };
 
   const formatAttrValue = (val: string) => {
