@@ -87,7 +87,7 @@ export const AppShell: React.FC<{
               <OrbisLogo size={28} />
             </Link>
 
-            <div className="flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-xs font-bold max-w-[104px] sm:max-w-[190px] min-w-0">
+            <div className="flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-xs font-bold max-w-[118px] sm:max-w-[190px] min-w-0">
               <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0 me-1" />
               <select
                 aria-label="Select city"
@@ -100,7 +100,7 @@ export const AppShell: React.FC<{
                 </option>
                 {cities.map((c) => (
                   <option key={c.id} value={c.id} className="dark:bg-zinc-900">
-                    {c.id === 'city_hcmc' && isVi ? 'TP. Hồ Chí Minh' : c.name}
+                    {c.id === 'city_hcmc' && isVi ? 'TP.HCM' : c.name}
                   </option>
                 ))}
               </select>

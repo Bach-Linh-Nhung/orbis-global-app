@@ -42,6 +42,7 @@ export const ExplorePage: React.FC = () => {
     categories,
     cities,
     selectedCityId,
+    setSelectedCityId,
     selectedLang,
     setAuraOpen,
     setAuthModalOpen,
@@ -238,7 +239,12 @@ export const ExplorePage: React.FC = () => {
             className="flex-1 bg-transparent text-xs sm:text-sm text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none min-w-0"
           />
           {query && (
-            <button type="button" onClick={() => setQuery('')} className="p-1 text-stone-400 hover:text-stone-700 cursor-pointer shrink-0">
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label={isVi ? 'Xóa từ khóa tìm kiếm' : 'Clear search query'}
+              className="p-1 text-stone-400 hover:text-stone-700 cursor-pointer shrink-0"
+            >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
@@ -246,6 +252,7 @@ export const ExplorePage: React.FC = () => {
             type="button"
             onClick={handleVoiceSearch}
             title={t('voiceSearch')}
+            aria-label={t('voiceSearch')}
             className={`p-1 rounded-full cursor-pointer shrink-0 ${listening ? 'bg-rose-600 text-white animate-pulse' : 'text-stone-500 hover:text-teal-700'}`}
           >
             <Mic className="w-4 h-4" />
@@ -255,6 +262,7 @@ export const ExplorePage: React.FC = () => {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             title={isVi ? 'Quét ảnh / QR' : 'Visual / QR Scan'}
+            aria-label={isVi ? 'Quét ảnh / QR' : 'Visual / QR Scan'}
             className="p-1 rounded-full text-stone-500 hover:text-teal-700 cursor-pointer shrink-0"
           >
             <Camera className="w-4 h-4" />
@@ -263,6 +271,7 @@ export const ExplorePage: React.FC = () => {
             type="button"
             onClick={() => setMenuTranslatorOpen((v) => !v)}
             title={isVi ? 'Dịch Menu' : 'Translate Menu'}
+            aria-label={isVi ? 'Dịch Menu' : 'Translate Menu'}
             className="p-1 rounded-full text-stone-500 hover:text-rose-600 cursor-pointer shrink-0"
           >
             <Languages className="w-4 h-4" />
@@ -312,7 +321,12 @@ export const ExplorePage: React.FC = () => {
                 → {selectedLang.toUpperCase()}
               </span>
             </span>
-            <button type="button" onClick={() => setMenuTranslatorOpen(false)} className="text-stone-400 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setMenuTranslatorOpen(false)}
+              aria-label={isVi ? 'Đóng Dịch Menu' : 'Close Menu Translator'}
+              className="text-stone-400 cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -548,6 +562,7 @@ export const ExplorePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setQuery('');
+                setSelectedCityId('all');
                 setSelectedCategory('all');
                 setPriceTier('all');
               }}

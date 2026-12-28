@@ -151,6 +151,10 @@ export async function translateText(
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
       '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',
+      '鰻重 特上 ご飯大盛り': 'Cơm lươn nướng Unaju Thượng Hạng (phần cơm lớn)',
+      '鰻重': 'Cơm lươn nướng Unaju',
+      'Wood-fired seasonal Vietnamese tasting & heritage craft cocktails':
+        'Thực đơn Việt theo mùa chế biến trên lửa củi, kết hợp cocktail thủ công truyền thống',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
@@ -283,6 +287,10 @@ export async function translateText(
       '大トロおまかせ': 'Set Omakase Cá Ngừ Béo (Otoro Omakase)',
       '寿司特上おまかせ八貫': 'Set Omakase Sushi Thượng Hạng (8 miếng)',
       '味噌ラーメン': 'Mì Ramen tương Miso',
+      '鰻重 特上 ご飯大盛り': 'Cơm lươn nướng Unaju Thượng Hạng (phần cơm lớn)',
+      '鰻重': 'Cơm lươn nướng Unaju',
+      'Wood-fired seasonal Vietnamese tasting & heritage craft cocktails':
+        'Thực đơn Việt theo mùa chế biến trên lửa củi, kết hợp cocktail thủ công truyền thống',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',

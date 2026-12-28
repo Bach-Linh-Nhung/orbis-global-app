@@ -371,9 +371,28 @@ export async function runAuraConcierge(params: {
     }
   }
 
-  // Extract budget preference
+  // Extract budget preference (including explicit numeric VND / USD caps like "tối đa 500.000 VND" or "under $30")
   let maxPriceTier: number | null = null;
   let minPriceTier: number | null = null;
+  let maxBudgetUsd: number | null = null;
+  const numBudgetMatch = originalQuery.match(/(?:tối đa|dưới|<=|under|max|below|ngân sách|budget)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i);
+  if (numBudgetMatch) {
+    const rawNum = Number(numBudgetMatch[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
+    const unit = (numBudgetMatch[2] || '').toLowerCase();
+    if (!Number.isNaN(rawNum) && rawNum > 0) {
+      if (unit === 'usd' || unit === '$') {
+        maxBudgetUsd = rawNum;
+      } else if (unit === 'triệu' || unit === 'tr' || unit === 'm') {
+        maxBudgetUsd = (rawNum * 1_000_000) / 25400;
+      } else if (unit === 'k' || unit === 'nghìn' || unit === 'ngàn') {
+        maxBudgetUsd = (rawNum * 1_000) / 25400;
+      } else if (rawNum >= 10_000 || unit === 'vnd' || unit === 'vnđ' || unit === 'đ') {
+        maxBudgetUsd = rawNum / 25400;
+      } else {
+        maxBudgetUsd = rawNum;
+      }
+    }
+  }
   if (/\b(cheap|budget|affordable|inexpensive|rẻ|bình dân|tiết kiệm|平价|便宜)\b/i.test(englishQuery)) {
     maxPriceTier = 2;
   } else if (/\b(luxury|premium|5-star|five star|fine dining|upscale|high-end|cao cấp|sang trọng|高端|奢华)\b/i.test(englishQuery)) {
@@ -519,6 +538,24 @@ export async function runAuraConcierge(params: {
           : `Exact vertical match: ${row.category_name}`
       );
     }
+    if (maxBudgetUsd !== null) {
+      const spendUsd = Number(row.avg_spend_usd || 0);
+      if (spendUsd <= maxBudgetUsd) {
+        score += 20;
+        reasons.push(isVi ? `Phù hợp ngân sách` : targetLang === 'ja' ? '予算内' : targetLang === 'ko' ? '예산 내' : 'Within budget');
+      } else {
+        score -= 25;
+        reasons.unshift(
+          isVi
+            ? `Ngoài ngân sách (TB ~${Math.round(spendUsd * 25400).toLocaleString('vi-VN')} ₫)`
+            : targetLang === 'ja'
+            ? '予算超過（参考候補）'
+            : targetLang === 'ko'
+            ? '예산 초과 (참고 추천)'
+            : `Above budget (avg $${spendUsd})`
+        );
+      }
+    }
     if (maxPriceTier && Number(row.price_tier) <= maxPriceTier) {
       score += 14;
       reasons.push(
@@ -617,7 +654,12 @@ export async function runAuraConcierge(params: {
   }
   if (maxPriceTier) reply += isVi ? ` với mức giá hợp lý` : ` with budget-conscious options`;
   if (minPriceTier) reply += isVi ? ` ưu tiên trải nghiệm cao cấp` : ` prioritizing premium experiences`;
-  reply += isVi
+  const hasExactBudgetMatch = maxBudgetUsd === null || topRecommendations.some((r) => Number((r.business as Record<string, unknown>).avg_spend_usd || 0) <= maxBudgetUsd);
+  reply += !hasExactBudgetMatch
+    ? isVi
+      ? `. Không tìm thấy địa điểm nào có mức chi tiêu trung bình trong ngân sách yêu cầu; dưới đây là ${topRecommendations.length} gợi ý tham khảo ngoài ngân sách:`
+      : `. No exact match within your requested budget; showing ${topRecommendations.length} closest out-of-budget reference option(s):`
+    : isVi
     ? `. Hiện hệ thống có ${topRecommendations.length} địa điểm khớp chính xác (chỉ tổng hợp thông tin niêm yết, không phải tư vấn chuyên môn và không chịu ảnh hưởng quảng cáo):`
     : `. Found ${topRecommendations.length} exact verified match(es) ranked strictly on trust and organic reviews (zero paid ad influence):`;
   if (hasSensitivePii) {

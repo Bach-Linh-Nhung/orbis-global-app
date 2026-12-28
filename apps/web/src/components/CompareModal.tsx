@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 
 const ATTR_LABELS_VI: Record<string, string> = {
   'Price Range': 'Khoảng giá',
+  'Room Types': 'Loại phòng',
   Cuisine: 'Ẩm thực',
   'Signature Dish': 'Món đặc trưng',
   'Dietary Options': 'Tùy chọn ăn kiêng',
@@ -41,6 +42,8 @@ export const CompareModal: React.FC = () => {
     'Cedar Steam + Herbal Plunge': 'Xông hơi gỗ tuyết tùng + Ngâm thảo mộc',
     'Full Plant-Based Tasting Available': 'Có thực đơn thuần chay đầy đủ',
     'Wood-Fired Modern Vietnamese': 'Ẩm thực Việt hiện đại bếp củi',
+    'Contemporary Vietnamese Wood-Fire': 'Ẩm thực Việt đương đại bếp củi',
+    '5-Star Luxury Ryokan': 'Ryokan cao cấp 5 sao',
     'Smart Casual': 'Lịch sự thoải mái (Smart Casual)',
     'Heirloom Pho Broth & Wood-Roasted Duck': 'Nước dùng Phở gia truyền & Vịt nướng củi',
   };
@@ -179,9 +182,15 @@ export const CompareModal: React.FC = () => {
                           </div>
                         </div>
                         <div className="p-2 rounded-xl bg-white dark:bg-zinc-900">
-                          <div className="text-[10px] text-slate-400">{isVi ? 'Tiện ích' : 'Perks'}</div>
+                          <div className="text-[10px] text-slate-400">{isVi ? 'Ưu đãi thanh toán' : 'Instant Pay Deal'}</div>
                           <div className="font-bold text-rose-600 inline-flex items-center gap-1">
-                            <Zap className="w-3 h-3" /> -{biz.instant_pay_discount_pct}%
+                            {biz.instant_pay_discount_pct > 0 ? (
+                              <>
+                                <Zap className="w-3 h-3" /> {isVi ? `Giảm ${biz.instant_pay_discount_pct}%` : `${biz.instant_pay_discount_pct}% off`}
+                              </>
+                            ) : (
+                              <span>{isVi ? 'Giá niêm yết' : 'Standard'}</span>
+                            )}
                             {biz.supports_queue ? <Ticket className="w-3 h-3 text-sky-500 ms-1" /> : null}
                           </div>
                         </div>

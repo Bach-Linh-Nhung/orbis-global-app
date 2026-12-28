@@ -1124,11 +1124,19 @@ export const PlaceDetailPage: React.FC = () => {
                 {(() => {
                   const selSvc = services.find((s) => s.id === selectedServiceId);
                   if (!selSvc || selSvc.price_usd <= 0) return null;
+                  const isFixedPkg = /(for 2|suite|consultation|tư vấn|khám|checkup|day|package|gói)/i.test(selSvc.name);
+                  const totalUsd = isFixedPkg ? selSvc.price_usd : selSvc.price_usd * Math.max(1, partySize);
                   return (
                     <div data-no-translate="true" className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
-                      <span>{selectedLang === 'vi' ? 'Chi tiêu TB tham khảo:' : 'Ref. avg spend:'} {price(business.avg_spend_usd)}</span>
+                      <span>
+                        {isFixedPkg
+                          ? selectedLang === 'vi'
+                            ? 'Giá trọn gói / lượt'
+                            : 'Fixed package / visit'
+                          : `${partySize} ${selectedLang === 'vi' ? 'khách' : 'guests'} × ${price(selSvc.price_usd)}`}
+                      </span>
                       <span className="font-bold text-rose-600 dark:text-rose-400">
-                        {selectedLang === 'vi' ? 'Tổng gói dự kiến:' : 'Est. package:'} {price(selSvc.price_usd)}
+                        {selectedLang === 'vi' ? 'Tổng dự kiến:' : 'Est. total:'} {price(totalUsd)}
                       </span>
                     </div>
                   );
