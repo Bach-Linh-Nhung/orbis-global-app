@@ -127,7 +127,7 @@ export const PlaceDetailPage: React.FC = () => {
   const requireLogin = () => {
     if (!user) {
       setAuthModalOpen(true);
-      notify('Please sign in (or click a 1-click Demo Role) to continue.', 'info');
+      notify(selectedLang === 'vi' ? 'Vui lòng đăng nhập để tiếp tục.' : 'Please sign in to continue.', 'info');
       return false;
     }
     return true;
@@ -1077,8 +1077,14 @@ export const PlaceDetailPage: React.FC = () => {
                 <Calendar className="w-4 h-4 text-rose-600" />{' '}
                 {selectedLang === 'vi' && business.booking_flow === 'table_reservation' ? 'Đặt bàn' : flowMeta.title}
               </h3>
-              <span data-no-translate="true" className="text-xs font-bold text-stone-500 tabular-nums">
-                {price(business.avg_spend_usd)} {selectedLang === 'vi' ? '/ người' : 'avg'}
+              <span data-no-translate="true" className="text-xs font-bold text-stone-600 dark:text-stone-300 tabular-nums text-end">
+                {(() => {
+                  const selSvc = services.find((s) => s.id === selectedServiceId);
+                  if (selSvc && selSvc.price_usd > 0) {
+                    return `${selectedLang === 'vi' ? 'Giá gói:' : 'Package:'} ${price(selSvc.price_usd)}`;
+                  }
+                  return `${price(business.avg_spend_usd)} ${selectedLang === 'vi' ? '/ người (TB)' : 'avg'}`;
+                })()}
               </span>
             </div>
 
@@ -1098,6 +1104,18 @@ export const PlaceDetailPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+                {(() => {
+                  const selSvc = services.find((s) => s.id === selectedServiceId);
+                  if (!selSvc || selSvc.price_usd <= 0) return null;
+                  return (
+                    <div data-no-translate="true" className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                      <span>{selectedLang === 'vi' ? 'Chi tiêu TB tham khảo:' : 'Ref. avg spend:'} {price(business.avg_spend_usd)}</span>
+                      <span className="font-bold text-rose-600 dark:text-rose-400">
+                        {selectedLang === 'vi' ? 'Tổng gói dự kiến:' : 'Est. package:'} {price(selSvc.price_usd)}
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
