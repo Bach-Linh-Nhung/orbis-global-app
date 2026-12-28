@@ -375,7 +375,9 @@ export async function runAuraConcierge(params: {
   let maxPriceTier: number | null = null;
   let minPriceTier: number | null = null;
   let maxBudgetUsd: number | null = null;
-  const numBudgetMatch = originalQuery.match(/(?:tối đa|dưới|<=|under|max|below|ngân sách|budget)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i);
+  const numBudgetMatch = originalQuery.match(
+    /(?:tối đa|dưới|<=|under|max(?:imum)?|below|ngân sách|budget(?:\s+maximum)?|presupuesto(?:\s+máximo)?|höchstens|maximal|以下|上限|이하|최대|以内|不超过|حد أقصى|ไม่เกิน)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i
+  );
   if (numBudgetMatch) {
     const rawNum = Number(numBudgetMatch[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
     const unit = (numBudgetMatch[2] || '').toLowerCase();
@@ -407,7 +409,7 @@ export async function runAuraConcierge(params: {
     slug: string;
   }>;
   const CITY_ALIASES: Record<string, string[]> = {
-    city_hcmc: ['saigon', 'sài gòn', 'sai gon', 'tp.hcm', 'tphcm', 'hcmc', 'hồ chí minh', 'ho chi minh', 'ホーチミン', 'サイゴン', '호치민', '사이공', '胡志明', '西贡'],
+    city_hcmc: ['saigon', 'sài gòn', 'sai gon', 'tp.hcm', 'tphcm', 'hcmc', 'hồ chí minh', 'ho chi minh', 'hô chi minh', 'ho chi minh-ville', 'ホーチミン', 'サイゴン', '호치민', '사이공', '胡志明', '西贡'],
     city_tokyo: ['tokyo', 'đông kinh', 'shibuya', 'shinjuku', 'aoyama', '東京', '渋谷', '新宿', '青山', '도쿄', '시부야'],
     city_seoul: ['seoul', 'gangnam', 'myeongdong', 'ソウル', '江南', '明洞', '서울', '강남', '청담', '首尔'],
     city_nyc: ['new york', 'nyc', 'manhattan', 'brooklyn', 'ニューヨーク', '뉴욕', '纽约'],
@@ -432,7 +434,7 @@ export async function runAuraConcierge(params: {
   }
 
   // Direct native multilingual keyword matching (never depends solely on external MT!)
-  if (/(nha khoa|phòng khám|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(originalQuery) && !matchedCategories.includes('healthcare')) {
+  if (/(nha khoa|phòng khám|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|dentiste|dentista|zahnarzt|طبيب أسنان|ทันตกรรม|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(originalQuery) && !matchedCategories.includes('healthcare')) {
     matchedCategories.push('healthcare');
   }
   if (/(spa|massage|gội đầu|xông hơi|thư giãn|スパ|マッサージ|温泉|エステ|스파|마사지|헤드스파|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('beauty')) {
@@ -521,6 +523,8 @@ export async function runAuraConcierge(params: {
           ? `位于 ${rowCityLoc}`
           : isVi
           ? `Tại ${rowCityVi}`
+          : targetLang === 'fr'
+          ? `Situé à ${rowCityLoc}`
           : `Located in ${row.city_name}`
       );
     }
@@ -535,6 +539,8 @@ export async function runAuraConcierge(params: {
           ? `行业匹配: ${rowCatLoc}`
           : isVi
           ? `Đúng ngành nghề: ${rowCatVi}`
+          : targetLang === 'fr'
+          ? `Secteur exact : ${rowCatLoc}`
           : `Exact vertical match: ${row.category_name}`
       );
     }
@@ -542,7 +548,7 @@ export async function runAuraConcierge(params: {
       const spendUsd = Number(row.avg_spend_usd || 0);
       if (spendUsd <= maxBudgetUsd) {
         score += 20;
-        reasons.push(isVi ? `Phù hợp ngân sách` : targetLang === 'ja' ? '予算内' : targetLang === 'ko' ? '예산 내' : 'Within budget');
+        reasons.push(isVi ? `Phù hợp ngân sách` : targetLang === 'ja' ? '予算内' : targetLang === 'ko' ? '예산 내' : targetLang === 'fr' ? 'Dans le budget' : 'Within budget');
       } else {
         score -= 25;
         reasons.unshift(
@@ -552,6 +558,8 @@ export async function runAuraConcierge(params: {
             ? '予算超過（参考候補）'
             : targetLang === 'ko'
             ? '예산 초과 (참고 추천)'
+            : targetLang === 'fr'
+            ? `Hors budget (moy. $${spendUsd})`
             : `Above budget (avg $${spendUsd})`
         );
       }
@@ -676,29 +684,43 @@ export async function runAuraConcierge(params: {
   if (targetLang === 'ja') {
     const jaCats = matchedCategories.map((c) => jaCatMap[c] || c).join('・');
     const jaCity = cityObj ? jaCityMap[cityObj.id] || cityObj.name : 'グローバル';
-    reply = `ご希望の「${safeDisplayQuery}」に合う${jaCats || '施設'}が${topRecommendations.length}件見つかりました（エリア：${jaCity}）。広告の影響を受けない認証済みデータに基づく結果です。`;
+    reply = !hasExactBudgetMatch
+      ? `ご指定の予算内に一致する施設が見つかりませんでした（エリア：${jaCity}）。以下は予算外の参考候補 ${topRecommendations.length}件です：`
+      : `ご希望の「${safeDisplayQuery}」に合う${jaCats || '施設'}が${topRecommendations.length}件見つかりました（エリア：${jaCity}）。広告の影響を受けない認証済みデータに基づく結果です。`;
     if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
       reply += ' ※医療・健康に関するご注意：掲載情報は施設案内の参考情報であり、診療・治療については必ず有資格の医師に直接ご相談ください。';
     }
   } else if (targetLang === 'ko') {
     const koCats = matchedCategories.map((c) => koCatMap[c] || c).join('·');
     const koCity = cityObj ? koCityMap[cityObj.id] || cityObj.name : '글로벌';
-    reply = `요청하신 "${safeDisplayQuery}" 조건에 맞는 ${koCats || '장소'} ${topRecommendations.length}곳을 찾았습니다 (지역: ${koCity}). 광고 영향 없는 검증 데이터 기준입니다.`;
+    reply = !hasExactBudgetMatch
+      ? `요청하신 예산에 정확히 맞는 장소를 찾지 못했습니다 (지역: ${koCity}). 아래는 예산 외 참고 추천 ${topRecommendations.length}곳입니다:`
+      : `요청하신 "${safeDisplayQuery}" 조건에 맞는 ${koCats || '장소'} ${topRecommendations.length}곳을 찾았습니다 (지역: ${koCity}). 광고 영향 없는 검증 데이터 기준입니다.`;
     if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
       reply += ' ※의료 안내: 본 정보는 시설 탐색 참고용이며, 정확한 진료 및 상담은 반드시 면허를 보유한 전문 의료진과 직접 상의하시기 바랍니다.';
     }
   } else if (targetLang === 'zh') {
     const zhCats = matchedCategories.map((c) => zhCatMap[c] || c).join('·');
     const zhCity = cityObj ? zhCityMap[cityObj.id] || cityObj.name : '全球';
-    reply = `已为您从认证数据库中筛选出 ${topRecommendations.length} 家符合“${safeDisplayQuery}”的${zhCats || '商户'}（地区：${zhCity}，不含任何付费广告干扰）：`;
+    reply = !hasExactBudgetMatch
+      ? `未找到符合您预算的商户（地区：${zhCity}），以下为超出预算的参考推荐（${topRecommendations.length}家）：`
+      : `已为您从认证数据库中筛选出 ${topRecommendations.length} 家符合“${safeDisplayQuery}”的${zhCats || '商户'}（地区：${zhCity}，不含任何付费广告干扰）：`;
     if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
       reply += ' ※医疗提示：以上信息仅作机构参考，具体诊疗请务必咨询持证专业医生。';
+    }
+  } else if (targetLang === 'fr') {
+    const frCity = cityObj ? (cityObj.id === 'city_hcmc' ? 'Hô Chi Minh-Ville' : cityObj.name) : 'Monde';
+    reply = !hasExactBudgetMatch
+      ? `Aucun établissement ne correspond à votre budget maximum (${frCity}). Voici ${topRecommendations.length} suggestion(s) de référence hors budget :`
+      : `Orbis Aura AI a trouvé ${topRecommendations.length} résultat(s) vérifié(s) pour « ${safeDisplayQuery} » à ${frCity} (sans influence publicitaire) :`;
+    if (matchedCategories.some((c) => c === 'healthcare' || c === 'beauty')) {
+      reply += ' Avis médical : informations à titre indicatif uniquement ; veuillez consulter un praticien diplômé.';
     }
   }
 
   // Optional Commercial Gemini 2.0 Flash Enhancement for languages without curated deterministic templates
   const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey && topRecommendations.length > 0 && !['vi', 'ja', 'ko', 'zh'].includes(targetLang)) {
+  if (geminiKey && topRecommendations.length > 0 && !['vi', 'ja', 'ko', 'zh', 'fr'].includes(targetLang)) {
     try {
       const summaryCtx = topRecommendations
         .map((r, i) => {

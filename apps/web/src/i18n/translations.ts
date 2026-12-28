@@ -1199,15 +1199,27 @@ export const CURRENCY_RATES: Record<string, { symbol: string; rate: number; deci
   THB: { symbol: '฿', rate: 35.5, decimals: 0 },
 };
 
-export function formatCurrency(usdAmount: number, currencyCode = 'USD'): string {
+export function getRoundedLocalAmount(usdAmount: number, currencyCode = 'USD'): number {
   const cfg = CURRENCY_RATES[currencyCode] || CURRENCY_RATES.USD;
   const converted = usdAmount * cfg.rate;
   const zeroDecimal = currencyCode === 'VND' || currencyCode === 'JPY' || currencyCode === 'KRW';
+  if (currencyCode === 'VND') return Math.round(converted / 1000) * 1000;
+  if (zeroDecimal) return Math.round(converted);
+  return converted < 10 ? Math.round(converted * 100) / 100 : Math.round(converted);
+}
+
+export function formatLocalAmount(localAmount: number, currencyCode = 'USD'): string {
+  const cfg = CURRENCY_RATES[currencyCode] || CURRENCY_RATES.USD;
+  const zeroDecimal = currencyCode === 'VND' || currencyCode === 'JPY' || currencyCode === 'KRW';
   const locale = currencyCode === 'VND' ? 'vi-VN' : 'en-US';
   const formatted = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: zeroDecimal ? 0 : converted < 10 ? 2 : cfg.decimals,
-  }).format(zeroDecimal ? Math.round(converted / (currencyCode === 'VND' ? 1000 : 1)) * (currencyCode === 'VND' ? 1000 : 1) : converted);
+    maximumFractionDigits: zeroDecimal ? 0 : localAmount < 10 ? 2 : cfg.decimals,
+  }).format(localAmount);
   return currencyCode === 'VND' ? `${formatted} ${cfg.symbol}` : `${cfg.symbol}${formatted}`;
+}
+
+export function formatCurrency(usdAmount: number, currencyCode = 'USD'): string {
+  return formatLocalAmount(getRoundedLocalAmount(usdAmount, currencyCode), currencyCode);
 }
 
 export function formatDistance(km: number | null | undefined, unit: 'km' | 'mi' = 'km'): string {

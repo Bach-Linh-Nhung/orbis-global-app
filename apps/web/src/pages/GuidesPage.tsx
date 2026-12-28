@@ -63,7 +63,7 @@ export const GuidesPage: React.FC = () => {
         </h1>
         <p data-no-translate="true" className="text-xs sm:text-sm text-stone-300 mt-2 max-w-2xl leading-relaxed">
           {selectedLang === 'vi'
-            ? 'Bảng xếp hạng ORBIS kết hợp đánh giá từ lượt ghé thăm xác thực, chỉ số tin cậy chống review ảo và chấm điểm đa chiều. Quảng cáo tài trợ bị loại trừ hoàn toàn khỏi mọi bảng xếp hạng.'
+            ? 'Bảng xếp hạng ORBIS kết hợp đánh giá từ lượt ghé thăm xác thực, chỉ số tin cậy chống review ảo và chấm điểm đa chiều. Vị trí xếp hạng hoàn toàn độc lập, không bị ảnh hưởng bởi chi phí tài trợ.'
             : methodology ||
               'Curated rankings scored strictly on verified visits, anti-fraud trust index, and multi-dimensional reviews — zero paid ad influence.'}
         </p>
@@ -206,6 +206,11 @@ export const GuidesPage: React.FC = () => {
                   <h3 data-no-translate="true" className="font-display font-bold text-base text-stone-900 dark:text-white group-hover:text-rose-600">
                     {item.name}
                   </h3>
+                  {item.is_sponsored ? (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 dark:bg-zinc-800 text-stone-600 dark:text-stone-300 font-semibold">
+                      {selectedLang === 'vi' ? 'Đang tài trợ' : 'Sponsored'}
+                    </span>
+                  ) : null}
                   {item.ranking_badges.map((b) => (
                     <span
                       key={b}

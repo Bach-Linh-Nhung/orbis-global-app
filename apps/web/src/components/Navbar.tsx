@@ -87,13 +87,20 @@ export const AppShell: React.FC<{
               <OrbisLogo size={28} />
             </Link>
 
-            <div className="flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-xs font-bold max-w-[118px] sm:max-w-[190px] min-w-0">
+            <div data-no-translate="true" className="relative flex items-center bg-teal-50/80 dark:bg-zinc-900 border border-teal-200/80 dark:border-zinc-800 rounded-full px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold shrink-0">
               <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0 me-1" />
+              <span className="text-stone-900 dark:text-white whitespace-nowrap">
+                {selectedCityId === 'all'
+                  ? (isVi ? 'Toàn cầu' : t('allCities'))
+                  : selectedCityId === 'city_hcmc' && isVi
+                    ? 'TP.HCM'
+                    : (cities.find((c) => c.id === selectedCityId)?.name || t('allCities'))}
+              </span>
               <select
                 aria-label="Select city"
                 value={selectedCityId}
                 onChange={(e) => setSelectedCityId(e.target.value)}
-                className="bg-transparent text-stone-900 dark:text-white focus:outline-none cursor-pointer w-full truncate"
+                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
               >
                 <option value="all" className="dark:bg-zinc-900">
                   {t('allCities')}

@@ -95,6 +95,19 @@ export const AuraAiModal: React.FC = () => {
   };
 
   const isVi = selectedLang === 'vi';
+  const AURA_UI: Record<string, { title: string; sub: string; detected: string; city: string; vertical: string; budget: string; flex: string; report: string; ph: string; ask: string }> = {
+    vi: { title: 'Trợ lý AI Orbis Aura', sub: 'Khám phá dịch vụ địa phương đa ngôn ngữ · Tách biệt quảng cáo', detected: 'Ngôn ngữ:', city: 'Thành phố:', vertical: 'Ngành nghề:', budget: 'Ngân sách:', flex: 'Linh hoạt', report: 'Báo sai sót AI', ph: 'Nhập nhu cầu của bạn (dịch vụ, thành phố, ngân sách...)', ask: 'Hỏi' },
+    en: { title: 'Orbis Aura AI Concierge', sub: 'Multilingual natural-language discovery across all 16+ service verticals · Zero ad bias', detected: 'Detected:', city: 'City:', vertical: 'Vertical:', budget: 'Budget:', flex: 'Flexible', report: 'Report', ph: 'Describe what you need (any service, city, budget, or language)...', ask: 'Ask' },
+    ja: { title: 'Orbis Aura AI コンシェルジュ', sub: '16分野以上の多言語自然検索 · 広告の影響なし', detected: '検出言語:', city: '都市:', vertical: '分野:', budget: '予算:', flex: '柔軟', report: '誤りを報告', ph: 'ご希望のサービス、都市、予算などを入力...', ask: '質問' },
+    ko: { title: 'Orbis Aura AI 컨시어지', sub: '16개 이상 업종 다국어 자연어 검색 · 광고 배제', detected: '감지 언어:', city: '도시:', vertical: '분야:', budget: '예산:', flex: '유연함', report: '오류 신고', ph: '원하는 서비스, 도시, 예산을 입력하세요...', ask: '질문' },
+    zh: { title: 'Orbis Aura AI 礼宾助手', sub: '覆盖 16+ 行业的多语言自然搜索 · 无广告干预', detected: '检测语言:', city: '城市:', vertical: '行业:', budget: '预算:', flex: '灵活', report: '报告错误', ph: '描述您的需求（服务、城市、预算...）', ask: '提问' },
+    fr: { title: 'Conciergerie IA Orbis Aura', sub: 'Recherche multilingue dans 16+ secteurs · Sans biais publicitaire', detected: 'Langue :', city: 'Ville :', vertical: 'Secteur :', budget: 'Budget :', flex: 'Flexible', report: 'Signaler', ph: 'Décrivez votre besoin (service, ville, budget...)...', ask: 'Demander' },
+    es: { title: 'Conserje IA Orbis Aura', sub: 'Búsqueda multilingüe en 16+ sectores · Sin sesgo publicitario', detected: 'Idioma:', city: 'Ciudad:', vertical: 'Sector:', budget: 'Presupuesto:', flex: 'Flexible', report: 'Reportar', ph: 'Describe lo que necesitas (servicio, ciudad, presupuesto...)...', ask: 'Preguntar' },
+    de: { title: 'Orbis Aura KI-Concierge', sub: 'Mehrsprachige Suche in 16+ Branchen · Ohne Werbeeinfluss', detected: 'Erkannt:', city: 'Stadt:', vertical: 'Branche:', budget: 'Budget:', flex: 'Flexibel', report: 'Melden', ph: 'Beschreiben Sie Ihren Bedarf (Service, Stadt, Budget...)...', ask: 'Fragen' },
+    ar: { title: 'مساعد أوربس أورا الذكي', sub: 'بحث متعدد اللغات في أكثر من 16 قطاعاً · دون تحيز إعلاني', detected: 'اللغة:', city: 'المدينة:', vertical: 'القطاع:', budget: 'الميزانية:', flex: 'مرن', report: 'إبلاغ', ph: 'صف ما تحتاجه (الخدمة، المدينة، الميزانية...)...', ask: 'اسأل' },
+    th: { title: 'ผู้ช่วย AI Orbis Aura', sub: 'ค้นหาบริการท้องถิ่นหลายภาษา 16+ หมวด · ไร้โฆษณาแทรกแซง', detected: 'ภาษา:', city: 'เมือง:', vertical: 'หมวดหมู่:', budget: 'งบประมาณ:', flex: 'ยืดหยุ่น', report: 'แจ้งข้อผิดพลาด', ph: 'ระบุความต้องการของคุณ (บริการ เมือง งบประมาณ...)...', ask: 'ถาม' },
+  };
+  const ui = AURA_UI[selectedLang] || AURA_UI.en;
 
   return (
     <div data-no-translate="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
@@ -107,22 +120,10 @@ export const AuraAiModal: React.FC = () => {
             </div>
             <div>
               <h2 className="font-display font-bold text-lg leading-tight">
-                {selectedLang === 'ja'
-                  ? 'Orbis Aura AI コンシェルジュ'
-                  : selectedLang === 'ko'
-                  ? 'Orbis Aura AI 컨시어지'
-                  : isVi
-                  ? 'Trợ lý AI Orbis Aura'
-                  : 'Orbis Aura AI Concierge'}
+                {ui.title}
               </h2>
               <p className="text-xs text-white/85">
-                {selectedLang === 'ja'
-                  ? '16分野以上の多言語自然検索 · 広告の影響なし'
-                  : selectedLang === 'ko'
-                  ? '16개 이상 업종 다국어 자연어 검색 · 광고 배제'
-                  : isVi
-                  ? 'Khám phá dịch vụ địa phương đa ngôn ngữ · Tách biệt quảng cáo'
-                  : 'Multilingual natural-language discovery across all 16+ service verticals · Zero ad bias'}
+                {ui.sub}
               </p>
             </div>
           </div>
@@ -192,10 +193,10 @@ export const AuraAiModal: React.FC = () => {
               {/* Extracted Intent Pills */}
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className="px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold">
-                  {selectedLang === 'ja' ? '検出言語:' : selectedLang === 'ko' ? '감지 언어:' : isVi ? 'Ngôn ngữ:' : 'Detected:'} {result.detectedLang.toUpperCase()}
+                  {ui.detected} {result.detectedLang.toUpperCase()}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
-                  {selectedLang === 'ja' ? '都市:' : selectedLang === 'ko' ? '도시:' : isVi ? 'Thành phố:' : 'City:'}{' '}
+                  {ui.city}{' '}
                   {result.extractedIntent.city.startsWith('Global')
                     ? t('allCities')
                     : isVi && result.extractedIntent.city === 'Ho Chi Minh City'
@@ -203,19 +204,13 @@ export const AuraAiModal: React.FC = () => {
                     : result.extractedIntent.city}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
-                  {selectedLang === 'ja' ? '分野:' : selectedLang === 'ko' ? '분야:' : isVi ? 'Ngành nghề:' : 'Vertical:'}{' '}
+                  {ui.vertical}{' '}
                   {result.extractedIntent.categories.map((c) => (c === 'All Verticals' ? t('allVerticals') : catName(c, c))).join(', ')}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
-                  {selectedLang === 'ja' ? '予算:' : selectedLang === 'ko' ? '예산:' : isVi ? 'Ngân sách:' : 'Budget:'}{' '}
+                  {ui.budget}{' '}
                   {result.extractedIntent.budget === 'Flexible'
-                    ? selectedLang === 'ja'
-                      ? '柔軟'
-                      : selectedLang === 'ko'
-                      ? '유연함'
-                      : isVi
-                      ? 'Linh hoạt'
-                      : 'Flexible'
+                    ? ui.flex
                     : result.extractedIntent.budget}
                 </span>
               </div>
@@ -278,8 +273,7 @@ export const AuraAiModal: React.FC = () => {
                   onClick={reportError}
                   className="inline-flex items-center gap-1 text-slate-500 hover:text-rose-600 shrink-0 cursor-pointer"
                 >
-                  <Flag className="w-3.5 h-3.5" />{' '}
-                  {selectedLang === 'ja' ? '誤りを報告' : selectedLang === 'ko' ? '오류 신고' : isVi ? 'Báo sai sót AI' : 'Report'}
+                  <Flag className="w-3.5 h-3.5" /> {ui.report}
                 </button>
               </div>
             </div>
@@ -298,11 +292,7 @@ export const AuraAiModal: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              isVi
-                ? 'Nhập nhu cầu của bạn (dịch vụ, thành phố, ngân sách...)'
-                : 'Describe what you need (any service, city, budget, or language)...'
-            }
+            placeholder={ui.ph}
             className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <button
@@ -310,7 +300,7 @@ export const AuraAiModal: React.FC = () => {
             disabled={loading}
             className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Send className="w-4 h-4" /> {selectedLang === 'ja' ? '質問' : selectedLang === 'ko' ? '질문' : isVi ? 'Hỏi' : 'Ask'}
+            <Send className="w-4 h-4" /> {ui.ask}
           </button>
         </form>
       </div>

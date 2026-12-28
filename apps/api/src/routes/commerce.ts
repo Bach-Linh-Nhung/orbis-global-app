@@ -24,6 +24,16 @@ commerceRouter.post('/bookings', requireAuth, (req: AuthRequest, res) => {
     res.status(400).json({ error: 'businessId, bookingDate, and bookingTime are required' });
     return;
   }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (bookingDate < todayStr) {
+    res.status(400).json({ error: 'Booking date cannot be in the past' });
+    return;
+  }
+  const sizeNum = Number(partySize || 2);
+  if (!Number.isFinite(sizeNum) || sizeNum < 1 || sizeNum > 20) {
+    res.status(400).json({ error: 'Party size must be between 1 and 20' });
+    return;
+  }
 
   const biz = db
     .prepare(

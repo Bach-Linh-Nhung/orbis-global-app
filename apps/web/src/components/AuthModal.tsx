@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, ShieldCheck, Store, Sparkles, User as UserIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
@@ -14,6 +14,28 @@ export const AuthModal: React.FC = () => {
   const [name, setName] = useState('');
   const [role, setRole] = useState<'consumer' | 'creator' | 'merchant'>('consumer');
   const [loading, setLoading] = useState(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (authModalOpen) {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      setMode('login');
+      const onMerchant = typeof window !== 'undefined' && window.location.pathname.startsWith('/merchant');
+      setRole(onMerchant ? 'merchant' : 'consumer');
+    } else if (openerRef.current && typeof openerRef.current.focus === 'function') {
+      openerRef.current.focus();
+      openerRef.current = null;
+    }
+  }, [authModalOpen]);
+
+  useEffect(() => {
+    if (!authModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAuthModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [authModalOpen, setAuthModalOpen]);
 
   if (!authModalOpen) return null;
 
@@ -43,6 +65,8 @@ export const AuthModal: React.FC = () => {
     <div data-no-translate="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
       <div className="relative w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
         <button
+          type="button"
+          aria-label={isVi ? 'Đóng' : 'Close'}
           onClick={() => setAuthModalOpen(false)}
           className="absolute top-4 end-4 p-2 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
         >

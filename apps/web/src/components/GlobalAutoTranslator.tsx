@@ -239,6 +239,9 @@ function shouldSkipText(text: string): boolean {
   // Pure numbers, currency, ratings, dates, symbols, codes (ORB-XXXX, LV8, $165, 4.9, +84...)
   if (/^[\d\s.,:%$₫¥€£₩฿+\-–—/·•★☆✓⚠🔒▶🌍🏅◆→←#()]+$/.test(trimmed)) return true;
   if (/^ORBIS$/i.test(trimmed)) return true;
+  // Never translate URLs, domains, emails, or license codes
+  if (/https?:\/\/|\.(com|vn|org|net|io|sg|jp|kr|ae|fr|uk|edu)\b|@/i.test(trimmed)) return true;
+  if (/^[A-Z0-9]{2,}-[A-Z0-9-]{2,}$/.test(trimmed)) return true;
   if (/^ORB-[A-Z0-9-]+$/i.test(trimmed)) return true;
   if (/^LV\d+$/i.test(trimmed)) return true;
   if (/^L[1-4]$/i.test(trimmed)) return true;

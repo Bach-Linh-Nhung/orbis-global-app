@@ -46,6 +46,7 @@ export const CompareModal: React.FC = () => {
     '5-Star Luxury Ryokan': 'Ryokan cao cấp 5 sao',
     'Smart Casual': 'Lịch sự thoải mái (Smart Casual)',
     'Heirloom Pho Broth & Wood-Roasted Duck': 'Nước dùng Phở gia truyền & Vịt nướng củi',
+    'Smoked Phu Quoc Cobia & Fermented Chili Glaze': 'Cá bớp Phú Quốc hun khói & Sốt ớt lên men',
   };
 
   const formatAttrValue = (val: string) => {
@@ -147,7 +148,7 @@ export const CompareModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => toggleCompare(biz)}
-                        aria-label={`Remove ${biz.name}`}
+                        aria-label={`${isVi ? 'Bỏ chọn' : 'Remove'} ${biz.name}`}
                         className="absolute top-2 end-2 p-1.5 rounded-full bg-slate-950/70 text-white cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />

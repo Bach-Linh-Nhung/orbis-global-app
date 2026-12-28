@@ -28,6 +28,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
 import { TranslatableText } from '../components/TranslatableText';
+import { formatLocalAmount, getRoundedLocalAmount } from '../i18n/translations';
 import type { AiReviewSummary, Business, ReviewItem } from '../types';
 
 interface PlaceDetailPayload {
@@ -68,14 +69,21 @@ export const PlaceDetailPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'reviews' | 'qa'>('overview');
 
   // Booking & Transaction states
+  const todayStr = new Date().toISOString().slice(0, 10);
   const [selectedBranchId, setSelectedBranchId] = useState('');
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [bookingDate, setBookingDate] = useState(() => new Date(Date.now() + 86400_000).toISOString().slice(0, 10));
   const [bookingTime, setBookingTime] = useState('14:00');
   const [partySize, setPartySize] = useState(2);
   const [bookingNotes, setBookingNotes] = useState('');
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [instantBill, setInstantBill] = useState('');
   const [queueResult, setQueueResult] = useState<{ ticketNumber: string; aheadCount: number; estWaitMin: number } | null>(null);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('inaccurate_summary');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [shareFallbackUrl, setShareFallbackUrl] = useState<string | null>(null);
 
   // Review composer states
   const [reviewRating, setReviewRating] = useState(5);
@@ -193,6 +201,19 @@ export const PlaceDetailPage: React.FC = () => {
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBookingError(null);
+    if (!bookingDate || bookingDate < todayStr) {
+      setBookingError(selectedLang === 'vi' ? 'Vui lòng chọn ngày từ hôm nay trở đi.' : 'Please select today or a future date.');
+      return;
+    }
+    if (!bookingTime.trim()) {
+      setBookingError(selectedLang === 'vi' ? 'Vui lòng chọn giờ đặt chỗ.' : 'Please select a valid time.');
+      return;
+    }
+    if (!Number.isFinite(partySize) || partySize < 1 || partySize > 20) {
+      setBookingError(selectedLang === 'vi' ? 'Số lượng phải từ 1 đến 20.' : 'Party size must be between 1 and 20.');
+      return;
+    }
     if (!requireLogin() || !data) return;
     try {
       const res = await apiRequest<{ confirmationCode: string }>('/commerce/bookings', {
@@ -358,21 +379,33 @@ export const PlaceDetailPage: React.FC = () => {
     }
   };
 
-  const handleReportAi = async () => {
+  const handleReportAi = () => {
     if (!data) return;
+    setReportReason('inaccurate_summary');
+    setReportDetails('');
+    setReportModalOpen(true);
+  };
+
+  const submitReportAi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data) return;
+    setReportSubmitting(true);
     try {
       await apiRequest('/businesses/ai-feedback', {
         method: 'POST',
         body: JSON.stringify({
           feature: 'review_summary',
           targetId: data.business.id,
-          reason: 'inaccurate_summary',
-          details: 'Flagged by user on POI page',
+          reason: reportReason,
+          details: reportDetails.trim() || 'Flagged by user on POI page',
         }),
       });
-      notify('AI accuracy feedback recorded. Thank you!', 'info');
+      setReportModalOpen(false);
+      notify(selectedLang === 'vi' ? 'Đã ghi nhận phản hồi về AI. Cảm ơn bạn!' : 'AI accuracy feedback recorded. Thank you!', 'info');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not submit feedback', 'error');
+      notify(err instanceof Error ? err.message : selectedLang === 'vi' ? 'Không thể gửi phản hồi' : 'Could not submit feedback', 'error');
+    } finally {
+      setReportSubmitting(false);
     }
   };
 
@@ -463,15 +496,24 @@ export const PlaceDetailPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(window.location.href);
-                notify('Venue link copied to clipboard!', 'success');
+              onClick={async () => {
+                const url = window.location.href;
+                try {
+                  if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(url);
+                    notify(selectedLang === 'vi' ? 'Đã sao chép liên kết địa điểm!' : 'Venue link copied to clipboard!', 'success');
+                  } else {
+                    setShareFallbackUrl(url);
+                  }
+                } catch {
+                  setShareFallbackUrl(url);
+                }
               }}
-              title="Share venue"
+              title={selectedLang === 'vi' ? 'Chia sẻ địa điểm' : 'Share venue'}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-stone-700 dark:text-stone-200 hover:border-stone-400 text-xs font-semibold transition cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Share</span>
+              <span data-no-translate="true" className="hidden sm:inline">{selectedLang === 'vi' ? 'Chia sẻ' : 'Share'}</span>
             </button>
           </div>
         </div>
@@ -538,8 +580,8 @@ export const PlaceDetailPage: React.FC = () => {
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div className="min-w-0 space-y-1">
-                <div className="font-bold text-stone-900 dark:text-white">{business.address}</div>
-                <div className="text-stone-500">
+                <div data-no-translate="true" className="font-bold text-stone-900 dark:text-white">{business.address}</div>
+                <div data-no-translate="true" className="text-stone-500">
                   {business.district} · {business.city_name}
                 </div>
                 <a
@@ -571,7 +613,7 @@ export const PlaceDetailPage: React.FC = () => {
                   </select>
                 </div>
               )}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-600 dark:text-stone-300">
+              <div data-no-translate="true" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-600 dark:text-stone-300">
                 {business.phone && (
                   <span className="inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-stone-400" /> {business.phone}
@@ -1125,7 +1167,9 @@ export const PlaceDetailPage: React.FC = () => {
                   const selSvc = services.find((s) => s.id === selectedServiceId);
                   if (!selSvc || selSvc.price_usd <= 0) return null;
                   const isFixedPkg = /(for 2|suite|consultation|tư vấn|khám|checkup|day|package|gói)/i.test(selSvc.name);
-                  const totalUsd = isFixedPkg ? selSvc.price_usd : selSvc.price_usd * Math.max(1, partySize);
+                  const unitLocal = getRoundedLocalAmount(selSvc.price_usd, selectedCurrency);
+                  const safeGuests = Math.max(1, Number.isFinite(partySize) ? partySize : 1);
+                  const totalLocal = isFixedPkg ? unitLocal : unitLocal * safeGuests;
                   return (
                     <div data-no-translate="true" className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
                       <span>
@@ -1133,10 +1177,10 @@ export const PlaceDetailPage: React.FC = () => {
                           ? selectedLang === 'vi'
                             ? 'Giá trọn gói / lượt'
                             : 'Fixed package / visit'
-                          : `${partySize} ${selectedLang === 'vi' ? 'khách' : 'guests'} × ${price(selSvc.price_usd)}`}
+                          : `${safeGuests} ${selectedLang === 'vi' ? 'khách' : 'guests'} × ${formatLocalAmount(unitLocal, selectedCurrency)}`}
                       </span>
                       <span className="font-bold text-rose-600 dark:text-rose-400">
-                        {selectedLang === 'vi' ? 'Tổng dự kiến:' : 'Est. total:'} {price(totalUsd)}
+                        {selectedLang === 'vi' ? 'Tổng dự kiến:' : 'Est. total:'} {formatLocalAmount(totalLocal, selectedCurrency)}
                       </span>
                     </div>
                   );
@@ -1149,8 +1193,12 @@ export const PlaceDetailPage: React.FC = () => {
                 <label className="text-[11px] font-semibold text-stone-500 block mb-1">Date</label>
                 <input
                   type="date"
+                  min={todayStr}
                   value={bookingDate}
-                  onChange={(e) => setBookingDate(e.target.value)}
+                  onChange={(e) => {
+                    setBookingDate(e.target.value);
+                    setBookingError(null);
+                  }}
                   className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
                 />
               </div>
@@ -1158,8 +1206,12 @@ export const PlaceDetailPage: React.FC = () => {
                 <label className="text-[11px] font-semibold text-stone-500 block mb-1">Time</label>
                 <input
                   type="time"
+                  required
                   value={bookingTime}
-                  onChange={(e) => setBookingTime(e.target.value)}
+                  onChange={(e) => {
+                    setBookingTime(e.target.value);
+                    setBookingError(null);
+                  }}
                   className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
                 />
               </div>
@@ -1197,9 +1249,16 @@ export const PlaceDetailPage: React.FC = () => {
               </div>
             </div>
 
+            {bookingError && (
+              <div data-no-translate="true" className="text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-xl px-3 py-2">
+                {bookingError}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition cursor-pointer shadow-sm"
+              disabled={!bookingDate || bookingDate < todayStr || !bookingTime.trim() || partySize < 1 || partySize > 20}
+              className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm transition cursor-pointer shadow-sm"
             >
               <span data-no-translate="true">
                 {selectedLang === 'vi' && business.booking_flow === 'table_reservation' ? 'Xác nhận đặt bàn' : flowMeta.cta}
@@ -1326,6 +1385,99 @@ export const PlaceDetailPage: React.FC = () => {
                 <Send className="w-3.5 h-3.5" /> Send
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {reportModalOpen && (
+        <div data-no-translate="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm">
+          <form
+            onSubmit={submitReportAi}
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 shadow-2xl p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base text-stone-900 dark:text-white flex items-center gap-2">
+                <Flag className="w-4 h-4 text-rose-600" />
+                {selectedLang === 'vi' ? 'Báo cáo thông tin AI chưa chính xác' : 'Report Inaccurate AI Summary'}
+              </h3>
+              <button
+                type="button"
+                aria-label={selectedLang === 'vi' ? 'Đóng' : 'Close'}
+                onClick={() => setReportModalOpen(false)}
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="space-y-2">
+              {[
+                { id: 'inaccurate_summary', label: selectedLang === 'vi' ? 'Tóm tắt AI sai ý đánh giá' : 'AI summary misrepresents reviews' },
+                { id: 'bad_translation', label: selectedLang === 'vi' ? 'Bản dịch chưa tự nhiên / sai nghĩa' : 'Inaccurate or unnatural translation' },
+                { id: 'outdated_info', label: selectedLang === 'vi' ? 'Thông tin giá hoặc dịch vụ cũ' : 'Outdated pricing or venue details' },
+                { id: 'other', label: selectedLang === 'vi' ? 'Lý do khác' : 'Other issue' },
+              ].map((opt) => (
+                <label key={opt.id} className="flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 dark:border-zinc-800 cursor-pointer hover:bg-stone-50 dark:hover:bg-zinc-800/60 text-xs font-medium">
+                  <input
+                    type="radio"
+                    name="reportReason"
+                    value={opt.id}
+                    checked={reportReason === opt.id}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    className="accent-rose-600"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
+            </div>
+            <textarea
+              rows={2}
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+              placeholder={selectedLang === 'vi' ? 'Mô tả thêm chi tiết (không bắt buộc)...' : 'Additional details (optional)...'}
+              className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-stone-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer"
+              >
+                {selectedLang === 'vi' ? 'Hủy' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                disabled={reportSubmitting}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {reportSubmitting ? '...' : selectedLang === 'vi' ? 'Gửi báo cáo' : 'Submit Report'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {shareFallbackUrl && (
+        <div data-no-translate="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 shadow-2xl p-5 space-y-3">
+            <div className="font-display font-bold text-sm text-stone-900 dark:text-white">
+              {selectedLang === 'vi' ? 'Sao chép liên kết địa điểm' : 'Copy venue link'}
+            </div>
+            <input
+              type="text"
+              readOnly
+              value={shareFallbackUrl}
+              onFocus={(e) => e.target.select()}
+              className="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-mono"
+            />
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShareFallbackUrl(null)}
+                className="px-4 py-2 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-900 text-xs font-bold cursor-pointer"
+              >
+                {selectedLang === 'vi' ? 'Đóng' : 'Close'}
+              </button>
+            </div>
           </div>
         </div>
       )}

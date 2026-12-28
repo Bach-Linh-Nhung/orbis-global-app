@@ -155,6 +155,10 @@ export async function translateText(
       '鰻重': 'Cơm lươn nướng Unaju',
       'Wood-fired seasonal Vietnamese tasting & heritage craft cocktails':
         'Thực đơn Việt theo mùa chế biến trên lửa củi, kết hợp cocktail thủ công truyền thống',
+      'TUV SUD Certified & Soft-Fall Flooring':
+        'Chứng nhận an toàn TUV SUD & Sàn chống va đập mềm',
+      'Pain-free biofilm removal + digital cavity screening':
+        'Làm sạch mảng bám không đau & Quét khoang miệng 3D kỹ thuật số',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
@@ -190,6 +194,39 @@ export async function translateText(
         sourceLang: detected,
         targetLang: normalizedTarget,
         provider: 'orbis-ja-curated',
+        cached: true,
+      };
+    }
+  }
+  if (normalizedTarget === 'fr') {
+    const CURATED_FR: Record<string, string> = {
+      '大トロおまかせ': 'Omakase Otoro (thon gras sélectionné par le chef)',
+      '味噌ラーメン': 'Ramen au miso (bouillon miso traditionnel)',
+      'phở bò': 'Pho au bœuf (soupe vietnamienne traditionnelle)',
+    };
+    if (CURATED_FR[cleanText]) {
+      return {
+        originalText: cleanText,
+        translatedText: CURATED_FR[cleanText],
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'orbis-fr-curated',
+        cached: true,
+      };
+    }
+  }
+  if (normalizedTarget === 'en') {
+    const CURATED_EN: Record<string, string> = {
+      '大トロおまかせ': "Chef's Selection Fatty Tuna (Otoro Omakase)",
+      '味噌ラーメン': 'Miso Ramen (Rich Fermented Soybean Broth)',
+    };
+    if (CURATED_EN[cleanText]) {
+      return {
+        originalText: cleanText,
+        translatedText: CURATED_EN[cleanText],
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'orbis-en-curated',
         cached: true,
       };
     }
@@ -291,6 +328,10 @@ export async function translateText(
       '鰻重': 'Cơm lươn nướng Unaju',
       'Wood-fired seasonal Vietnamese tasting & heritage craft cocktails':
         'Thực đơn Việt theo mùa chế biến trên lửa củi, kết hợp cocktail thủ công truyền thống',
+      'TUV SUD Certified & Soft-Fall Flooring':
+        'Chứng nhận an toàn TUV SUD & Sàn chống va đập mềm',
+      'Pain-free biofilm removal + digital cavity screening':
+        'Làm sạch mảng bám không đau & Quét khoang miệng 3D kỹ thuật số',
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',

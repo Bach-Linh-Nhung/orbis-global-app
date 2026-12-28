@@ -199,10 +199,32 @@ export const ExplorePage: React.FC = () => {
     }
   };
 
-  const handleImageSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSearch = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
     const fname = file.name.toLowerCase();
+
+    // Try native BarcodeDetector if available for real QR scanning
+    const BarcodeDetectorCtor = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (img: ImageBitmap) => Promise<Array<{ rawValue?: string }>> } }).BarcodeDetector;
+    if (BarcodeDetectorCtor) {
+      try {
+        const bitmap = await createImageBitmap(file);
+        const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+        const codes = await detector.detect(bitmap);
+        bitmap.close?.();
+        const raw = codes?.[0]?.rawValue?.trim();
+        if (raw) {
+          setQuery(raw);
+          setVisualHint(`QR: ${raw}`);
+          notify(isVi ? `Đã quét mã QR: ${raw}` : `QR detected: ${raw}`, 'success');
+          return;
+        }
+      } catch {
+        // Fall through to honest feedback below
+      }
+    }
+
     let inferredCat = 'all';
     if (/(spa|massage|onsen|wellness)/.test(fname)) inferredCat = 'spa';
     else if (/(hotel|resort|room|ryokan)/.test(fname)) inferredCat = 'hotels';
@@ -212,9 +234,18 @@ export const ExplorePage: React.FC = () => {
     else if (/(clinic|dental|doctor)/.test(fname)) inferredCat = 'healthcare';
     else if (/(hair|salon|nail|beauty)/.test(fname)) inferredCat = 'beauty';
     else if (/(food|sushi|coffee|dinner)/.test(fname)) inferredCat = 'dining';
-    if (inferredCat !== 'all') setSelectedCategory(inferredCat);
-    setVisualHint(file.name);
-    e.target.value = '';
+    if (inferredCat !== 'all') {
+      setSelectedCategory(inferredCat);
+      setVisualHint(file.name);
+    } else {
+      setVisualHint(null);
+      notify(
+        isVi
+          ? 'Không tìm thấy mã QR trong ảnh. Vui lòng nhập từ khóa hoặc dùng Trợ lý AI để tìm địa điểm.'
+          : 'No QR code detected in image. Please type keywords or use AI Concierge.',
+        'info'
+      );
+    }
   };
 
   const refLat = userCoords?.lat ?? activeCity?.lat ?? 10.7769;

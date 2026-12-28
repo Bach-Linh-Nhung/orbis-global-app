@@ -141,11 +141,7 @@ export const TranslatableText: React.FC<TranslatableTextProps> = ({
               </>
             )}
           </button>
-          {showTranslated && provider && provider !== 'identity' && provider !== 'offline-passthrough' && provider !== 'orbis-vi-curated' && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">
-              {provider}
-            </span>
-          )}
+
         </div>
       )}
     </div>

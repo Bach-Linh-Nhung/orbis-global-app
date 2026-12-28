@@ -145,7 +145,7 @@ export const MapExplorerPage: React.FC = () => {
           }
         });
 
-        const placedPoints: Array<{ x: number; y: number }> = [];
+        const placedBoxes: Array<{ left: number; right: number; top: number; bottom: number }> = [];
         const localizeRegion = (lbl: string) => {
           if (selectedLang === 'vi') {
             if (lbl === 'Europe') return 'Châu Âu';
@@ -170,20 +170,51 @@ export const MapExplorerPage: React.FC = () => {
           const avgLat = group.reduce((s, b) => s + b.lat, 0) / group.length;
           const avgLng = group.reduce((s, b) => s + b.lng, 0) / group.length;
           const pt = map.latLngToContainerPoint([avgLat, avgLng]);
+          const displayLabel = localizeRegion(label);
+          const estW = isNarrow ? Math.max(78, displayLabel.length * 7.2 + 34) : 112;
+          const estH = 30;
+          const baseAnchorX = isNarrow ? Math.round(estW / 2) : 50;
+          let anchorX = baseAnchorX;
           let anchorY = 15;
-          for (const prev of placedPoints) {
-            if (Math.abs(pt.x - prev.x) < (isNarrow ? 82 : 96) && Math.abs(pt.y - anchorY - prev.y) < 26) {
-              anchorY = anchorY <= 15 ? -16 : anchorY + 26;
+          const pad = isNarrow ? 8 : 6;
+          const overlaps = (ax: number, ay: number) => {
+            const left = pt.x - ax;
+            const right = left + estW;
+            const top = pt.y - ay;
+            const bottom = top + estH;
+            return placedBoxes.some(
+              (b) => !(right + pad <= b.left || left >= b.right + pad || bottom + pad <= b.top || top >= b.bottom + pad)
+            );
+          };
+          const candidates: Array<[number, number]> = [
+            [baseAnchorX, 15],
+            [baseAnchorX, -24],
+            [baseAnchorX, 54],
+            [baseAnchorX, -62],
+            [baseAnchorX, 92],
+            [baseAnchorX, -100],
+            [baseAnchorX + 34, -24],
+            [baseAnchorX - 34, -62],
+          ];
+          for (const [cx, cy] of candidates) {
+            if (!overlaps(cx, cy)) {
+              anchorX = cx;
+              anchorY = cy;
+              break;
             }
           }
-          placedPoints.push({ x: pt.x, y: pt.y - anchorY });
-          const displayLabel = localizeRegion(label);
+          placedBoxes.push({
+            left: pt.x - anchorX,
+            right: pt.x - anchorX + estW,
+            top: pt.y - anchorY,
+            bottom: pt.y - anchorY + estH,
+          });
           if (group.length > 1) {
             const clusterIcon = L.divIcon({
               className: 'orbis-cluster-pin',
               html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:5px;background:#09090B;color:#F6E3B4;padding:${isNarrow ? '3px 8px' : '5px 11px'};border-radius:999px;font-weight:800;font-size:${isNarrow ? '10px' : '11px'};white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,0.35);border:2px solid #D4AF37;"><span>${displayLabel}</span><span style="background:#D4AF37;color:#09090B;border-radius:999px;padding:1px 6px;font-size:10px;">${group.length}</span></div>`,
               iconSize: [0, 0],
-              iconAnchor: [isNarrow ? 40 : 50, anchorY],
+              iconAnchor: [anchorX, anchorY],
             });
             const marker = L.marker([avgLat, avgLng], { icon: clusterIcon }).addTo(layer);
             marker.on('click', () => {
