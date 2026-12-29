@@ -883,3 +883,34 @@ test('15. ORB-01/02/03 Aura Multi-Currency (JPY / 万越南盾), No-Diacritic VN
   assert.equal(fakeName.status, 200);
   assert.ok(fakeName.data.recommendations.every((r) => r.exactMatch === false));
 });
+
+test('16. ORB-10/11 Aura No-Diacritic Q1 1500k Parity & Education Level Matching (Tiểu học)', async () => {
+  // ORB-10: "spa Q1 re duoi 1500k" must NOT treat "Q1 re duoi 1500k" as proper name -> Sen exactMatch === true
+  const q1NoDiac = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'spa Q1 re duoi 1500k', targetLang: 'vi' }),
+  });
+  assert.equal(q1NoDiac.status, 200);
+  assert.ok(q1NoDiac.data.extractedIntent.budget.includes('1.500.000 VND'));
+  const senNoDiac = q1NoDiac.data.recommendations.find((r) => r.business.slug.includes('sen-botanical'));
+  assert.ok(senNoDiac);
+  assert.equal(senNoDiac.exactMatch, true);
+
+  // Parity with accented query
+  const q1Accented = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'spa Quận 1 rẻ dưới 1500k', targetLang: 'vi' }),
+  });
+  assert.equal(q1Accented.status, 200);
+  const senAcc = q1Accented.data.recommendations.find((r) => r.business.slug.includes('sen-botanical'));
+  assert.ok(senAcc && senAcc.exactMatch === true);
+
+  // ORB-11: "Tìm trường tiểu học tại London" must NOT mark Bloomsbury (Teens 14+ & Adults) as exactMatch
+  const elem = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm trường tiểu học tại London', targetLang: 'vi' }),
+  });
+  assert.equal(elem.status, 200);
+  assert.ok(elem.data.recommendations.every((r) => r.exactMatch === false));
+  assert.ok(elem.data.recommendations.some((r) => r.reasons.some((rs) => rs.includes('Không khớp cấp học'))));
+});

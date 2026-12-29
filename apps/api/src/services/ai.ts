@@ -511,14 +511,46 @@ export async function runAuraConcierge(params: {
   // Extract explicit certification (e.g. ISO 99999, JCI, AAHA) or explicit proper-name/code constraint
   const certMatchToken = originalQuery.match(/\b(ISO\s*[-]?\s*\d+|JCI|AAHA|CIDESCO|TUV\s*SUD)\b/i)?.[1]?.trim() || null;
   const nonBudgetCodeMatch = originalQuery
-    .replace(/(?:tối đa|toi da|dưới|duoi|under|below|ngân sách|budget|予算|예산|预算)\s*[\d.,]+\s*(?:万|만|k|triệu|tr|m|vnd|jpy|krw|usd)?/gi, ' ')
+    .replace(/(?:tối đa|toi da|dưới|duoi|under|below|ngân sách|ngan sach|budget|予算|예산|预算)\s*[\d.,]+\s*(?:万|만|千|k|nghìn|nghin|ngàn|ngan|triệu|trieu|tr|m)?\s*(?:vnd|vnđ|đồng|dong|đ|越南盾|jpy|円|¥|krw|원|₩|eur|€|gbp|£|thb|฿|sgd|aed|usd|\$)?/gi, ' ')
     .match(/\b(\d{4,})\b/);
   const explicitNumericCode = nonBudgetCodeMatch?.[1] && !certMatchToken?.includes(nonBudgetCodeMatch[1]) ? nonBudgetCodeMatch[1] : null;
-  const properPhraseMatch = originalQuery.match(/(?:nhà hàng|quán|nha khoa|phòng khám|spa|khách sạn|restaurant|clinic|hotel)\s+([A-ZÀ-Ỹ][A-Za-zÀ-ỹ0-9\s]{6,40}?)(?:\s+(?:ở|tại|in|at|dưới|under|có|with)\b|$)/);
+  const cleanedForProper = originalQuery
+    .replace(/(?:tối đa|toi da|dưới|duoi|under|below|ngân sách|ngan sach|budget|予算|예산|预算)\s*[\d.,]+\s*(?:万|만|千|k|nghìn|nghin|ngàn|ngan|triệu|trieu|tr|m)?\s*(?:vnd|vnđ|đồng|dong|đ|越南盾|jpy|円|¥|krw|원|₩|eur|€|gbp|£|thb|฿|sgd|aed|usd|\$)?/gi, ' ')
+    .replace(/\b(?:quận|quan|q\.?|district)\s*\d+\b/gi, ' ')
+    .replace(/\b(?:rẻ|re|giá rẻ|gia re|tốt|tot|uy tín|uy tin|ngon|đẹp|dep|gần đây|gan day|cheap|affordable|best|good|top)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const properPhraseMatch = cleanedForProper.match(/(?:nhà hàng|nha hang|quán|quan|nha khoa|phòng khám|phong kham|spa|khách sạn|khach san|restaurant|clinic|hotel)\s+([A-ZÀ-Ỹ][A-Za-zÀ-ỹ0-9\s]{5,40}?)(?:\s+(?:ở|o|tại|tai|in|at|có|co|with)\b|$)/);
   const requestedProperName =
-    properPhraseMatch?.[1] && !/(sài gòn|sai gon|hồ chí minh|ho chi minh|hà nội|ha noi|tokyo|seoul|singapore|dubai|paris|london|new york|quận|district)/i.test(properPhraseMatch[1])
+    properPhraseMatch?.[1] && !/(sài gòn|sai gon|hồ chí minh|ho chi minh|hà nội|ha noi|tokyo|seoul|singapore|dubai|paris|london|new york|quận|quan|district|tphcm|hcmc)/i.test(properPhraseMatch[1])
       ? properPhraseMatch[1].trim()
       : null;
+
+  // Detect specific education level / age-group constraint (ORB-11)
+  const EDU_LEVEL_RULES: Array<{ rx: RegExp; matchRx: RegExp; viLabel: string; enLabel: string }> = [
+    {
+      rx: /(tiểu học|tieu hoc|cấp 1|cap 1|elementary|primary school|grade\s*[1-5]|小学校|초등학교|小学)/i,
+      matchRx: /(elementary|primary\s+school|tiểu học|tieu hoc|ages?\s*[6-9]|grade\s*[1-5])/i,
+      viLabel: 'Tiểu học',
+      enLabel: 'Elementary / Primary School',
+    },
+    {
+      rx: /(mầm non|mam non|mẫu giáo|mau giao|kindergarten|preschool|幼稚園|유치원|幼儿园)/i,
+      matchRx: /(kindergarten|preschool|mầm non|mẫu giáo|toddler|ages?\s*[1-5])/i,
+      viLabel: 'Mầm non',
+      enLabel: 'Preschool / Kindergarten',
+    },
+    {
+      rx: /(đại học|dai hoc|university|college|bachelor|master|大学|대학교)/i,
+      matchRx: /(university|college|bachelor|master|đại học)/i,
+      viLabel: 'Đại học',
+      enLabel: 'University / College',
+    },
+  ];
+  const requestedEduLevel = EDU_LEVEL_RULES.find((e) => e.rx.test(originalQuery) || e.rx.test(strippedQuery)) || null;
+  if (requestedEduLevel && !matchedCategories.includes('education')) {
+    matchedCategories.push('education');
+  }
 
   // Direct native multilingual keyword matching (never depends solely on external MT!)
   if (/(nha khoa|phòng khám|phong kham|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|dentiste|dentista|zahnarzt|طبيب أسنان|ทันตกรรม|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('healthcare')) {
@@ -731,6 +763,15 @@ export async function runAuraConcierge(params: {
       const missingLabel = requestedProperName || explicitNumericCode || '';
       reasons.unshift(isVi ? `Không khớp tên riêng yêu cầu (${missingLabel})` : `Does not match requested name (${missingLabel})`);
     }
+    const eduLevelMatched = !requestedEduLevel || requestedEduLevel.matchRx.test(haystack);
+    if (!eduLevelMatched && requestedEduLevel) {
+      score -= 35;
+      reasons.unshift(
+        isVi
+          ? `Không khớp cấp học yêu cầu (${requestedEduLevel.viLabel})`
+          : `Does not match requested level (${requestedEduLevel.enLabel})`
+      );
+    }
     let keywordMatches = 0;
     for (const term of queryTerms) {
       if (haystack.includes(term)) {
@@ -778,7 +819,7 @@ export async function runAuraConcierge(params: {
 
     const budgetMatch = maxBudgetUsd === null || Number(row.avg_spend_usd || 0) <= maxBudgetUsd;
     const cityMatch = !requestedUnsupportedCity && (!effectiveCityId || row.city_id === effectiveCityId);
-    const exactMatch = cityMatch && districtMatch && verticalMatch && budgetMatch && certVerified && properNameMatched;
+    const exactMatch = cityMatch && districtMatch && verticalMatch && budgetMatch && certVerified && properNameMatched && eduLevelMatched;
 
     return {
       business: {

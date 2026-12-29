@@ -247,6 +247,12 @@ export const LegalPage: React.FC = () => {
                 <strong>Quy tắc cộng đồng trung thực:</strong> Nghiêm cấm đánh giá giả mạo (fake review), spam liên kết, vu khống hoặc quảng cáo trá hình không công khai. Hệ thống AI chống gian lận sẽ tự động cách ly nội dung vi phạm.
               </p>
             </>
+          ) : selectedLang !== 'en' && !showOriginal ? (
+            <div className="space-y-3">
+              <TranslatableText sourceLang="en" compact allowAuto text="Marketplace Intermediary Role: ORBIS operates as a multi-vertical local discovery, reservation, and commerce platform connecting consumers with independent verified merchants across dining, hospitality, wellness, healthcare, automotive, home services, and lifestyle verticals." />
+              <TranslatableText sourceLang="en" compact allowAuto text="Anytime Unused Voucher Refund Guarantee: Unused group-buy vouchers purchased through ORBIS may be refunded instantly prior to on-site QR redemption. Merchant disputes can be escalated directly to Trust & Safety from Profile > Orders." />
+              <TranslatableText sourceLang="en" compact allowAuto text="Authentic Community Conduct: Paid fake reviews, brigading, spam links, or undisclosed commercial promotions are strictly prohibited and subject to automated AI Anti-Fraud quarantine and account suspension." />
+            </div>
           ) : (
             <>
               <p>
@@ -275,6 +281,11 @@ export const LegalPage: React.FC = () => {
                 <strong>Quyền của chủ thể dữ liệu theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực từ 01/01/2026) &amp; GDPR:</strong> Bạn có quyền yêu cầu xem, tải toàn bộ bản sao dữ liệu cá nhân (hồ sơ, lịch đặt, đơn hàng, đánh giá, check-in) hoặc yêu cầu xóa/ẩn danh tài khoản ngay lập tức bên dưới.
               </p>
             </>
+          ) : selectedLang !== 'en' && !showOriginal ? (
+            <div className="space-y-3">
+              <TranslatableText sourceLang="en" compact allowAuto text="Data Minimized & Protected: Passwords are salted and hashed with cryptographic scrypt; session tokens use signed HS256 JWT; payment cards are processed exclusively via PCI-DSS Level 1 gateways (Stripe) without raw card storage on ORBIS servers." />
+              <TranslatableText sourceLang="en" compact allowAuto text="Your GDPR / PDPA / Law 91/2025/QH15 Rights: You may download a complete machine-readable copy of your personal profile, bookings, orders, reviews, and check-ins, or request immediate self-service account anonymization below." />
+            </div>
           ) : (
             <>
               <p>
@@ -325,6 +336,11 @@ export const LegalPage: React.FC = () => {
                 <strong>Gói SaaS & Quảng cáo tự nguyện:</strong> Niêm yết cơ bản hoàn toàn miễn phí. Các gói Business Pro, Enterprise, quảng cáo CPC và Lead CPL đều có bảng thống kê hiệu quả theo thời gian thực.
               </p>
             </>
+          ) : selectedLang !== 'en' && !showOriginal ? (
+            <div className="space-y-3">
+              <TranslatableText sourceLang="en" compact allowAuto text="Transparent Settlement Policy: Standard O2O Voucher & Instant Pay transactions follow transparent platform settlement terms set out in each commercial partner agreement. When a conversion originates from a Creator Moments referral link, creator attribution is funded from the platform settlement share — with zero extra cost to the Merchant." />
+              <TranslatableText sourceLang="en" compact allowAuto text="Merchant SaaS & Optional Promotions: Starter listings are free. Optional Business Pro, Enterprise SaaS plans, CPC Sponsored Ads, and high-ticket CPL Leads are billed transparently with real-time ROI dashboards." />
+            </div>
           ) : (
             <>
               <p>
@@ -350,6 +366,11 @@ export const LegalPage: React.FC = () => {
                 <strong>AI có giải thích & Giới hạn ngành nhạy cảm:</strong> Mọi bản tóm tắt AI đều hiển thị chỉ số tin cậy, tỷ lệ tích cực/trung lập và nút báo cáo sai sót. Với nhóm ngành Y tế/Nha khoa/Thẩm mỹ, AI chỉ tổng hợp thông tin cơ sở niêm yết và không thay thế chẩn đoán của bác sĩ có chứng chỉ hành nghề.
               </p>
             </>
+          ) : selectedLang !== 'en' && !showOriginal ? (
+            <div className="space-y-3">
+              <TranslatableText sourceLang="en" compact allowAuto text="Strict Organic vs. Sponsored Separation: Paid Sponsored placements are always labeled explicitly and strictly excluded from organic ratings, Must-Visit Rankings, and Orbis Aura AI recommendations." />
+              <TranslatableText sourceLang="en" compact allowAuto text="Explainable AI & Human Override: Every AI review consensus displays sentiment breakdowns, confidence scores, and a 1-click Report Inaccuracy control reviewed by Trust & Safety staff." />
+            </div>
           ) : (
             <>
               <p>

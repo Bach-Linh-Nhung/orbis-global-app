@@ -265,17 +265,34 @@ export const AuraAiModal: React.FC = () => {
                         <span>· {isVi && rec.business.city_id === 'city_hcmc' ? 'TP. Hồ Chí Minh' : rec.business.city_name}</span>
                       </div>
                       <div data-no-translate="true" className="mt-1 text-xs font-bold text-rose-600 dark:text-rose-400 tabular-nums">
-                        {price(rec.business.avg_spend_usd)} {isVi ? '/ người' : ''}
+                        {price(rec.business.avg_spend_usd)}{' '}
+                        <span className="font-normal text-[11px] text-slate-500 dark:text-stone-400">
+                          {rec.business.category_slug === 'hotels'
+                            ? ({ vi: '/ đêm', ja: '/泊', ko: '/박', zh: '/晚', fr: '/ nuit', es: '/ noche', de: '/ Nacht', ar: '/ ليلة', th: '/ คืน' }[selectedLang] || '/ night')
+                            : rec.business.category_slug === 'kids_parks' || rec.business.category_slug === 'entertainment'
+                              ? ({ vi: '/ vé', ja: '/枚', ko: '/매', zh: '/张', fr: '/ billet', es: '/ entrada', de: '/ Ticket', ar: '/ تذكرة', th: '/ ใบ' }[selectedLang] || '/ ticket')
+                              : ({ vi: '/ người', ja: '/名', ko: '/인', zh: '/人', fr: '/ pers.', es: '/ pers.', de: '/ Pers.', ar: '/ شخص', th: '/ ท่าน' }[selectedLang] || '/ guest')}
+                        </span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-2">
-                        {rec.reasons.map((r, i) => (
-                          <span
-                            key={i}
-                            className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-medium"
-                          >
-                            ✓ {r}
-                          </span>
-                        ))}
+                        {rec.reasons.map((r, i) => {
+                          const isUnverified = /(chưa xác minh|unverified)/i.test(r);
+                          const isMismatch = /(không khớp|khác thành phố|khác quận|ngoài ngân sách|does not match|different|above budget|予算超過|예산 초과|超出预算|hors budget)/i.test(r);
+                          const badgeCls = isUnverified
+                            ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                            : isMismatch
+                              ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
+                              : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300';
+                          const prefix = isUnverified ? '? ' : isMismatch ? '✕ ' : '✓ ';
+                          return (
+                            <span
+                              key={i}
+                              className={`text-[11px] px-2 py-0.5 rounded-md font-medium ${badgeCls}`}
+                            >
+                              {prefix}{r}
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   </Link>

@@ -252,20 +252,40 @@ export const MapExplorerPage: React.FC = () => {
         return;
       }
 
-      // Detailed City View: individual crisp pins
+      // Detailed City View: individual crisp pins with anti-overlap screen-space anchor staggering
       markersByIdRef.current = {};
+      const placedPoints: Array<{ x: number; y: number }> = [];
+      const ANCHOR_OFFSETS: Array<[number, number]> = [
+        [52, 14],
+        [52, -16],
+        [52, 42],
+        [-10, 14],
+        [105, 14],
+      ];
       items.forEach((biz) => {
         const isActive = biz.id === activeId;
-        const shortName = biz.name.split('—')[0].trim().slice(0, 18);
+        const shortName = biz.name.split('—')[0].trim().slice(0, 14);
+        const pt = map.latLngToLayerPoint([biz.lat, biz.lng]);
+        let chosenAnchor = ANCHOR_OFFSETS[0];
+        for (const candidate of ANCHOR_OFFSETS) {
+          const cx = pt.x - candidate[0] + 52;
+          const cy = pt.y - candidate[1] + 14;
+          const collides = placedPoints.some((p) => Math.abs(p.x - cx) < 105 && Math.abs(p.y - cy) < 28);
+          if (!collides) {
+            chosenAnchor = candidate;
+            placedPoints.push({ x: cx, y: cy });
+            break;
+          }
+        }
         const icon = L.divIcon({
           className: 'orbis-map-pin',
-          html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:4px;background:${isActive ? '#E11D48' : '#09090B'};color:#fff;padding:4px 10px;border-radius:999px;font-weight:700;font-size:11px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.3);border:2px solid ${isActive ? '#F6E3B4' : '#fff'};">★ ${Number(biz.rating).toFixed(1)} · ${shortName}</div>`,
+          html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:4px;background:${isActive ? '#E11D48' : '#09090B'};color:#fff;padding:3px 8px;border-radius:999px;font-weight:700;font-size:10.5px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:2px solid ${isActive ? '#F6E3B4' : '#fff'};pointer-events:auto;">★ ${Number(biz.rating).toFixed(1)} · ${shortName}</div>`,
           iconSize: [0, 0],
-          iconAnchor: [55, 14],
+          iconAnchor: chosenAnchor,
         });
         const marker = L.marker([biz.lat, biz.lng], {
           icon,
-          zIndexOffset: isActive ? 1000 : 0,
+          zIndexOffset: isActive ? 1000 : 10,
         }).addTo(layer);
         markersByIdRef.current[biz.id] = marker;
         const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}`;

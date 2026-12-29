@@ -137,18 +137,19 @@ const BOOKING_UI_BY_LANG: Record<string, {
   date: string; time: string; notes: string; estTotal: string; fixedPkg: string;
   perNight: string; pay: string; billAmount: string; indicativeFx: string;
   liveWait: string; takeTicket: string; pastDateErr: string; invalidBillErr: string;
-  branchLabel: string; confirmedPrefix: string;
+  branchLabel: string; confirmedPrefix: string; pkgLabel: string; avgSuffix: string; svcLabel: string;
+  nightSingle: string; nightPlural: string; ticketSingle: string; ticketPlural: string; guestSingle: string; guestPlural: string;
 }> = {
-  vi: { date: 'Ngày', time: 'Giờ', notes: 'Ghi chú', estTotal: 'Tổng dự kiến:', fixedPkg: 'Giá trọn gói / lượt', perNight: 'Giá theo đêm / gói', pay: 'Thanh toán', billAmount: 'Số tiền hóa đơn', indicativeFx: 'mang tính tham khảo · Cổng thanh toán sẽ trừ bằng USD', liveWait: 'Chờ hiện tại ~12 phút', takeTicket: 'Lấy số xếp hàng', pastDateErr: 'Không thể chọn ngày trong quá khứ.', invalidBillErr: 'Vui lòng nhập số tiền hợp lệ lớn hơn 0.', branchLabel: 'Chi nhánh:', confirmedPrefix: 'Đã xác nhận! Mã:' },
-  en: { date: 'Date', time: 'Time', notes: 'Notes', estTotal: 'Est. total:', fixedPkg: 'Fixed package / visit', perNight: 'Rate per night / package', pay: 'Pay', billAmount: 'Bill amount', indicativeFx: 'is indicative · Checkout settles in USD', liveWait: 'Live Wait ~12 min', takeTicket: 'Take Ticket', pastDateErr: 'Past dates are not allowed.', invalidBillErr: 'Please enter a valid bill amount greater than 0.', branchLabel: 'Branch:', confirmedPrefix: 'Confirmed! Code:' },
-  ja: { date: '日付', time: '時間', notes: '備考', estTotal: '合計目安:', fixedPkg: '定額プラン / 回', perNight: '1泊 / プラン料金', pay: '支払う', billAmount: '請求金額', indicativeFx: 'は参考表示です · 決済はUSDで行われます', liveWait: '現在の待ち時間 約12分', takeTicket: '整理券を発券', pastDateErr: '過去の日付は選択できません。', invalidBillErr: '0より大きい有効な金額を入力してください。', branchLabel: '支店:', confirmedPrefix: '予約確定！予約番号:' },
-  ko: { date: '날짜', time: '시간', notes: '메모', estTotal: '예상 합계:', fixedPkg: '정액 패키지 / 회', perNight: '1박 / 패키지 요금', pay: '결제하기', billAmount: '결제 금액', indicativeFx: '표시는 참고용입니다 · 결제는 USD로 진행됩니다', liveWait: '현재 대기 약 12분', takeTicket: '대기표 발급', pastDateErr: '과거 날짜는 선택할 수 없습니다.', invalidBillErr: '0보다 큰 유효한 금액을 입력하세요.', branchLabel: '지점:', confirmedPrefix: '예약 확정! 코드:' },
-  zh: { date: '日期', time: '时间', notes: '备注', estTotal: '预计总计:', fixedPkg: '固定套餐 / 次', perNight: '每晚 / 套餐价格', pay: '立即支付', billAmount: '账单金额', indicativeFx: '仅供参考 · 实际结算以 USD 为准', liveWait: '当前预计等待 ~12 分钟', takeTicket: '在线取号', pastDateErr: '不能选择过去的日期。', invalidBillErr: '请输入大于 0 的有效金额。', branchLabel: '分店:', confirmedPrefix: '已确认！预订码:' },
-  fr: { date: 'Date', time: 'Heure', notes: 'Notes', estTotal: 'Total est. :', fixedPkg: 'Forfait / visite', perNight: 'Tarif / nuit ou forfait', pay: 'Payer', billAmount: 'Montant de l’addition', indicativeFx: 'indicatif · Le paiement est réglé en USD', liveWait: 'Attente estimée ~12 min', takeTicket: 'Prendre un ticket', pastDateErr: 'Les dates passées ne sont pas autorisées.', invalidBillErr: 'Veuillez saisir un montant valide supérieur à 0.', branchLabel: 'Succursale :', confirmedPrefix: 'Confirmé ! Code :' },
-  es: { date: 'Fecha', time: 'Hora', notes: 'Notas', estTotal: 'Total est.:', fixedPkg: 'Paquete fijo / visita', perNight: 'Tarifa por noche / paquete', pay: 'Pagar', billAmount: 'Importe de la cuenta', indicativeFx: 'es orientativo · El cobro se realiza en USD', liveWait: 'Espera actual ~12 min', takeTicket: 'Tomar turno', pastDateErr: 'No se permiten fechas pasadas.', invalidBillErr: 'Ingrese un importe válido mayor que 0.', branchLabel: 'Sucursal:', confirmedPrefix: '¡Confirmado! Código:' },
-  de: { date: 'Datum', time: 'Uhrzeit', notes: 'Hinweise', estTotal: 'Geschätzte Summe:', fixedPkg: 'Festpreis-Paket / Besuch', perNight: 'Preis pro Nacht / Paket', pay: 'Bezahlen', billAmount: 'Rechnungsbetrag', indicativeFx: 'ist unverbindlich · Abrechnung erfolgt in USD', liveWait: 'Aktuelle Wartezeit ~12 Min.', takeTicket: 'Ticket ziehen', pastDateErr: 'Vergangene Daten sind nicht zulässig.', invalidBillErr: 'Bitte geben Sie einen gültigen Betrag größer als 0 ein.', branchLabel: 'Filiale:', confirmedPrefix: 'Bestätigt! Code:' },
-  ar: { date: 'التاريخ', time: 'الوقت', notes: 'ملاحظات', estTotal: 'الإجمالي التقديري:', fixedPkg: 'باقة ثابتة / زيارة', perNight: 'السعر لكل ليلة / باقة', pay: 'ادفع', billAmount: 'مبلغ الفاتورة', indicativeFx: 'استرشادي · تتم التسوية بالدولار USD', liveWait: 'الانتظار الحالي ~12 دقيقة', takeTicket: 'احصل على تذكرة', pastDateErr: 'لا يُسمح باختيار تواريخ ماضية.', invalidBillErr: 'يرجى إدخال مبلغ صحيح أكبر من 0.', branchLabel: 'الفرع:', confirmedPrefix: 'تم التأكيد! الرمز:' },
-  th: { date: 'วันที่', time: 'เวลา', notes: 'หมายเหตุ', estTotal: 'ยอดรวมโดยประมาณ:', fixedPkg: 'แพ็กเกจเหมาจ่าย / ครั้ง', perNight: 'ราคาต่อคืน / แพ็กเกจ', pay: 'ชำระเงิน', billAmount: 'ยอดบิล', indicativeFx: 'เป็นราคาอ้างอิง · ระบบชำระเงินเป็น USD', liveWait: 'รอคิวประมาณ ~12 นาที', takeTicket: 'รับบัตรคิว', pastDateErr: 'ไม่สามารถเลือกวันที่ผ่านมาแล้วได้', invalidBillErr: 'กรุณากรอกจำนวนเงินที่มากกว่า 0', branchLabel: 'สาขา:', confirmedPrefix: 'ยืนยันแล้ว! รหัส:' },
+  vi: { date: 'Ngày', time: 'Giờ', notes: 'Ghi chú', estTotal: 'Tổng dự kiến:', fixedPkg: 'Giá trọn gói / lượt', perNight: 'Giá theo đêm / gói', pay: 'Thanh toán', billAmount: 'Số tiền hóa đơn', indicativeFx: 'mang tính tham khảo · Cổng thanh toán sẽ trừ bằng USD', liveWait: 'Chờ hiện tại ~12 phút', takeTicket: 'Lấy số xếp hàng', pastDateErr: 'Không thể chọn ngày trong quá khứ.', invalidBillErr: 'Vui lòng nhập số tiền hợp lệ lớn hơn 0.', branchLabel: 'Chi nhánh:', confirmedPrefix: 'Đã xác nhận! Mã:', pkgLabel: 'Giá gói:', avgSuffix: '/ người (TB)', svcLabel: 'Dịch vụ / Gói', nightSingle: 'đêm', nightPlural: 'đêm', ticketSingle: 'vé', ticketPlural: 'vé', guestSingle: 'khách', guestPlural: 'khách' },
+  en: { date: 'Date', time: 'Time', notes: 'Notes', estTotal: 'Est. total:', fixedPkg: 'Fixed package / visit', perNight: 'Rate per night / package', pay: 'Pay', billAmount: 'Bill amount', indicativeFx: 'is indicative · Checkout settles in USD', liveWait: 'Live Wait ~12 min', takeTicket: 'Take Ticket', pastDateErr: 'Past dates are not allowed.', invalidBillErr: 'Please enter a valid bill amount greater than 0.', branchLabel: 'Branch:', confirmedPrefix: 'Confirmed! Code:', pkgLabel: 'Package:', avgSuffix: 'avg', svcLabel: 'Service / Package', nightSingle: 'night', nightPlural: 'nights', ticketSingle: 'ticket', ticketPlural: 'tickets', guestSingle: 'guest', guestPlural: 'guests' },
+  ja: { date: '日付', time: '時間', notes: '備考', estTotal: '合計目安:', fixedPkg: '定額プラン / 回', perNight: '1泊 / プラン料金', pay: '支払う', billAmount: '請求金額', indicativeFx: 'は参考表示です · 決済はUSDで行われます', liveWait: '現在の待ち時間 約12分', takeTicket: '整理券を発券', pastDateErr: '過去の日付は選択できません。', invalidBillErr: '0より大きい有効な金額を入力してください。', branchLabel: '支店:', confirmedPrefix: '予約確定！予約番号:', pkgLabel: 'プラン料金:', avgSuffix: '平均', svcLabel: 'サービス / プラン', nightSingle: '泊', nightPlural: '泊', ticketSingle: '枚', ticketPlural: '枚', guestSingle: '名', guestPlural: '名' },
+  ko: { date: '날짜', time: '시간', notes: '메모', estTotal: '예상 합계:', fixedPkg: '정액 패키지 / 회', perNight: '1박 / 패키지 요금', pay: '결제하기', billAmount: '결제 금액', indicativeFx: '표시는 참고용입니다 · 결제는 USD로 진행됩니다', liveWait: '현재 대기 약 12분', takeTicket: '대기표 발급', pastDateErr: '과거 날짜는 선택할 수 없습니다.', invalidBillErr: '0보다 큰 유효한 금액을 입력하세요.', branchLabel: '지점:', confirmedPrefix: '예약 확정! 코드:', pkgLabel: '패키지:', avgSuffix: '평균', svcLabel: '서비스 / 패키지', nightSingle: '박', nightPlural: '박', ticketSingle: '매', ticketPlural: '매', guestSingle: '명', guestPlural: '명' },
+  zh: { date: '日期', time: '时间', notes: '备注', estTotal: '预计总计:', fixedPkg: '固定套餐 / 次', perNight: '每晚 / 套餐价格', pay: '立即支付', billAmount: '账单金额', indicativeFx: '仅供参考 · 实际结算以 USD 为准', liveWait: '当前预计等待 ~12 分钟', takeTicket: '在线取号', pastDateErr: '不能选择过去的日期。', invalidBillErr: '请输入大于 0 的有效金额。', branchLabel: '分店:', confirmedPrefix: '已确认！预订码:', pkgLabel: '套餐价:', avgSuffix: '均价', svcLabel: '服务 / 套餐', nightSingle: '晚', nightPlural: '晚', ticketSingle: '张', ticketPlural: '张', guestSingle: '位', guestPlural: '位' },
+  fr: { date: 'Date', time: 'Heure', notes: 'Notes', estTotal: 'Total est. :', fixedPkg: 'Forfait / visite', perNight: 'Tarif / nuit ou forfait', pay: 'Payer', billAmount: 'Montant de l’addition', indicativeFx: 'indicatif · Le paiement est réglé en USD', liveWait: 'Attente estimée ~12 min', takeTicket: 'Prendre un ticket', pastDateErr: 'Les dates passées ne sont pas autorisées.', invalidBillErr: 'Veuillez saisir un montant valide supérieur à 0.', branchLabel: 'Succursale :', confirmedPrefix: 'Confirmé ! Code :', pkgLabel: 'Forfait :', avgSuffix: 'moy.', svcLabel: 'Service / Forfait', nightSingle: 'nuit', nightPlural: 'nuits', ticketSingle: 'billet', ticketPlural: 'billets', guestSingle: 'personne', guestPlural: 'personnes' },
+  es: { date: 'Fecha', time: 'Hora', notes: 'Notas', estTotal: 'Total est.:', fixedPkg: 'Paquete fijo / visita', perNight: 'Tarifa por noche / paquete', pay: 'Pagar', billAmount: 'Importe de la cuenta', indicativeFx: 'es orientativo · El cobro se realiza en USD', liveWait: 'Espera actual ~12 min', takeTicket: 'Tomar turno', pastDateErr: 'No se permiten fechas pasadas.', invalidBillErr: 'Ingrese un importe válido mayor que 0.', branchLabel: 'Sucursal:', confirmedPrefix: '¡Confirmado! Código:', pkgLabel: 'Paquete:', avgSuffix: 'prom.', svcLabel: 'Servicio / Paquete', nightSingle: 'noche', nightPlural: 'noches', ticketSingle: 'entrada', ticketPlural: 'entradas', guestSingle: 'huésped', guestPlural: 'huéspedes' },
+  de: { date: 'Datum', time: 'Uhrzeit', notes: 'Hinweise', estTotal: 'Geschätzte Summe:', fixedPkg: 'Festpreis-Paket / Besuch', perNight: 'Preis pro Nacht / Paket', pay: 'Bezahlen', billAmount: 'Rechnungsbetrag', indicativeFx: 'ist unverbindlich · Abrechnung erfolgt in USD', liveWait: 'Aktuelle Wartezeit ~12 Min.', takeTicket: 'Ticket ziehen', pastDateErr: 'Vergangene Daten sind nicht zulässig.', invalidBillErr: 'Bitte geben Sie einen gültigen Betrag größer als 0 ein.', branchLabel: 'Filiale:', confirmedPrefix: 'Bestätigt! Code:', pkgLabel: 'Paket:', avgSuffix: 'Ø', svcLabel: 'Leistung / Paket', nightSingle: 'Nacht', nightPlural: 'Nächte', ticketSingle: 'Ticket', ticketPlural: 'Tickets', guestSingle: 'Gast', guestPlural: 'Gäste' },
+  ar: { date: 'التاريخ', time: 'الوقت', notes: 'ملاحظات', estTotal: 'الإجمالي التقديري:', fixedPkg: 'باقة ثابتة / زيارة', perNight: 'السعر لكل ليلة / باقة', pay: 'ادفع', billAmount: 'مبلغ الفاتورة', indicativeFx: 'استرشادي · تتم التسوية بالدولار USD', liveWait: 'الانتظار الحالي ~12 دقيقة', takeTicket: 'احصل على تذكرة', pastDateErr: 'لا يُسمح باختيار تواريخ ماضية.', invalidBillErr: 'يرجى إدخال مبلغ صحيح أكبر من 0.', branchLabel: 'الفرع:', confirmedPrefix: 'تم التأكيد! الرمز:', pkgLabel: 'الباقة:', avgSuffix: 'متوسط', svcLabel: 'الخدمة / الباقة', nightSingle: 'ليلة', nightPlural: 'ليالٍ', ticketSingle: 'تذكرة', ticketPlural: 'تذاكر', guestSingle: 'ضيف', guestPlural: 'ضيوف' },
+  th: { date: 'วันที่', time: 'เวลา', notes: 'หมายเหตุ', estTotal: 'ยอดรวมโดยประมาณ:', fixedPkg: 'แพ็กเกจเหมาจ่าย / ครั้ง', perNight: 'ราคาต่อคืน / แพ็กเกจ', pay: 'ชำระเงิน', billAmount: 'ยอดบิล', indicativeFx: 'เป็นราคาอ้างอิง · ระบบชำระเงินเป็น USD', liveWait: 'รอคิวประมาณ ~12 นาที', takeTicket: 'รับบัตรคิว', pastDateErr: 'ไม่สามารถเลือกวันที่ผ่านมาแล้วได้', invalidBillErr: 'กรุณากรอกจำนวนเงินที่มากกว่า 0', branchLabel: 'สาขา:', confirmedPrefix: 'ยืนยันแล้ว! รหัส:', pkgLabel: 'แพ็กเกจ:', avgSuffix: 'เฉลี่ย', svcLabel: 'บริการ / แพ็กเกจ', nightSingle: 'คืน', nightPlural: 'คืน', ticketSingle: 'ใบ', ticketPlural: 'ใบ', guestSingle: 'ท่าน', guestPlural: 'ท่าน' },
 };
 
 export const PlaceDetailPage: React.FC = () => {
@@ -1021,9 +1022,9 @@ export const PlaceDetailPage: React.FC = () => {
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs font-semibold tabular-nums">
-                    <span className="text-emerald-600">Positive {aiSummary.sentimentBreakdown.positive}%</span>
-                    <span className="text-stone-500">Neutral {aiSummary.sentimentBreakdown.neutral}%</span>
-                    <span className="text-rose-600">Critical {aiSummary.sentimentBreakdown.negative}%</span>
+                    <span className="text-emerald-600">{selectedLang === 'vi' ? 'Tích cực' : 'Positive'} {aiSummary.sentimentBreakdown.positive}%</span>
+                    <span className="text-stone-500">{selectedLang === 'vi' ? 'Trung lập' : 'Neutral'} {aiSummary.sentimentBreakdown.neutral}%</span>
+                    <span className="text-rose-600">{selectedLang === 'vi' ? 'Góp ý' : 'Critical'} {aiSummary.sentimentBreakdown.negative}%</span>
                   </div>
                   <div className="h-2 rounded-full overflow-hidden flex bg-stone-100 dark:bg-zinc-800">
                     <div className="bg-emerald-500" style={{ width: `${aiSummary.sentimentBreakdown.positive}%` }} />
@@ -1034,12 +1035,26 @@ export const PlaceDetailPage: React.FC = () => {
 
                 {Object.keys(aiSummary.dimensionAverages).length > 0 && (
                   <div className="grid grid-cols-3 gap-2">
-                    {Object.entries(aiSummary.dimensionAverages).map(([dim, val]) => (
-                      <div key={dim} className="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/60 text-center">
-                        <div className="text-[11px] text-stone-500">{dim}</div>
-                        <div className="text-base font-display font-extrabold text-stone-900 dark:text-white tabular-nums">{val}</div>
-                      </div>
-                    ))}
+                    {Object.entries(aiSummary.dimensionAverages).map(([dim, val]) => {
+                      const DIM_VI: Record<string, string> = {
+                        Cleanliness: 'Độ sạch sẽ',
+                        Location: 'Vị trí',
+                        Comfort: 'Thoải mái',
+                        Technique: 'Kỹ thuật',
+                        Atmosphere: 'Không gian',
+                        Value: 'Giá trị',
+                        Service: 'Dịch vụ',
+                        Food: 'Món ăn',
+                        Ambiance: 'Không gian',
+                        Quality: 'Chất lượng',
+                      };
+                      return (
+                        <div key={dim} className="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/60 text-center">
+                          <div className="text-[11px] text-stone-500">{selectedLang === 'vi' ? DIM_VI[dim] || dim : dim}</div>
+                          <div className="text-base font-display font-extrabold text-stone-900 dark:text-white tabular-nums">{val}</div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1075,6 +1090,14 @@ export const PlaceDetailPage: React.FC = () => {
                             .replace(/\bWood-Fired\b/g, 'Nấu bằng lửa củi')
                             .replace(/\bDate Night\b/g, 'Phù hợp hẹn hò')
                             .replace(/\bMust-Eat\b/g, 'Top Ẩm Thực')
+                            .replace(/\bMust-Stay\b/g, 'Đáng lưu trú')
+                            .replace(/\bRooftop Onsen\b/g, 'Onsen sân thượng')
+                            .replace(/\bOnsen\b/g, 'Suối khoáng Onsen')
+                            .replace(/\bSerene\b/g, 'Yên tĩnh thư thái')
+                            .replace(/\bLuxury\b/g, 'Sang trọng')
+                            .replace(/\bCleanliness\b/g, 'Độ sạch sẽ')
+                            .replace(/\bLocation\b/g, 'Vị trí')
+                            .replace(/\bComfort\b/g, 'Sự thoải mái')
                             .replace(/\bTechnique\b/g, 'Kỹ thuật trị liệu')
                             .replace(/\)\)+/g, ')');
                         };
@@ -1395,9 +1418,9 @@ export const PlaceDetailPage: React.FC = () => {
                 {(() => {
                   const selSvc = services.find((s) => s.id === selectedServiceId);
                   if (selSvc && selSvc.price_usd > 0) {
-                    return `${selectedLang === 'vi' ? 'Giá gói:' : 'Package:'} ${price(selSvc.price_usd)}`;
+                    return `${bUi.pkgLabel} ${price(selSvc.price_usd)}`;
                   }
-                  return `${price(business.avg_spend_usd)} ${selectedLang === 'vi' ? '/ người (TB)' : 'avg'}`;
+                  return `${price(business.avg_spend_usd)} ${bUi.avgSuffix}`;
                 })()}
               </span>
             </div>
@@ -1405,7 +1428,7 @@ export const PlaceDetailPage: React.FC = () => {
             {services.length > 0 && (
               <div>
                 <label data-no-translate="true" className="text-[11px] font-semibold text-stone-500 block mb-1">
-                  {selectedLang === 'vi' ? 'Dịch vụ / Gói' : 'Service / Package'}
+                  {bUi.svcLabel}
                 </label>
                 <select
                   value={selectedServiceId}
@@ -1421,17 +1444,17 @@ export const PlaceDetailPage: React.FC = () => {
                 {(() => {
                   const selSvc = services.find((s) => s.id === selectedServiceId);
                   if (!selSvc || selSvc.price_usd <= 0) return null;
-                  const isTicket = business.booking_flow === 'ticket_entry' || /(pass|ticket|vé)/i.test(selSvc.name);
-                  const isNightStay = business.booking_flow === 'room_stay';
-                  const isFixedPkg = isNightStay || (!isTicket && /(for 2|for 4|suite|consultation|tư vấn|khám|checkup|package|gói|bundle)/i.test(selSvc.name));
+                  const isTicket = business.booking_flow === 'ticket_entry' || /(day\s*pass|pass|ticket|vé|entry)/i.test(selSvc.name);
+                  const isNightStay = business.booking_flow === 'room_stay' && !isTicket;
+                  const isFixedPkg = !isTicket && !isNightStay && /(for 2|for 4|suite|consultation|tư vấn|khám|checkup|package|gói|bundle)/i.test(selSvc.name);
                   const unitLocal = getRoundedLocalAmount(selSvc.price_usd, selectedCurrency);
                   const safeGuests = Math.max(1, Number.isFinite(partySize) ? partySize : 1);
-                  const totalLocal = isNightStay ? unitLocal * safeGuests : isFixedPkg ? unitLocal : unitLocal * safeGuests;
+                  const totalLocal = isFixedPkg ? unitLocal : unitLocal * safeGuests;
                   const unitWord = isNightStay
-                    ? (selectedLang === 'vi' ? 'đêm' : selectedLang === 'ja' ? '泊' : selectedLang === 'fr' ? 'nuit(s)' : 'nights')
+                    ? (safeGuests === 1 ? bUi.nightSingle : bUi.nightPlural)
                     : isTicket
-                      ? (selectedLang === 'vi' ? 'vé' : 'tickets')
-                      : (selectedLang === 'vi' ? 'khách' : 'guests');
+                      ? (safeGuests === 1 ? bUi.ticketSingle : bUi.ticketPlural)
+                      : (safeGuests === 1 ? bUi.guestSingle : bUi.guestPlural);
                   return (
                     <div data-no-translate="true" className="mt-1.5 space-y-1 text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
                       {selectedBranch && (
@@ -1442,11 +1465,9 @@ export const PlaceDetailPage: React.FC = () => {
                       )}
                       <div className="flex items-center justify-between">
                         <span>
-                          {isNightStay
-                            ? `${safeGuests} ${unitWord} × ${formatLocalAmount(unitLocal, selectedCurrency)}`
-                            : isFixedPkg
-                              ? bUi.fixedPkg
-                              : `${safeGuests} ${unitWord} × ${formatLocalAmount(unitLocal, selectedCurrency)}`}
+                          {isFixedPkg
+                            ? bUi.fixedPkg
+                            : `${safeGuests} ${unitWord} × ${formatLocalAmount(unitLocal, selectedCurrency)}`}
                         </span>
                         <span className="font-bold text-rose-600 dark:text-rose-400">
                           {bUi.estTotal} {formatLocalAmount(totalLocal, selectedCurrency)}
