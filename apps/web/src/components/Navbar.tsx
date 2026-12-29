@@ -114,10 +114,10 @@ export const AppShell: React.FC<{
             </div>
           </div>
 
-          {/* Right: Compact Currency + Weather + Language (Visible on 390px Mobile too!) + Theme + App Frame / Profile */}
+          {/* Right: Compact Currency + Weather + Language (Visible on 320px/390px Mobile too!) + Theme + App Frame / Profile */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ms-auto">
-            <div data-no-translate="true" className="relative flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-[11px] font-bold text-stone-800 dark:text-stone-100 shrink-0">
-              <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-1 shrink-0" />
+            <div data-no-translate="true" className="relative flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-1.5 sm:px-2 py-1 text-[10.5px] sm:text-[11px] font-bold text-stone-800 dark:text-stone-100 shrink-0">
+              <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400 me-0.5 sm:me-1 shrink-0" />
               <span>{selectedCurrency}</span>
               <select
                 aria-label={({ vi: 'Tiền tệ', ko: '통화', ja: '通貨', zh: '货币', fr: 'Devise', es: 'Moneda', de: 'Währung', ar: 'العملة', th: 'สกุลเงิน' }[selectedLang] || 'Currency')}
@@ -142,8 +142,8 @@ export const AppShell: React.FC<{
               </span>
             )}
 
-            <div data-no-translate="true" className="relative flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-2 py-1 text-xs font-semibold text-stone-800 dark:text-stone-100 shrink-0">
-              <Globe className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 me-1 shrink-0" />
+            <div data-no-translate="true" className="relative flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 rounded-full px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold text-stone-800 dark:text-stone-100 shrink-0">
+              <Globe className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-stone-500 dark:text-stone-400 me-0.5 sm:me-1 shrink-0" />
               <span className="sm:hidden uppercase tracking-wide">{selectedLang}</span>
               <span className="hidden sm:inline truncate max-w-[92px]">
                 {selectedLang === 'ar'
@@ -205,7 +205,7 @@ export const AppShell: React.FC<{
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="px-3 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-[13px] font-semibold cursor-pointer"
+                className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-[11.5px] sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
               >
                 {t('signIn')}
               </button>

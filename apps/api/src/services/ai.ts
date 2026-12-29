@@ -371,46 +371,79 @@ export async function runAuraConcierge(params: {
     }
   }
 
-  // Extract budget preference (prefix OR postfix like "予算は500000 VND以内" / "예산은 500000 VND 이하" / "dưới 1.000.000 VND")
+  const stripVi = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D');
+  const strippedQuery = stripVi(originalQuery);
+  const strippedLower = strippedQuery.toLowerCase();
+
+  // Extract budget preference (prefix OR postfix, 10 languages, no-diacritics VN, 万/k/triệu, multi-currency)
   let maxPriceTier: number | null = null;
   let minPriceTier: number | null = null;
   let maxBudgetUsd: number | null = null;
   let parsedBudgetLabel: string | null = null;
-  const numBudgetPrefix = originalQuery.match(
-    /(?:tối đa|dưới|<=|under|max(?:imum)?|below|ngân sách|budget(?:\s+maximum)?|presupuesto(?:\s+máximo)?|höchstens|maximal|予算(?:は|上限)?|以下|上限|예산(?:은|을)?|이하|최대|预算(?:为)?|以内|不超过|حد أقصى|أقل من|ไม่เกิน)\s*([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?/i
-  );
-  const numBudgetPostfix = originalQuery.match(
-    /([\d.,]+)\s*(k|nghìn|ngàn|triệu|tr|m|vnd|vnđ|đ|usd|\$)?\s*(?:以内|以下|이하|이내|or less|or under)/i
-  );
-  const numBudgetMatch = numBudgetPrefix || numBudgetPostfix;
+  const CURRENCY_TO_USD: Record<string, { rate: number; label: string }> = {
+    usd: { rate: 1, label: 'USD' },
+    $: { rate: 1, label: 'USD' },
+    vnd: { rate: 25400, label: 'VND' },
+    vnđ: { rate: 25400, label: 'VND' },
+    đ: { rate: 25400, label: 'VND' },
+    đồng: { rate: 25400, label: 'VND' },
+    dong: { rate: 25400, label: 'VND' },
+    越南盾: { rate: 25400, label: 'VND' },
+    jpy: { rate: 152, label: 'JPY' },
+    円: { rate: 152, label: 'JPY' },
+    '¥': { rate: 152, label: 'JPY' },
+    krw: { rate: 1380, label: 'KRW' },
+    원: { rate: 1380, label: 'KRW' },
+    '₩': { rate: 1380, label: 'KRW' },
+    eur: { rate: 0.92, label: 'EUR' },
+    '€': { rate: 0.92, label: 'EUR' },
+    gbp: { rate: 0.79, label: 'GBP' },
+    '£': { rate: 0.79, label: 'GBP' },
+    thb: { rate: 35.5, label: 'THB' },
+    '฿': { rate: 35.5, label: 'THB' },
+    sgd: { rate: 1.35, label: 'SGD' },
+    aed: { rate: 3.67, label: 'AED' },
+  };
+  const budgetRxPrefix =
+    /(?:tối đa|toi da|dưới|duoi|<=|under|max(?:imum)?|below|ngân sách|ngan sach|budget(?:\s+maximum)?|presupuesto(?:\s+máximo)?|höchstens|maximal|予算(?:は|上限)?|以下|上限|예산(?:은|을)?|이하|최대|预算(?:为)?|以内|不超过|حد أقصى|أقل من|ไม่เกิน)\s*([\d.,]+)\s*(万|만|千|k|nghìn|nghin|ngàn|ngan|triệu|trieu|tr|m)?\s*(vnd|vnđ|đồng|dong|đ|越南盾|jpy|円|¥|krw|원|₩|eur|€|gbp|£|thb|฿|sgd|aed|usd|\$)?/i;
+  const budgetRxPostfix =
+    /([\d.,]+)\s*(万|만|千|k|nghìn|nghin|ngàn|ngan|triệu|trieu|tr|m)?\s*(vnd|vnđ|đồng|dong|đ|越南盾|jpy|円|¥|krw|원|₩|eur|€|gbp|£|thb|฿|sgd|aed|usd|\$)?\s*(?:以内|以下|이하|이내|or less|or under)/i;
+  const numBudgetMatch =
+    originalQuery.match(budgetRxPrefix) ||
+    strippedQuery.match(budgetRxPrefix) ||
+    originalQuery.match(budgetRxPostfix) ||
+    strippedQuery.match(budgetRxPostfix);
   if (numBudgetMatch) {
     const rawNum = Number(numBudgetMatch[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
-    const unit = (numBudgetMatch[2] || '').toLowerCase();
+    const multUnit = (numBudgetMatch[2] || '').toLowerCase();
+    const curUnit = (numBudgetMatch[3] || '').toLowerCase();
     if (!Number.isNaN(rawNum) && rawNum > 0) {
-      if (unit === 'usd' || unit === '$') {
-        maxBudgetUsd = rawNum;
-        parsedBudgetLabel = `≤ $${rawNum.toLocaleString('en-US')}`;
-      } else if (unit === 'triệu' || unit === 'tr' || unit === 'm') {
-        const vnd = Math.round(rawNum * 1_000_000);
-        maxBudgetUsd = vnd / 25400;
-        parsedBudgetLabel = `≤ ${vnd.toLocaleString('vi-VN')} VND`;
-      } else if (unit === 'k' || unit === 'nghìn' || unit === 'ngàn') {
-        const vnd = Math.round(rawNum * 1_000);
-        maxBudgetUsd = vnd / 25400;
-        parsedBudgetLabel = `≤ ${vnd.toLocaleString('vi-VN')} VND`;
-      } else if (rawNum >= 10_000 || unit === 'vnd' || unit === 'vnđ' || unit === 'đ') {
-        const vnd = Math.round(rawNum);
-        maxBudgetUsd = vnd / 25400;
-        parsedBudgetLabel = `≤ ${vnd.toLocaleString('vi-VN')} VND`;
+      let amount = rawNum;
+      if (multUnit === '万' || multUnit === '만') amount *= 10_000;
+      else if (multUnit === 'triệu' || multUnit === 'trieu' || multUnit === 'tr' || multUnit === 'm') amount *= 1_000_000;
+      else if (multUnit === 'k' || multUnit === 'nghìn' || multUnit === 'nghin' || multUnit === 'ngàn' || multUnit === 'ngan' || multUnit === '千') amount *= 1_000;
+
+      if (curUnit && CURRENCY_TO_USD[curUnit]) {
+        const { rate, label } = CURRENCY_TO_USD[curUnit];
+        maxBudgetUsd = amount / rate;
+        parsedBudgetLabel = label === 'USD' ? `≤ $${amount.toLocaleString('en-US')}` : `≤ ${Math.round(amount).toLocaleString('vi-VN')} ${label}`;
+      } else if (multUnit === 'triệu' || multUnit === 'trieu' || multUnit === 'tr' || multUnit === 'k' || multUnit === 'nghìn' || multUnit === 'nghin' || multUnit === 'ngàn' || multUnit === 'ngan' || amount >= 10_000) {
+        maxBudgetUsd = amount / 25400;
+        parsedBudgetLabel = `≤ ${Math.round(amount).toLocaleString('vi-VN')} VND`;
       } else {
-        maxBudgetUsd = rawNum;
-        parsedBudgetLabel = `≤ $${rawNum.toLocaleString('en-US')}`;
+        maxBudgetUsd = amount;
+        parsedBudgetLabel = `≤ $${amount.toLocaleString('en-US')}`;
       }
     }
   }
-  if (/\b(cheap|budget|affordable|inexpensive|rẻ|bình dân|tiết kiệm|平价|便宜)\b/i.test(englishQuery)) {
+  if (/\b(cheap|budget|affordable|inexpensive|rẻ|re|gia re|bình dân|binh dan|tiết kiệm|tiet kiem|平价|便宜)\b/i.test(`${englishQuery} ${strippedLower}`)) {
     maxPriceTier = 2;
-  } else if (/\b(luxury|premium|5-star|five star|fine dining|upscale|high-end|cao cấp|sang trọng|高端|奢华)\b/i.test(englishQuery)) {
+  } else if (/\b(luxury|premium|5-star|five star|fine dining|upscale|high-end|cao cấp|cao cap|sang trọng|sang trong|高端|奢华)\b/i.test(`${englishQuery} ${strippedLower}`)) {
     minPriceTier = 3;
   }
 
@@ -473,11 +506,28 @@ export async function runAuraConcierge(params: {
     { rx: /bình thạnh|binh thanh/i, tokens: ['binh thanh', 'bình thạnh'], viLabel: 'Bình Thạnh', enLabel: 'Binh Thanh' },
     { rx: /thủ thiêm|thu thiem|sala/i, tokens: ['thu thiem', 'thủ thiêm', 'sala'], viLabel: 'Thủ Thiêm / Sala', enLabel: 'Thu Thiem / Sala' },
   ];
-  const requestedDistrict = DISTRICT_RULES.find((d) => d.rx.test(originalQuery)) || null;
+  const requestedDistrict = DISTRICT_RULES.find((d) => d.rx.test(originalQuery) || d.rx.test(strippedQuery)) || null;
+
+  // Extract explicit certification (e.g. ISO 99999, JCI, AAHA) or explicit proper-name/code constraint
+  const certMatchToken = originalQuery.match(/\b(ISO\s*[-]?\s*\d+|JCI|AAHA|CIDESCO|TUV\s*SUD)\b/i)?.[1]?.trim() || null;
+  const nonBudgetCodeMatch = originalQuery
+    .replace(/(?:tối đa|toi da|dưới|duoi|under|below|ngân sách|budget|予算|예산|预算)\s*[\d.,]+\s*(?:万|만|k|triệu|tr|m|vnd|jpy|krw|usd)?/gi, ' ')
+    .match(/\b(\d{4,})\b/);
+  const explicitNumericCode = nonBudgetCodeMatch?.[1] && !certMatchToken?.includes(nonBudgetCodeMatch[1]) ? nonBudgetCodeMatch[1] : null;
+  const properPhraseMatch = originalQuery.match(/(?:nhà hàng|quán|nha khoa|phòng khám|spa|khách sạn|restaurant|clinic|hotel)\s+([A-ZÀ-Ỹ][A-Za-zÀ-ỹ0-9\s]{6,40}?)(?:\s+(?:ở|tại|in|at|dưới|under|có|with)\b|$)/);
+  const requestedProperName =
+    properPhraseMatch?.[1] && !/(sài gòn|sai gon|hồ chí minh|ho chi minh|hà nội|ha noi|tokyo|seoul|singapore|dubai|paris|london|new york|quận|district)/i.test(properPhraseMatch[1])
+      ? properPhraseMatch[1].trim()
+      : null;
 
   // Direct native multilingual keyword matching (never depends solely on external MT!)
-  if (/(nha khoa|phòng khám|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|dentiste|dentista|zahnarzt|طبيب أسنان|ทันตกรรม|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(originalQuery) && !matchedCategories.includes('healthcare')) {
+  if (/(nha khoa|phòng khám|phong kham|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|dentiste|dentista|zahnarzt|طبيب أسنان|ทันตกรรม|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('healthcare')) {
     matchedCategories.push('healthcare');
+  }
+  const wantsPetsInAura = /(pet|thú cưng|thu cung|thú y|thu y|vet|veterinary|dog|cat|chó|mèo|ペット|반려동물|宠物)/i.test(`${originalQuery} ${strippedQuery}`);
+  if (matchedCategories.includes('healthcare') && !wantsPetsInAura) {
+    const idxPets = matchedCategories.indexOf('pets');
+    if (idxPets !== -1) matchedCategories.splice(idxPets, 1);
   }
   if (/(spa|massage|xông hơi|thư giãn|dưỡng sinh|スパ|マッサージ|温泉|エステ|스파|마사지|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('spa')) {
     matchedCategories.push('spa');
@@ -668,6 +718,19 @@ export async function runAuraConcierge(params: {
     }
 
     const haystack = `${row.name} ${row.local_name} ${row.tagline} ${row.description} ${row.tags} ${row.district} ${row.vertical_attributes}`.toLowerCase();
+    const certVerified = !certMatchToken || haystack.includes(certMatchToken.toLowerCase());
+    if (!certVerified) {
+      score -= 35;
+      reasons.unshift(isVi ? `Chưa xác minh chứng nhận: ${certMatchToken}` : `Unverified certification: ${certMatchToken}`);
+    }
+    const properNameMatched =
+      (!explicitNumericCode || haystack.includes(explicitNumericCode)) &&
+      (!requestedProperName || haystack.includes(requestedProperName.toLowerCase()));
+    if (!properNameMatched) {
+      score -= 40;
+      const missingLabel = requestedProperName || explicitNumericCode || '';
+      reasons.unshift(isVi ? `Không khớp tên riêng yêu cầu (${missingLabel})` : `Does not match requested name (${missingLabel})`);
+    }
     let keywordMatches = 0;
     for (const term of queryTerms) {
       if (haystack.includes(term)) {
@@ -715,7 +778,7 @@ export async function runAuraConcierge(params: {
 
     const budgetMatch = maxBudgetUsd === null || Number(row.avg_spend_usd || 0) <= maxBudgetUsd;
     const cityMatch = !requestedUnsupportedCity && (!effectiveCityId || row.city_id === effectiveCityId);
-    const exactMatch = cityMatch && districtMatch && verticalMatch && budgetMatch;
+    const exactMatch = cityMatch && districtMatch && verticalMatch && budgetMatch && certVerified && properNameMatched;
 
     return {
       business: {

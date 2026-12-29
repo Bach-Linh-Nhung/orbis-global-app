@@ -308,12 +308,15 @@ export const MapExplorerPage: React.FC = () => {
     const map = leafletMapRef.current;
     if (!map || items.length === 0) return;
 
+    const bounds = items.map((b) => [b.lat, b.lng] as L.LatLngExpression);
     if (selectedCityId !== 'all') {
-      const city = cities.find((c) => c.id === selectedCityId);
-      if (city) map.flyTo([city.lat, city.lng], 12, { duration: 0.7 });
+      if (bounds.length === 1) {
+        map.flyTo(bounds[0], 12, { duration: 0.7 });
+      } else {
+        map.fitBounds(L.latLngBounds(bounds), { paddingTopLeft: [65, 65], paddingBottomRight: [115, 65], maxZoom: 12 });
+      }
     } else {
-      const bounds = items.map((b) => [b.lat, b.lng] as L.LatLngExpression);
-      map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 12 });
+      map.fitBounds(L.latLngBounds(bounds), { paddingTopLeft: [55, 55], paddingBottomRight: [95, 55], maxZoom: 12 });
     }
   }, [items, selectedCityId, cities]);
 
@@ -467,11 +470,11 @@ export const MapExplorerPage: React.FC = () => {
                   <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
                     {catName(biz.category_slug, biz.category_name)} · {biz.district}, {biz.city_name}
                   </div>
-                  <div className="flex items-center justify-between gap-2 mt-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-1.5">
                     <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-500 tabular-nums">
                       <Star className="w-3 h-3 fill-amber-400" /> {Number(biz.rating).toFixed(1)} · {price(biz.avg_spend_usd)}
                     </span>
-                    <div data-no-translate="true" className="flex items-center gap-2 shrink-0">
+                    <div data-no-translate="true" className="flex items-center gap-2 shrink-0 max-w-full">
                       <a
                         href={`https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}`}
                         target="_blank"

@@ -121,9 +121,16 @@ export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => 
         </div>
 
         <div className="pt-1 flex items-center justify-between text-[13px] tabular-nums">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 min-w-0">
             <span className="text-sm font-bold text-stone-900 dark:text-white">{price(business.avg_spend_usd)}</span>
-            <span className="text-[13px] text-stone-400">({business.review_count} {t('reviews')})</span>
+            <span className="text-[11px] text-stone-400 shrink-0">
+              {business.category_slug === 'hotels'
+                ? ({ vi: '/ đêm', ja: '/泊', ko: '/박', zh: '/晚', fr: '/ nuit', es: '/ noche', de: '/ Nacht', ar: '/ ليلة', th: '/ คืน' }[selectedLang] || '/ night')
+                : business.category_slug === 'kids_parks' || business.category_slug === 'entertainment'
+                  ? ({ vi: '/ vé', ja: '/枚', ko: '/매', zh: '/张', fr: '/ billet', es: '/ entrada', de: '/ Ticket', ar: '/ تذكرة', th: '/ ใบ' }[selectedLang] || '/ ticket')
+                  : ({ vi: '/ người', ja: '/名', ko: '/인', zh: '/人', fr: '/ pers.', es: '/ pers.', de: '/ Pers.', ar: '/ شخص', th: '/ ท่าน' }[selectedLang] || '/ guest')}
+            </span>
+            <span className="text-[12px] text-stone-400 truncate">({business.review_count})</span>
           </div>
           {business.supports_instant_pay ? (
             <span className="text-[13px] font-semibold text-rose-600 dark:text-rose-400">

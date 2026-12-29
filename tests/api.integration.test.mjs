@@ -836,3 +836,50 @@ test('14. Vietnamese Search (nha khoa / khách sạn), Aura District/City Precis
   assert.equal(couples.duration_min, 120);
   assert.ok(!couples.description.includes('75-min'));
 });
+
+test('15. ORB-01/02/03 Aura Multi-Currency (JPY / 万越南盾), No-Diacritic VN (duoi 100k), ISO Cert & Non-Existent Proper Name', async () => {
+  // ORB-01a: Tokyo restaurants under 5000 JPY must NOT parse as $5,000 USD
+  const jpy = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Find restaurants in Tokyo under 5000 JPY', targetLang: 'en' }),
+  });
+  assert.equal(jpy.status, 200);
+  assert.ok(jpy.data.extractedIntent.budget.includes('JPY'));
+  assert.ok(!jpy.data.extractedIntent.budget.includes('$5,000'));
+  const ginza = jpy.data.recommendations.find((r) => r.business.slug.includes('ginza'));
+  if (ginza) assert.equal(ginza.exactMatch, false);
+
+  // ORB-01b: Chinese 150万越南盾 must parse as 1.500.000 VND (NOT $150)
+  const wan = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: '胡志明市第一郡的水疗，预算150万越南盾以内', targetLang: 'zh' }),
+  });
+  assert.equal(wan.status, 200);
+  assert.ok(wan.data.extractedIntent.budget.includes('1.500.000 VND'));
+
+  // ORB-02: No-diacritics VN "spa Q1 re duoi 100k" must parse 100.000 VND & not match Sen ($48)
+  const noDiac = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'spa Q1 re duoi 100k', targetLang: 'vi' }),
+  });
+  assert.equal(noDiac.status, 200);
+  assert.ok(noDiac.data.extractedIntent.budget.includes('100.000 VND'));
+  assert.ok(noDiac.data.recommendations.every((r) => r.exactMatch === false));
+
+  // ORB-03a: Dental ISO 99999 must exclude pets & mark exactMatch: false
+  const iso = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm nha khoa Sài Gòn có chứng nhận ISO 99999', targetLang: 'vi' }),
+  });
+  assert.equal(iso.status, 200);
+  assert.ok(!iso.data.recommendations.some((r) => r.business.category_slug === 'pets'));
+  assert.ok(iso.data.recommendations.every((r) => r.exactMatch === false));
+
+  // ORB-03b: Non-existent venue name "Sao Sao Không Tồn Tại 12345" must mark exactMatch: false
+  const fakeName = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm nhà hàng Sao Sao Không Tồn Tại 12345 ở TP.HCM', targetLang: 'vi' }),
+  });
+  assert.equal(fakeName.status, 200);
+  assert.ok(fakeName.data.recommendations.every((r) => r.exactMatch === false));
+});

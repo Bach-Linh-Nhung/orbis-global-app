@@ -568,7 +568,16 @@ export const CompareModal: React.FC = () => {
                         </div>
                         <div className="p-2 rounded-xl bg-white dark:bg-zinc-900">
                           <div className="text-[10px] text-slate-400">{ui.avgSpend}</div>
-                          <div className="font-bold tabular-nums">{price(biz.avg_spend_usd)}</div>
+                          <div className="font-bold tabular-nums">
+                            {price(biz.avg_spend_usd)}{' '}
+                            <span className="text-[10px] font-normal text-slate-400">
+                              {biz.category_slug === 'hotels'
+                                ? (selectedLang === 'vi' ? '/ đêm' : selectedLang === 'ja' ? '/泊' : '/ night')
+                                : biz.category_slug === 'kids_parks' || biz.category_slug === 'entertainment'
+                                  ? (selectedLang === 'vi' ? '/ vé' : selectedLang === 'ja' ? '/枚' : '/ ticket')
+                                  : (selectedLang === 'vi' ? '/ người' : selectedLang === 'ja' ? '/名' : '/ guest')}
+                            </span>
+                          </div>
                         </div>
                         <div className="p-2 rounded-xl bg-white dark:bg-zinc-900">
                           <div className="text-[10px] text-slate-400">{ui.trust}</div>

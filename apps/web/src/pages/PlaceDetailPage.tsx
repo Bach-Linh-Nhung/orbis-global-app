@@ -58,6 +58,99 @@ const BOOKING_FLOW_LABELS: Record<string, { title: string; sizeLabel: string; ct
   time_slot_appointment: { title: 'Book Appointment', sizeLabel: 'Guests', cta: 'Confirm Appointment' },
 };
 
+const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeLabel: string; cta: string }>> = {
+  vi: {
+    table_reservation: { title: 'Đặt bàn', sizeLabel: 'Số khách', cta: 'Xác nhận đặt bàn' },
+    room_stay: { title: 'Đặt phòng / Suite', sizeLabel: 'Số đêm / Khách', cta: 'Xác nhận đặt phòng' },
+    ticket_entry: { title: 'Đặt vé theo khung giờ', sizeLabel: 'Số vé', cta: 'Đặt vé tham quan' },
+    home_dispatch: { title: 'Đặt thợ đến tận nhà', sizeLabel: 'Số hạng mục', cta: 'Đặt lịch thợ tại nhà' },
+    consultation_lead: { title: 'Đặt lịch tư vấn riêng', sizeLabel: 'Số người', cta: 'Xác nhận lịch tư vấn' },
+    time_slot_appointment: { title: 'Đặt lịch hẹn', sizeLabel: 'Số khách', cta: 'Xác nhận đặt lịch hẹn' },
+  },
+  ja: {
+    table_reservation: { title: '席を予約', sizeLabel: '人数', cta: 'テーブル予約を確定' },
+    room_stay: { title: '宿泊・スイート予約', sizeLabel: '泊数 / 人数', cta: '宿泊予約を確定' },
+    ticket_entry: { title: '日時指定チケット予約', sizeLabel: '枚数', cta: 'チケットを予約' },
+    home_dispatch: { title: '訪問サービス予約', sizeLabel: '台数 / 部屋', cta: '訪問予約を確定' },
+    consultation_lead: { title: '個別相談を予約', sizeLabel: '人数', cta: '相談予約を確定' },
+    time_slot_appointment: { title: '予約する', sizeLabel: '人数', cta: '予約を確定' },
+  },
+  ko: {
+    table_reservation: { title: '테이블 예약', sizeLabel: '인원', cta: '테이블 예약 확정' },
+    room_stay: { title: '숙박 / 스위트 예약', sizeLabel: '숙박일 / 인원', cta: '숙박 예약 확정' },
+    ticket_entry: { title: '시간 지정 티켓 예약', sizeLabel: '매수', cta: '티켓 예약' },
+    home_dispatch: { title: '방문 기사 예약', sizeLabel: '수량 / 방', cta: '방문 예약 확정' },
+    consultation_lead: { title: '맞춤 상담 예약', sizeLabel: '인원', cta: '상담 예약 확정' },
+    time_slot_appointment: { title: '방문 예약', sizeLabel: '인원', cta: '예약 확정' },
+  },
+  zh: {
+    table_reservation: { title: '预订餐位', sizeLabel: '人数', cta: '确认订座' },
+    room_stay: { title: '预订客房 / 套房', sizeLabel: '晚数 / 人数', cta: '确认预订住宿' },
+    ticket_entry: { title: '预订分时门票', sizeLabel: '张数', cta: '预订门票' },
+    home_dispatch: { title: '预约上门服务', sizeLabel: '数量 / 房间', cta: '确认上门预约' },
+    consultation_lead: { title: '预约专属咨询', sizeLabel: '人数', cta: '确认咨询预约' },
+    time_slot_appointment: { title: '预约服务时段', sizeLabel: '人数', cta: '确认预约' },
+  },
+  fr: {
+    table_reservation: { title: 'Réserver une table', sizeLabel: 'Convives', cta: 'Confirmer la réservation' },
+    room_stay: { title: 'Réserver un séjour / Suite', sizeLabel: 'Nuits / Hôtes', cta: 'Confirmer le séjour' },
+    ticket_entry: { title: 'Billets horodatés', sizeLabel: 'Billets', cta: 'Réserver les billets' },
+    home_dispatch: { title: 'Intervention à domicile', sizeLabel: 'Unités', cta: 'Planifier l’intervention' },
+    consultation_lead: { title: 'Consultation privée', sizeLabel: 'Participants', cta: 'Confirmer la consultation' },
+    time_slot_appointment: { title: 'Prendre rendez-vous', sizeLabel: 'Personnes', cta: 'Confirmer le rendez-vous' },
+  },
+  es: {
+    table_reservation: { title: 'Reservar mesa', sizeLabel: 'Comensales', cta: 'Confirmar reserva' },
+    room_stay: { title: 'Reservar estancia / Suite', sizeLabel: 'Noches / Huéspedes', cta: 'Confirmar estancia' },
+    ticket_entry: { title: 'Entradas por horario', sizeLabel: 'Entradas', cta: 'Reservar entradas' },
+    home_dispatch: { title: 'Técnico a domicilio', sizeLabel: 'Unidades', cta: 'Programar visita' },
+    consultation_lead: { title: 'Consulta privada', sizeLabel: 'Asistentes', cta: 'Confirmar consulta' },
+    time_slot_appointment: { title: 'Reservar cita', sizeLabel: 'Personas', cta: 'Confirmar cita' },
+  },
+  de: {
+    table_reservation: { title: 'Tisch reservieren', sizeLabel: 'Gäste', cta: 'Tischreservierung bestätigen' },
+    room_stay: { title: 'Aufenthalt / Suite buchen', sizeLabel: 'Nächte / Gäste', cta: 'Buchung bestätigen' },
+    ticket_entry: { title: 'Zeitfenster-Tickets', sizeLabel: 'Tickets', cta: 'Tickets reservieren' },
+    home_dispatch: { title: 'Techniker nach Hause', sizeLabel: 'Einheiten', cta: 'Einsatz planen' },
+    consultation_lead: { title: 'Private Beratung', sizeLabel: 'Teilnehmer', cta: 'Beratung bestätigen' },
+    time_slot_appointment: { title: 'Termin buchen', sizeLabel: 'Gäste', cta: 'Termin bestätigen' },
+  },
+  ar: {
+    table_reservation: { title: 'حجز طاولة', sizeLabel: 'الضيوف', cta: 'تأكيد حجز الطاولة' },
+    room_stay: { title: 'حجز إقامة / جناح', sizeLabel: 'الليالي / الضيوف', cta: 'تأكيد حجز الإقامة' },
+    ticket_entry: { title: 'حجز تذاكر محددة الوقت', sizeLabel: 'التذاكر', cta: 'حجز التذاكر' },
+    home_dispatch: { title: 'طلب فني للمنزل', sizeLabel: 'الوحدات', cta: 'تأكيد الزيارة المنزلية' },
+    consultation_lead: { title: 'حجز استشارة خاصة', sizeLabel: 'الحضور', cta: 'تأكيد الاستشارة' },
+    time_slot_appointment: { title: 'حجز موعد', sizeLabel: 'الضيوف', cta: 'تأكيد الموعد' },
+  },
+  th: {
+    table_reservation: { title: 'จองโต๊ะ', sizeLabel: 'จำนวนแขก', cta: 'ยืนยันการจองโต๊ะ' },
+    room_stay: { title: 'จองที่พัก / ห้องสวีท', sizeLabel: 'คืน / ผู้เข้าพัก', cta: 'ยืนยันการจองที่พัก' },
+    ticket_entry: { title: 'จองบัตรเข้าชมตามรอบ', sizeLabel: 'จำนวนบัตร', cta: 'จองบัตรเข้าชม' },
+    home_dispatch: { title: 'เรียกช่างบริการถึงบ้าน', sizeLabel: 'จำนวนจุด', cta: 'ยืนยันนัดหมาย' },
+    consultation_lead: { title: 'นัดปรึกษาส่วนตัว', sizeLabel: 'ผู้เข้าร่วม', cta: 'ยืนยันการนัดปรึกษา' },
+    time_slot_appointment: { title: 'จองคิวนัดหมาย', sizeLabel: 'จำนวนแขก', cta: 'ยืนยันนัดหมาย' },
+  },
+};
+
+const BOOKING_UI_BY_LANG: Record<string, {
+  date: string; time: string; notes: string; estTotal: string; fixedPkg: string;
+  perNight: string; pay: string; billAmount: string; indicativeFx: string;
+  liveWait: string; takeTicket: string; pastDateErr: string; invalidBillErr: string;
+  branchLabel: string; confirmedPrefix: string;
+}> = {
+  vi: { date: 'Ngày', time: 'Giờ', notes: 'Ghi chú', estTotal: 'Tổng dự kiến:', fixedPkg: 'Giá trọn gói / lượt', perNight: 'Giá theo đêm / gói', pay: 'Thanh toán', billAmount: 'Số tiền hóa đơn', indicativeFx: 'mang tính tham khảo · Cổng thanh toán sẽ trừ bằng USD', liveWait: 'Chờ hiện tại ~12 phút', takeTicket: 'Lấy số xếp hàng', pastDateErr: 'Không thể chọn ngày trong quá khứ.', invalidBillErr: 'Vui lòng nhập số tiền hợp lệ lớn hơn 0.', branchLabel: 'Chi nhánh:', confirmedPrefix: 'Đã xác nhận! Mã:' },
+  en: { date: 'Date', time: 'Time', notes: 'Notes', estTotal: 'Est. total:', fixedPkg: 'Fixed package / visit', perNight: 'Rate per night / package', pay: 'Pay', billAmount: 'Bill amount', indicativeFx: 'is indicative · Checkout settles in USD', liveWait: 'Live Wait ~12 min', takeTicket: 'Take Ticket', pastDateErr: 'Past dates are not allowed.', invalidBillErr: 'Please enter a valid bill amount greater than 0.', branchLabel: 'Branch:', confirmedPrefix: 'Confirmed! Code:' },
+  ja: { date: '日付', time: '時間', notes: '備考', estTotal: '合計目安:', fixedPkg: '定額プラン / 回', perNight: '1泊 / プラン料金', pay: '支払う', billAmount: '請求金額', indicativeFx: 'は参考表示です · 決済はUSDで行われます', liveWait: '現在の待ち時間 約12分', takeTicket: '整理券を発券', pastDateErr: '過去の日付は選択できません。', invalidBillErr: '0より大きい有効な金額を入力してください。', branchLabel: '支店:', confirmedPrefix: '予約確定！予約番号:' },
+  ko: { date: '날짜', time: '시간', notes: '메모', estTotal: '예상 합계:', fixedPkg: '정액 패키지 / 회', perNight: '1박 / 패키지 요금', pay: '결제하기', billAmount: '결제 금액', indicativeFx: '표시는 참고용입니다 · 결제는 USD로 진행됩니다', liveWait: '현재 대기 약 12분', takeTicket: '대기표 발급', pastDateErr: '과거 날짜는 선택할 수 없습니다.', invalidBillErr: '0보다 큰 유효한 금액을 입력하세요.', branchLabel: '지점:', confirmedPrefix: '예약 확정! 코드:' },
+  zh: { date: '日期', time: '时间', notes: '备注', estTotal: '预计总计:', fixedPkg: '固定套餐 / 次', perNight: '每晚 / 套餐价格', pay: '立即支付', billAmount: '账单金额', indicativeFx: '仅供参考 · 实际结算以 USD 为准', liveWait: '当前预计等待 ~12 分钟', takeTicket: '在线取号', pastDateErr: '不能选择过去的日期。', invalidBillErr: '请输入大于 0 的有效金额。', branchLabel: '分店:', confirmedPrefix: '已确认！预订码:' },
+  fr: { date: 'Date', time: 'Heure', notes: 'Notes', estTotal: 'Total est. :', fixedPkg: 'Forfait / visite', perNight: 'Tarif / nuit ou forfait', pay: 'Payer', billAmount: 'Montant de l’addition', indicativeFx: 'indicatif · Le paiement est réglé en USD', liveWait: 'Attente estimée ~12 min', takeTicket: 'Prendre un ticket', pastDateErr: 'Les dates passées ne sont pas autorisées.', invalidBillErr: 'Veuillez saisir un montant valide supérieur à 0.', branchLabel: 'Succursale :', confirmedPrefix: 'Confirmé ! Code :' },
+  es: { date: 'Fecha', time: 'Hora', notes: 'Notas', estTotal: 'Total est.:', fixedPkg: 'Paquete fijo / visita', perNight: 'Tarifa por noche / paquete', pay: 'Pagar', billAmount: 'Importe de la cuenta', indicativeFx: 'es orientativo · El cobro se realiza en USD', liveWait: 'Espera actual ~12 min', takeTicket: 'Tomar turno', pastDateErr: 'No se permiten fechas pasadas.', invalidBillErr: 'Ingrese un importe válido mayor que 0.', branchLabel: 'Sucursal:', confirmedPrefix: '¡Confirmado! Código:' },
+  de: { date: 'Datum', time: 'Uhrzeit', notes: 'Hinweise', estTotal: 'Geschätzte Summe:', fixedPkg: 'Festpreis-Paket / Besuch', perNight: 'Preis pro Nacht / Paket', pay: 'Bezahlen', billAmount: 'Rechnungsbetrag', indicativeFx: 'ist unverbindlich · Abrechnung erfolgt in USD', liveWait: 'Aktuelle Wartezeit ~12 Min.', takeTicket: 'Ticket ziehen', pastDateErr: 'Vergangene Daten sind nicht zulässig.', invalidBillErr: 'Bitte geben Sie einen gültigen Betrag größer als 0 ein.', branchLabel: 'Filiale:', confirmedPrefix: 'Bestätigt! Code:' },
+  ar: { date: 'التاريخ', time: 'الوقت', notes: 'ملاحظات', estTotal: 'الإجمالي التقديري:', fixedPkg: 'باقة ثابتة / زيارة', perNight: 'السعر لكل ليلة / باقة', pay: 'ادفع', billAmount: 'مبلغ الفاتورة', indicativeFx: 'استرشادي · تتم التسوية بالدولار USD', liveWait: 'الانتظار الحالي ~12 دقيقة', takeTicket: 'احصل على تذكرة', pastDateErr: 'لا يُسمح باختيار تواريخ ماضية.', invalidBillErr: 'يرجى إدخال مبلغ صحيح أكبر من 0.', branchLabel: 'الفرع:', confirmedPrefix: 'تم التأكيد! الرمز:' },
+  th: { date: 'วันที่', time: 'เวลา', notes: 'หมายเหตุ', estTotal: 'ยอดรวมโดยประมาณ:', fixedPkg: 'แพ็กเกจเหมาจ่าย / ครั้ง', perNight: 'ราคาต่อคืน / แพ็กเกจ', pay: 'ชำระเงิน', billAmount: 'ยอดบิล', indicativeFx: 'เป็นราคาอ้างอิง · ระบบชำระเงินเป็น USD', liveWait: 'รอคิวประมาณ ~12 นาที', takeTicket: 'รับบัตรคิว', pastDateErr: 'ไม่สามารถเลือกวันที่ผ่านมาแล้วได้', invalidBillErr: 'กรุณากรอกจำนวนเงินที่มากกว่า 0', branchLabel: 'สาขา:', confirmedPrefix: 'ยืนยันแล้ว! รหัส:' },
+};
+
 export const PlaceDetailPage: React.FC = () => {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
@@ -482,7 +575,12 @@ export const PlaceDetailPage: React.FC = () => {
   }
 
   const { business, branches, services, vouchers, reviews, questions, aiSummary, isSaved } = data;
-  const flowMeta = BOOKING_FLOW_LABELS[business.booking_flow] || BOOKING_FLOW_LABELS.time_slot_appointment;
+  const flowMeta =
+    BOOKING_FLOW_BY_LANG[selectedLang]?.[business.booking_flow] ||
+    BOOKING_FLOW_LABELS[business.booking_flow] ||
+    BOOKING_FLOW_LABELS.time_slot_appointment;
+  const bUi = BOOKING_UI_BY_LANG[selectedLang] || BOOKING_UI_BY_LANG.en;
+  const selectedBranch = branches.find((br) => br.id === selectedBranchId) || branches[0] || null;
   const ratingDims = business.schema_config?.ratingDimensions || ['Quality', 'Service', 'Value'];
   const isCompared = compareList.some((b) => b.id === business.id);
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${business.lat},${business.lng}`;
@@ -618,7 +716,9 @@ export const PlaceDetailPage: React.FC = () => {
             <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div className="min-w-0 space-y-1">
-                <div data-no-translate="true" className="font-bold text-stone-900 dark:text-white">{business.address}</div>
+                <div data-no-translate="true" className="font-bold text-stone-900 dark:text-white">
+                  {selectedBranch?.address || business.address}
+                </div>
                 <div data-no-translate="true" className="text-stone-500">
                   {selectedLang === 'vi'
                     ? business.district.replace('District ', 'Quận ').replace('Thao Dien', 'Thảo Điền')
@@ -657,9 +757,9 @@ export const PlaceDetailPage: React.FC = () => {
                 </div>
               )}
               <div data-no-translate="true" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-600 dark:text-stone-300">
-                {business.phone && (
+                {(selectedBranch?.phone || business.phone) && (
                   <span className="inline-flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-stone-400" /> {business.phone}
+                    <Phone className="w-3.5 h-3.5 text-stone-400" /> {selectedBranch?.phone || business.phone}
                   </span>
                 )}
                 {business.website && (
@@ -1322,25 +1422,36 @@ export const PlaceDetailPage: React.FC = () => {
                   const selSvc = services.find((s) => s.id === selectedServiceId);
                   if (!selSvc || selSvc.price_usd <= 0) return null;
                   const isTicket = business.booking_flow === 'ticket_entry' || /(pass|ticket|vé)/i.test(selSvc.name);
-                  const isFixedPkg = !isTicket && /(for 2|for 4|suite|consultation|tư vấn|khám|checkup|package|gói|bundle)/i.test(selSvc.name);
+                  const isNightStay = business.booking_flow === 'room_stay';
+                  const isFixedPkg = isNightStay || (!isTicket && /(for 2|for 4|suite|consultation|tư vấn|khám|checkup|package|gói|bundle)/i.test(selSvc.name));
                   const unitLocal = getRoundedLocalAmount(selSvc.price_usd, selectedCurrency);
                   const safeGuests = Math.max(1, Number.isFinite(partySize) ? partySize : 1);
-                  const totalLocal = isFixedPkg ? unitLocal : unitLocal * safeGuests;
-                  const unitWord = isTicket
-                    ? (selectedLang === 'vi' ? 'vé' : 'tickets')
-                    : (selectedLang === 'vi' ? 'khách' : 'guests');
+                  const totalLocal = isNightStay ? unitLocal * safeGuests : isFixedPkg ? unitLocal : unitLocal * safeGuests;
+                  const unitWord = isNightStay
+                    ? (selectedLang === 'vi' ? 'đêm' : selectedLang === 'ja' ? '泊' : selectedLang === 'fr' ? 'nuit(s)' : 'nights')
+                    : isTicket
+                      ? (selectedLang === 'vi' ? 'vé' : 'tickets')
+                      : (selectedLang === 'vi' ? 'khách' : 'guests');
                   return (
-                    <div data-no-translate="true" className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
-                      <span>
-                        {isFixedPkg
-                          ? selectedLang === 'vi'
-                            ? 'Giá trọn gói / lượt'
-                            : 'Fixed package / visit'
-                          : `${safeGuests} ${unitWord} × ${formatLocalAmount(unitLocal, selectedCurrency)}`}
-                      </span>
-                      <span className="font-bold text-rose-600 dark:text-rose-400">
-                        {selectedLang === 'vi' ? 'Tổng dự kiến:' : 'Est. total:'} {formatLocalAmount(totalLocal, selectedCurrency)}
-                      </span>
+                    <div data-no-translate="true" className="mt-1.5 space-y-1 text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                      {selectedBranch && (
+                        <div className="flex items-center justify-between text-stone-600 dark:text-stone-300">
+                          <span>{bUi.branchLabel}</span>
+                          <span className="font-semibold truncate max-w-[200px]">{selectedBranch.branch_name}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <span>
+                          {isNightStay
+                            ? `${safeGuests} ${unitWord} × ${formatLocalAmount(unitLocal, selectedCurrency)}`
+                            : isFixedPkg
+                              ? bUi.fixedPkg
+                              : `${safeGuests} ${unitWord} × ${formatLocalAmount(unitLocal, selectedCurrency)}`}
+                        </span>
+                        <span className="font-bold text-rose-600 dark:text-rose-400">
+                          {bUi.estTotal} {formatLocalAmount(totalLocal, selectedCurrency)}
+                        </span>
+                      </div>
                     </div>
                   );
                 })()}
@@ -1349,8 +1460,8 @@ export const PlaceDetailPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-semibold text-stone-500 block mb-1">
-                  {selectedLang === 'vi' ? 'Ngày' : 'Date'}
+                <label data-no-translate="true" className="text-[11px] font-semibold text-stone-500 block mb-1">
+                  {bUi.date}
                 </label>
                 <input
                   type="date"
@@ -1360,7 +1471,7 @@ export const PlaceDetailPage: React.FC = () => {
                     const val = e.target.value;
                     setBookingDate(val);
                     if (val && val < todayStr) {
-                      setBookingError(selectedLang === 'vi' ? 'Không thể chọn ngày trong quá khứ.' : 'Past dates are not allowed.');
+                      setBookingError(bUi.pastDateErr);
                     } else {
                       setBookingError(null);
                     }
@@ -1369,7 +1480,7 @@ export const PlaceDetailPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Time</label>
+                <label data-no-translate="true" className="text-[11px] font-semibold text-stone-500 block mb-1">{bUi.time}</label>
                 <input
                   type="time"
                   required
@@ -1396,7 +1507,7 @@ export const PlaceDetailPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-stone-500 block mb-1">Notes</label>
+                <label data-no-translate="true" className="text-[11px] font-semibold text-stone-500 block mb-1">{bUi.notes}</label>
                 <input
                   type="text"
                   value={bookingNotes}
@@ -1426,18 +1537,7 @@ export const PlaceDetailPage: React.FC = () => {
               disabled={!bookingDate || bookingDate < todayStr || !bookingTime.trim() || partySize < 1 || partySize > 20}
               className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm transition cursor-pointer shadow-sm"
             >
-              <span data-no-translate="true">
-                {selectedLang === 'vi'
-                  ? ({
-                      table_reservation: 'Xác nhận đặt bàn',
-                      room_stay: 'Xác nhận đặt phòng',
-                      ticket_entry: 'Đặt vé tham quan',
-                      home_dispatch: 'Đặt lịch thợ tại nhà',
-                      consultation_lead: 'Xác nhận lịch tư vấn',
-                      time_slot_appointment: 'Xác nhận đặt lịch hẹn',
-                    }[business.booking_flow] || flowMeta.cta)
-                  : flowMeta.cta}
-              </span>
+              <span data-no-translate="true">{flowMeta.cta}</span>
             </button>
 
             {/* Instant Pay integrated cleanly below Primary CTA */}
@@ -1453,7 +1553,7 @@ export const PlaceDetailPage: React.FC = () => {
                   <input
                     type="number"
                     min={1}
-                    placeholder={selectedLang === 'vi' ? `Số tiền hóa đơn (${selectedCurrency})` : `Bill amount (${selectedCurrency})`}
+                    placeholder={`${bUi.billAmount} (${selectedCurrency})`}
                     value={instantBill}
                     onChange={(e) => setInstantBill(e.target.value)}
                     className="flex-1 px-3 py-2 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs"
@@ -1461,16 +1561,15 @@ export const PlaceDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleInstantPay}
+                    data-no-translate="true"
                     className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:text-stone-950 text-white text-xs font-bold cursor-pointer"
                   >
-                    {selectedLang === 'vi' ? 'Thanh toán' : 'Pay'}
+                    {bUi.pay}
                   </button>
                 </div>
                 {selectedCurrency !== 'USD' && (
                   <p data-no-translate="true" className="text-[10px] text-stone-400">
-                    {selectedLang === 'vi'
-                      ? `Tỷ giá ${selectedCurrency} mang tính tham khảo · Cổng thanh toán sẽ trừ bằng USD`
-                      : `Display currency (${selectedCurrency}) is indicative · Checkout settles in USD`}
+                    {selectedCurrency} {bUi.indicativeFx}
                   </p>
                 )}
               </div>
@@ -1486,9 +1585,7 @@ export const PlaceDetailPage: React.FC = () => {
                   <div data-no-translate="true" className="text-[11px] text-stone-500">
                     {queueResult
                       ? `#${queueResult.ticketNumber} · ${queueResult.aheadCount} ${selectedLang === 'vi' ? 'người trước' : 'ahead'} (~${queueResult.estWaitMin} ${selectedLang === 'vi' ? 'phút' : 'min'})`
-                      : selectedLang === 'vi'
-                        ? 'Chờ hiện tại ~12 phút'
-                        : 'Live Wait ~12 min'}
+                      : bUi.liveWait}
                   </div>
                 </div>
                 {!queueResult && (
@@ -1497,7 +1594,7 @@ export const PlaceDetailPage: React.FC = () => {
                     onClick={handleJoinQueue}
                     className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shrink-0"
                   >
-                    <span data-no-translate="true">{selectedLang === 'vi' ? 'Lấy số xếp hàng' : 'Take Ticket'}</span>
+                    <span data-no-translate="true">{bUi.takeTicket}</span>
                   </button>
                 )}
               </div>
