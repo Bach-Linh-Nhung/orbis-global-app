@@ -43,56 +43,61 @@ export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => 
         />
         <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
 
-        {/* Single Discreet Top-Left Editorial Badge */}
-        {business.ranking_badges?.[0] && (
-          <span className="absolute top-3 start-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/92 dark:bg-zinc-950/85 text-stone-900 dark:text-amber-300 text-[11px] font-semibold shadow-xs backdrop-blur-md">
-            <Award className="w-3 h-3 text-amber-500" /> {business.ranking_badges[0]}
-          </span>
-        )}
+        {/* Top Bar: Discreet Editorial Badge + Compare Toggle (flex row prevents overlap at 320px/390px) */}
+        <div className="absolute inset-x-2 sm:inset-x-3 top-2 sm:top-3 flex items-start justify-between gap-1.5 pointer-events-none">
+          {business.ranking_badges?.[0] ? (
+            <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white/92 dark:bg-zinc-950/85 text-stone-900 dark:text-amber-300 text-[10px] sm:text-[11px] font-semibold shadow-xs backdrop-blur-md min-w-0 truncate max-w-[calc(100%-2.6rem)]">
+              <Award className="w-3 h-3 text-amber-500 shrink-0" />
+              <span className="truncate">{business.ranking_badges[0]}</span>
+            </span>
+          ) : (
+            <span />
+          )}
 
-        {/* Whisper-Quiet Top-Right Compare Toggle */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleCompare(business);
-          }}
-          title={
-            ({
-              vi: 'So sánh đối chiếu (PK)',
-              ja: '比較リストに追加（PK）',
-              ko: '비교 목록에 추가 (PK)',
-              zh: '加入对比 (PK)',
-              fr: 'Comparer côte à côte (PK)',
-              es: 'Comparar lado a lado (PK)',
-              de: 'Direkt vergleichen (PK)',
-              ar: 'مقارنة جنباً إلى جنب (PK)',
-              th: 'เปรียบเทียบสถานที่ (PK)',
-            }[selectedLang] || 'Compare side-by-side (PK)')
-          }
-          aria-label={
-            ({
-              vi: 'So sánh đối chiếu (PK)',
-              ja: '比較リストに追加（PK）',
-              ko: '비교 목록에 추가 (PK)',
-              zh: '加入对比 (PK)',
-              fr: 'Comparer côte à côte (PK)',
-              es: 'Comparar lado a lado (PK)',
-              de: 'Direkt vergleichen (PK)',
-              ar: 'مقارنة جنباً إلى جنب (PK)',
-              th: 'เปรียบเทียบสถานที่ (PK)',
-            }[selectedLang] || 'Compare side-by-side (PK)')
-          }
-          className={`absolute top-3 end-3 inline-flex items-center justify-center gap-1 rounded-full backdrop-blur-md transition cursor-pointer ${
-            isCompared
-              ? 'px-2.5 py-1 bg-stone-950 text-amber-300 text-[10px] font-bold shadow'
-              : 'w-8 h-8 bg-black/35 text-white hover:bg-stone-950/80'
-          }`}
-        >
-          <Scale className="w-3.5 h-3.5" />
-          {isCompared && <span>PK</span>}
-        </button>
+          {/* Whisper-Quiet Top-Right Compare Toggle */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleCompare(business);
+            }}
+            title={
+              ({
+                vi: 'So sánh đối chiếu (PK)',
+                ja: '比較リストに追加（PK）',
+                ko: '비교 목록에 추가 (PK)',
+                zh: '加入对比 (PK)',
+                fr: 'Comparer côte à côte (PK)',
+                es: 'Comparar lado a lado (PK)',
+                de: 'Direkt vergleichen (PK)',
+                ar: 'مقارنة جنباً إلى جنب (PK)',
+                th: 'เปรียบเทียบสถานที่ (PK)',
+              }[selectedLang] || 'Compare side-by-side (PK)')
+            }
+            aria-label={
+              ({
+                vi: 'So sánh đối chiếu (PK)',
+                ja: '比較リストに追加（PK）',
+                ko: '비교 목록에 추가 (PK)',
+                zh: '加入对比 (PK)',
+                fr: 'Comparer côte à côte (PK)',
+                es: 'Comparar lado a lado (PK)',
+                de: 'Direkt vergleichen (PK)',
+                ar: 'مقارنة جنباً إلى جنب (PK)',
+                th: 'เปรียบเทียบสถานที่ (PK)',
+              }[selectedLang] || 'Compare side-by-side (PK)')
+            }
+            className={`pointer-events-auto shrink-0 inline-flex items-center justify-center gap-1 rounded-full backdrop-blur-md transition cursor-pointer ${
+              isCompared
+                ? 'px-2 sm:px-2.5 py-0.5 sm:py-1 bg-stone-950 text-amber-300 text-[10px] font-bold shadow'
+                : 'w-7 h-7 sm:w-8 sm:h-8 bg-black/35 text-white hover:bg-stone-950/80'
+            }`}
+          >
+            <Scale className="w-3.5 h-3.5" />
+            {isCompared && <span>PK</span>}
+          </button>
+        </div>
       </div>
 
       {/* Ultra-Clean 3-Line Editorial Caption (Zero Clutter, Zero Redundant Words) */}

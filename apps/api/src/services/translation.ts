@@ -208,6 +208,10 @@ export async function translateText(
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
+      'French balayage, Japanese gel nail art & organic botanical scalp therapy':
+        'Nhuộm balayage kiểu Pháp, vẽ móng gel Nhật Bản & trị liệu da đầu thảo mộc hữu cơ',
+      'Sunlit garden salon in Thảo Điền staffed by Paris- and Tokyo-trained colorists using ammonia-free botanical dyes and hospital-grade sterilization.':
+        'Salon sân vườn tràn ngập ánh sáng tại Thảo Điền với đội ngũ chuyên gia nhuộm tóc đào tạo tại Paris và Tokyo, sử dụng thuốc nhuộm thảo mộc không amoniac và quy trình tiệt trùng chuẩn y tế.',
       'Commonly praised for: Wood-Fired (1x mentions), Date Night (1x mentions), Must-Eat (1x mentions)':
         'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)',
       'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)':
@@ -423,6 +427,10 @@ export async function translateText(
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
+      'French balayage, Japanese gel nail art & organic botanical scalp therapy':
+        'Nhuộm balayage kiểu Pháp, vẽ móng gel Nhật Bản & trị liệu da đầu thảo mộc hữu cơ',
+      'Sunlit garden salon in Thảo Điền staffed by Paris- and Tokyo-trained colorists using ammonia-free botanical dyes and hospital-grade sterilization.':
+        'Salon sân vườn tràn ngập ánh sáng tại Thảo Điền với đội ngũ chuyên gia nhuộm tóc đào tạo tại Paris và Tokyo, sử dụng thuốc nhuộm thảo mộc không amoniac và quy trình tiệt trùng chuẩn y tế.',
       'Commonly praised for: Wood-Fired (1x mentions), Date Night (1x mentions), Must-Eat (1x mentions)':
         'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)',
       'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)':

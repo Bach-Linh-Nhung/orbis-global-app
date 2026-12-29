@@ -49,18 +49,49 @@ businessesRouter.get('/', optionalAuth, async (req: AuthRequest, res) => {
     params.push(`%${tag}%`);
   }
 
-  // Cross-language search support: translate query into English if non-English
+  // Cross-language search support: normalize Vietnamese diacritics, map multilingual synonyms & vertical intents
+  const stripDiacritics = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase();
+
   let searchTerms: string[] = [];
-  if (q && q.trim()) {
-    const clean = q.trim();
-    searchTerms.push(clean.toLowerCase());
-    const lang = detectLanguage(clean);
+  const inferredCategorySlugs = new Set<string>();
+  const cleanQ = (q || '').trim();
+  if (cleanQ) {
+    searchTerms.push(cleanQ.toLowerCase());
+    const stripped = stripDiacritics(cleanQ);
+    if (stripped !== cleanQ.toLowerCase()) {
+      searchTerms.push(stripped);
+    }
+
+    const SYNONYM_MAP: Array<{ rx: RegExp; terms: string[]; categories?: string[] }> = [
+      { rx: /\b(nha khoa|phong kham|y te|bac si|benh vien|rang ham mat|dental|dentist|clinic|歯科|歯医者|치과|牙科)\b/i, terms: ['dental', 'clinic', 'medical', 'healthcare'], categories: ['healthcare'] },
+      { rx: /\b(khach san|nha nghi|luu tru|nghi duong|hotel|hotels|ryokan|onsen|resort|ホテル|旅館|호텔|酒店)\b/i, terms: ['hotel', 'hotels', 'ryokan', 'resort', 'stay'], categories: ['hotels'] },
+      { rx: /\b(spa|massage|xong hoi|thu gian|duong sinh|wellness|スパ|스파|水疗)\b/i, terms: ['spa', 'wellness', 'massage', 'thermal'], categories: ['spa'] },
+      { rx: /\b(toc|nail|lam dep|salon|hair|beauty|barber)\b/i, terms: ['hair', 'nail', 'beauty', 'salon'], categories: ['beauty'] },
+      { rx: /\b(nha hang|am thuc|an uong|quan an|ca phe|dining|restaurant|cafe|coffee)\b/i, terms: ['dining', 'restaurant', 'bistro', 'coffee'], categories: ['dining'] },
+      { rx: /\b(gym|yoga|pilates|the hinh|fitness)\b/i, terms: ['gym', 'yoga', 'pilates', 'fitness'], categories: ['fitness'] },
+      { rx: /\b(thu cung|thu y|pet|vet|dog|cat)\b/i, terms: ['pet', 'veterinary', 'grooming'], categories: ['pets'] },
+    ];
+    for (const rule of SYNONYM_MAP) {
+      if (rule.rx.test(stripped) || rule.rx.test(cleanQ)) {
+        for (const t of rule.terms) searchTerms.push(t);
+        for (const c of rule.categories || []) inferredCategorySlugs.add(c);
+      }
+    }
+
+    const lang = detectLanguage(cleanQ);
     if (lang !== 'en') {
-      const tr = await translateText(clean, 'en', lang);
-      if (tr.translatedText && tr.translatedText.toLowerCase() !== clean.toLowerCase()) {
+      const tr = await translateText(cleanQ, 'en', lang);
+      if (tr.translatedText && tr.translatedText.toLowerCase() !== cleanQ.toLowerCase()) {
         searchTerms.push(tr.translatedText.toLowerCase());
       }
     }
+    searchTerms = Array.from(new Set(searchTerms));
   }
 
   const rows = db
@@ -105,18 +136,29 @@ businessesRouter.get('/', optionalAuth, async (req: AuthRequest, res) => {
       }
       return haystack.includes(word);
     };
-    const wantsPets = /(pet|thú cưng|dog|cat|paws|vet|grooming|ペット|반려동물|애견)/i.test(q || '');
-    const wantsHumanSpaOnly = q && /\bspa\b/i.test(q.trim()) && !wantsPets;
+    const wantsPets = /(pet|thú cưng|thu cung|dog|cat|paws|vet|grooming|ペット|반려동물|애견)/i.test(cleanQ);
+    const wantsHumanSpaOnly = cleanQ && /\bspa\b/i.test(cleanQ) && !wantsPets;
+    const wantsHotelsOnly = inferredCategorySlugs.has('hotels') && !wantsPets;
     items = items.filter((item) => {
-      if (wantsHumanSpaOnly && String(item.category_slug) === 'pets') return false;
-      const blob = `${item.name} ${item.local_name} ${item.tagline} ${item.description} ${item.category_name} ${item.district} ${item.city_name} ${JSON.stringify(item.tags)} ${JSON.stringify(item.vertical_attributes)}`.toLowerCase();
-      return searchTerms.some((term) =>
-        term
-          .split(/\s+/)
-          .filter((w) => w.length > 1)
-          .every((word) => matchesWord(blob, word))
-      );
+      const slug = String(item.category_slug);
+      if (wantsHumanSpaOnly && slug === 'pets') return false;
+      if (wantsHotelsOnly && (slug === 'pets' || slug === 'shopping')) return false;
+      if (inferredCategorySlugs.has(slug)) return true;
+      const rawBlob = `${item.name} ${item.local_name} ${item.tagline} ${item.description} ${item.category_name} ${item.district} ${item.city_name} ${JSON.stringify(item.tags)} ${JSON.stringify(item.vertical_attributes)}`.toLowerCase();
+      const strippedBlob = stripDiacritics(rawBlob);
+      return searchTerms.some((term) => {
+        const words = term.split(/\s+/).filter((w) => w.length > 1);
+        return words.length > 0 && words.every((word) => matchesWord(rawBlob, word) || matchesWord(strippedBlob, stripDiacritics(word)));
+      });
     });
+    if (inferredCategorySlugs.size > 0) {
+      items.sort((a, b) => {
+        const aIn = inferredCategorySlugs.has(String(a.category_slug)) ? 1 : 0;
+        const bIn = inferredCategorySlugs.has(String(b.category_slug)) ? 1 : 0;
+        if (bIn !== aIn) return bIn - aIn;
+        return Number(b.rating || 0) - Number(a.rating || 0);
+      });
+    }
   }
 
   // Sort organic results strictly on user criteria

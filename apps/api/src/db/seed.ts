@@ -294,7 +294,7 @@ export function seedDatabase(force = false): void {
       rating: 4.9, review_count: 3, queue: 0, pay_disc: 8,
       services: [
         ['90-Min Meridian Herbal Massage', 'Full-body therapeutic release with organic lemongrass & warm basalt stones', 48, 90],
-        ['Couples Thermal Sanctuary Ritual', 'Private herbal bath, body polish & 75-min aromatherapy massage for two', 118, 120],
+        ['Couples Thermal Sanctuary Ritual', 'Private herbal bath, body polish & aromatherapy massage for two (120 mins total)', 118, 120],
         ['Express Foot & Shoulder Relief', 'Ideal after city walking or flights', 24, 45],
       ],
       vouchers: [
@@ -897,6 +897,11 @@ export function seedDatabase(force = false): void {
     b.services.forEach((s, idx) => {
       insService.run(`srv_${b.id}_${idx + 1}`, b.id, s[0], s[1], s[2], s[3], idx === 0 ? 1 : 0);
     });
+    db.prepare(
+      `UPDATE business_services
+       SET description = 'Private herbal bath, body polish & aromatherapy massage for two (120 mins total)'
+       WHERE name = 'Couples Thermal Sanctuary Ritual' AND description LIKE '%75-min%'`
+    ).run();
     b.vouchers.forEach((v, idx) => {
       insVoucher.run(`vch_${b.id}_${idx + 1}`, b.id, v[0], v[1], v[2], v[3], 45 + idx * 32);
     });

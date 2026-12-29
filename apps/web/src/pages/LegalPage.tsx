@@ -209,7 +209,7 @@ export const LegalPage: React.FC = () => {
           ) : (
             <>
               <p>
-                <strong>Transparent Take-Rate &amp; Settlement:</strong> Standard O2O Voucher &amp; Instant Pay transactions carry an 8% platform commission (92% net payout to Merchant). When a conversion originates from a Creator Moments referral link, 5% is allocated to the Creator and 3% to ORBIS — with zero extra cost to the Merchant.
+                <strong>Transparent Settlement Policy:</strong> Standard O2O Voucher &amp; Instant Pay transactions follow transparent platform settlement terms set out in each commercial partner agreement. When a conversion originates from a Creator Moments referral link, creator attribution is funded from the platform settlement share — with zero extra cost to the Merchant.
               </p>
               <p>
                 <strong>Merchant SaaS &amp; Optional Promotions:</strong> Starter listings are free. Optional Business Pro, Enterprise SaaS plans, CPC Sponsored Ads, and high-ticket CPL Leads are billed transparently with real-time ROI dashboards.

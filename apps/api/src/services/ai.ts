@@ -446,11 +446,43 @@ export async function runAuraConcierge(params: {
     }
   }
 
+  // Detect requested cities not yet in active DB (e.g. Hà Nội, Đà Nẵng, Bangkok, Kyoto) — never silently fall back to "Global"!
+  const UNSUPPORTED_CITIES: Array<{ rx: RegExp; labels: Record<string, string> }> = [
+    { rx: /(hà nội|ha noi|hanoi|ハノイ|하노이|河内)/i, labels: { vi: 'Hà Nội', en: 'Hanoi', ja: 'ハノイ', ko: '하노이', zh: '河内', fr: 'Hanoï', es: 'Hanói', de: 'Hanoi', ar: 'هانوي', th: 'ฮานอย' } },
+    { rx: /(đà nẵng|da nang|danang|ダナン|다낭|岘港)/i, labels: { vi: 'Đà Nẵng', en: 'Da Nang', ja: 'ダナン', ko: '다낭', zh: '岘港', fr: 'Da Nang', es: 'Da Nang', de: 'Da Nang', ar: 'دا نانغ', th: 'ดานัง' } },
+    { rx: /(bangkok|băng cốc|バンコク|방콕|曼谷)/i, labels: { vi: 'Bangkok', en: 'Bangkok', ja: 'バンコク', ko: '방콕', zh: '曼谷', fr: 'Bangkok', es: 'Bangkok', de: 'Bangkok', ar: 'بانكوك', th: 'กรุงเทพฯ' } },
+    { rx: /(kyoto|京都|교토)/i, labels: { vi: 'Kyoto', en: 'Kyoto', ja: '京都', ko: '교토', zh: '京都', fr: 'Kyoto', es: 'Kioto', de: 'Kyoto', ar: 'كيوتو', th: 'เกียวโต' } },
+  ];
+  let requestedUnsupportedCity: Record<string, string> | null = null;
+  if (!effectiveCityId || !params.cityId) {
+    for (const uc of UNSUPPORTED_CITIES) {
+      if (uc.rx.test(combinedLower)) {
+        effectiveCityId = '';
+        requestedUnsupportedCity = uc.labels;
+        break;
+      }
+    }
+  }
+
+  // Extract district / neighborhood constraint (e.g. Quận 1 / District 1 / Thảo Điền / Quận 2)
+  const DISTRICT_RULES: Array<{ rx: RegExp; tokens: string[]; viLabel: string; enLabel: string }> = [
+    { rx: /(?:quận|q\.?|district)\s*1\b/i, tokens: ['district 1', 'quận 1'], viLabel: 'Quận 1', enLabel: 'District 1' },
+    { rx: /(?:quận|q\.?|district)\s*2\b|thảo điền|thao dien/i, tokens: ['district 2', 'quận 2', 'thao dien', 'thảo điền'], viLabel: 'Quận 2 / Thảo Điền', enLabel: 'District 2 / Thao Dien' },
+    { rx: /(?:quận|q\.?|district)\s*3\b/i, tokens: ['district 3', 'quận 3'], viLabel: 'Quận 3', enLabel: 'District 3' },
+    { rx: /(?:quận|q\.?|district)\s*7\b|phú mỹ hưng/i, tokens: ['district 7', 'quận 7', 'phu my hung'], viLabel: 'Quận 7', enLabel: 'District 7' },
+    { rx: /bình thạnh|binh thanh/i, tokens: ['binh thanh', 'bình thạnh'], viLabel: 'Bình Thạnh', enLabel: 'Binh Thanh' },
+    { rx: /thủ thiêm|thu thiem|sala/i, tokens: ['thu thiem', 'thủ thiêm', 'sala'], viLabel: 'Thủ Thiêm / Sala', enLabel: 'Thu Thiem / Sala' },
+  ];
+  const requestedDistrict = DISTRICT_RULES.find((d) => d.rx.test(originalQuery)) || null;
+
   // Direct native multilingual keyword matching (never depends solely on external MT!)
   if (/(nha khoa|phòng khám|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|dentiste|dentista|zahnarzt|طبيب أسنان|ทันตกรรม|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(originalQuery) && !matchedCategories.includes('healthcare')) {
     matchedCategories.push('healthcare');
   }
-  if (/(spa|massage|gội đầu|xông hơi|thư giãn|スパ|マッサージ|温泉|エステ|스파|마사지|헤드스파|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('beauty')) {
+  if (/(spa|massage|xông hơi|thư giãn|dưỡng sinh|スパ|マッサージ|温泉|エステ|스파|마사지|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('spa')) {
+    matchedCategories.push('spa');
+  }
+  if (/(làm tóc|làm móng|nail|hair|barber|salon tóc|gội đầu|ヘッドスパ|헤드스파|헤어|네일|美发|美甲)/i.test(originalQuery) && !matchedCategories.includes('beauty')) {
     matchedCategories.push('beauty');
   }
   if (/(nhà hàng|ẩm thực|ăn uống|quán ăn|cà phê|レストラン|グルメ|寿司|ラーメン|カフェ|맛집|레스토랑|식당|카페|餐厅|美食)/i.test(originalQuery) && !matchedCategories.includes('dining')) {
@@ -493,8 +525,8 @@ export async function runAuraConcierge(params: {
     hotels: 'Khách sạn & Lưu trú',
     travel: 'Du lịch & Trải nghiệm',
     shopping: 'Mua sắm & TTTM',
-    beauty: 'Spa & Thư giãn',
-    hair_nail: 'Tóc, Nail & Làm đẹp',
+    beauty: 'Tóc, Nail & Làm đẹp',
+    spa: 'Spa & Thư giãn',
     fitness: 'Gym, Yoga & Thể thao',
     entertainment: 'Vui chơi & Giải trí',
     kids_parks: 'Công viên & Trẻ em',
@@ -525,7 +557,15 @@ export async function runAuraConcierge(params: {
     const rowCityLoc = targetLang === 'ja' ? jaCityMap[cid] || String(row.city_name) : targetLang === 'ko' ? koCityMap[cid] || String(row.city_name) : targetLang === 'zh' ? zhCityMap[cid] || String(row.city_name) : isVi ? rowCityVi : String(row.city_name);
     const rowCatLoc = targetLang === 'ja' ? jaCatMap[cslug] || String(row.category_name) : targetLang === 'ko' ? koCatMap[cslug] || String(row.category_name) : targetLang === 'zh' ? zhCatMap[cslug] || String(row.category_name) : isVi ? rowCatVi : String(row.category_name);
 
-    if (effectiveCityId && row.city_id === effectiveCityId) {
+    if (requestedUnsupportedCity) {
+      const reqCityLabel = requestedUnsupportedCity[targetLang] || requestedUnsupportedCity.en;
+      score -= 40;
+      reasons.unshift(
+        isVi
+          ? `Khác thành phố (tại ${rowCityVi} — chưa có tại ${reqCityLabel})`
+          : `Different city (in ${rowCityLoc} — not in ${reqCityLabel})`
+      );
+    } else if (effectiveCityId && row.city_id === effectiveCityId) {
       score += 32;
       const locByLang: Record<string, string> = {
         vi: `Tại ${rowCityVi}`,
@@ -540,7 +580,21 @@ export async function runAuraConcierge(params: {
       };
       reasons.push(locByLang[targetLang] || `Located in ${row.city_name}`);
     }
-    if (matchedCategories.includes(cslug)) {
+    const rowDistrictLower = `${String(row.district || '')} ${String(row.address || '')}`.toLowerCase();
+    const districtMatch = !requestedDistrict
+      ? true
+      : requestedDistrict.tokens.some((tok) => rowDistrictLower.includes(tok));
+    if (requestedDistrict) {
+      if (districtMatch) {
+        score += 28;
+        reasons.push(isVi ? `Đúng khu vực: ${requestedDistrict.viLabel}` : `District match: ${requestedDistrict.enLabel}`);
+      } else {
+        score -= 30;
+        reasons.unshift(isVi ? `Khác quận (${String(row.district || 'chưa rõ')} — bạn tìm ${requestedDistrict.viLabel})` : `Different district (${String(row.district || 'unknown')} — requested ${requestedDistrict.enLabel})`);
+      }
+    }
+    const verticalMatch = matchedCategories.length === 0 || matchedCategories.includes(cslug);
+    if (matchedCategories.length > 0 && verticalMatch) {
       score += 45;
       const catByLang: Record<string, string> = {
         vi: `Đúng ngành nghề: ${rowCatVi}`,
@@ -659,6 +713,10 @@ export async function runAuraConcierge(params: {
       reasons.push(isVi ? `Đạt danh hiệu ${badges[0]}` : `Awarded ${badges[0]}`);
     }
 
+    const budgetMatch = maxBudgetUsd === null || Number(row.avg_spend_usd || 0) <= maxBudgetUsd;
+    const cityMatch = !requestedUnsupportedCity && (!effectiveCityId || row.city_id === effectiveCityId);
+    const exactMatch = cityMatch && districtMatch && verticalMatch && budgetMatch;
+
     return {
       business: {
         ...row,
@@ -668,6 +726,7 @@ export async function runAuraConcierge(params: {
         vertical_attributes: JSON.parse(String(row.vertical_attributes || '{}')),
       },
       matchScore: Math.round(score),
+      exactMatch,
       reasons: reasons.slice(0, 3),
     };
   });
@@ -675,14 +734,21 @@ export async function runAuraConcierge(params: {
   scored.sort((a, b) => b.matchScore - a.matchScore);
   const topRecommendations = scored.slice(0, 5);
 
+  const exactMatchCount = topRecommendations.filter((r) => r.exactMatch).length;
   const inBudgetCount =
-    maxBudgetUsd === null
-      ? topRecommendations.length
-      : topRecommendations.filter((r) => Number((r.business as Record<string, unknown>).avg_spend_usd || 0) <= maxBudgetUsd).length;
+    requestedUnsupportedCity
+      ? 0
+      : exactMatchCount;
   const overBudgetCount = topRecommendations.length - inBudgetCount;
-  const hasMedical = matchedCategories.some((c) => c === 'healthcare' || c === 'beauty');
+  const hasMedical = matchedCategories.some((c) => c === 'healthcare' || c === 'spa' || c === 'beauty');
   const cityObj = cities.find((c) => c.id === effectiveCityId);
-  const cityLabel = cityObj ? (isVi ? viCityMap[cityObj.id] || cityObj.name : cityObj.name) : '';
+  const cityLabel = requestedUnsupportedCity
+    ? requestedUnsupportedCity[targetLang] || requestedUnsupportedCity.en
+    : cityObj
+    ? isVi
+      ? viCityMap[cityObj.id] || cityObj.name
+      : cityObj.name
+    : '';
 
   const buildReplyForLang = (lang: string): string => {
     const cName = cityObj
@@ -711,14 +777,21 @@ export async function runAuraConcierge(params: {
 
     if (lang === 'vi') {
       let msg = `Trợ lý AI Orbis Aura đã lọc từ cơ sở dữ liệu xác thực cho nhu cầu "${safeDisplayQuery}"`;
-      if (cityObj) msg += ` tại ${cityLabel}`;
-      if (matchedCategories.length > 0) msg += ` (ngành: ${matchedCategories.map((c) => viCategoryMap[c] || c).join(', ')})`;
-      if (inBudgetCount === 0) {
-        msg += `. Không có địa điểm nào nằm trong ngân sách yêu cầu; dưới đây là ${overBudgetCount} gợi ý tham khảo ngoài ngân sách:`;
-      } else if (overBudgetCount > 0) {
-        msg += `. Có ${inBudgetCount} địa điểm khớp trong ngân sách (và ${overBudgetCount} gợi ý tham khảo vượt ngân sách):`;
+      if (requestedUnsupportedCity) {
+        msg += ` tại ${cityLabel}`;
+        if (matchedCategories.length > 0) msg += ` (ngành: ${matchedCategories.map((c) => viCategoryMap[c] || c).join(', ')})`;
+        msg += `. Hiện hệ thống chưa có cơ sở phù hợp tại ${cityLabel} (0 kết quả khớp); dưới đây là ${topRecommendations.length} gợi ý tham khảo ở thành phố khác${maxBudgetUsd !== null ? ' và ngoài ngân sách' : ''}:`;
       } else {
-        msg += `. Hiện hệ thống có ${inBudgetCount} địa điểm khớp chính xác (không chịu ảnh hưởng quảng cáo):`;
+        if (cityObj) msg += ` tại ${cityLabel}`;
+        if (requestedDistrict) msg += ` (${requestedDistrict.viLabel})`;
+        if (matchedCategories.length > 0) msg += ` (ngành: ${matchedCategories.map((c) => viCategoryMap[c] || c).join(', ')})`;
+        if (inBudgetCount === 0) {
+          msg += `. Không có địa điểm nào khớp toàn bộ điều kiện (quận/ngành/ngân sách); dưới đây là ${overBudgetCount} gợi ý gần đúng để tham khảo:`;
+        } else if (overBudgetCount > 0) {
+          msg += `. Có ${inBudgetCount} địa điểm khớp chính xác toàn bộ điều kiện (và ${overBudgetCount} gợi ý gần đúng ngoài điều kiện để tham khảo):`;
+        } else {
+          msg += `. Hiện hệ thống có ${inBudgetCount} địa điểm khớp chính xác (không chịu ảnh hưởng quảng cáo):`;
+        }
       }
       if (hasMedical) msg += ' Lưu ý y tế: Thông tin chỉ mang tính tham khảo cơ sở dịch vụ, vui lòng tham vấn trực tiếp bác sĩ có chứng chỉ hành nghề.';
       return msg;
@@ -835,7 +908,10 @@ export async function runAuraConcierge(params: {
     query: safeDisplayQuery,
     detectedLang,
     extractedIntent: {
-      city: cityObj?.name || (isVi ? 'Toàn cầu' : 'Global (All Cities)'),
+      city: requestedUnsupportedCity
+        ? requestedUnsupportedCity[targetLang] || requestedUnsupportedCity.en
+        : cityObj?.name || (isVi ? 'Toàn cầu' : 'Global (All Cities)'),
+      district: requestedDistrict ? (isVi ? requestedDistrict.viLabel : requestedDistrict.enLabel) : undefined,
       categories: matchedCategories.length > 0 ? matchedCategories : [isVi ? 'Mọi ngành nghề' : 'All Verticals'],
       budget: parsedBudgetLabel || (maxPriceTier ? (isVi ? 'Tiết kiệm' : 'Budget-Friendly') : minPriceTier ? (isVi ? 'Cao cấp' : 'Premium / Luxury') : (isVi ? 'Linh hoạt' : 'Flexible')),
     },

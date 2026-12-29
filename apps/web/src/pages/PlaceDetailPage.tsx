@@ -961,7 +961,24 @@ export const PlaceDetailPage: React.FC = () => {
                           Fast: 'Nhanh chóng',
                           Professional: 'Chuyên nghiệp',
                         };
-                        const label = selectedLang === 'vi' ? PRO_VI[p] || p : p;
+                        const localizeProVi = (raw: string) => {
+                          if (PRO_VI[raw]) return PRO_VI[raw];
+                          return raw
+                            .replace(/^Frequently praised for:\s*/i, 'Thường được khen ngợi vì: ')
+                            .replace(/^Standout\s+(.+?)\s+rated\s+([\d.]+)\/5\s+across verified feedback$/i, 'Điểm nổi bật $1 đạt $2/5 qua đánh giá xác thực')
+                            .replace(/^Recurring positive sentiment around\s+/i, 'Nhận xét tích cực lặp lại về ')
+                            .replace(/^100% of reviews are backed by verified bookings or voucher redemptions$/i, '100% đánh giá đều gắn với lượt đặt chỗ hoặc đổi voucher xác thực')
+                            .replace(/\(mentioned (\d+)x\)/gi, '($1 lần nhắc)')
+                            .replace(/\bPrivate Suite\b/g, 'Phòng riêng')
+                            .replace(/\bOrganic Oils\b/g, 'Tinh dầu hữu cơ')
+                            .replace(/\bThermal Bath\b/g, 'Tắm khoáng nhiệt')
+                            .replace(/\bWood-Fired\b/g, 'Nấu bằng lửa củi')
+                            .replace(/\bDate Night\b/g, 'Phù hợp hẹn hò')
+                            .replace(/\bMust-Eat\b/g, 'Top Ẩm Thực')
+                            .replace(/\bTechnique\b/g, 'Kỹ thuật trị liệu')
+                            .replace(/\)\)+/g, ')');
+                        };
+                        const label = selectedLang === 'vi' ? localizeProVi(p) : p;
                         return (
                           <li key={i} className="flex items-start gap-1.5">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />

@@ -793,3 +793,46 @@ test('13. Payment Failure Guard, Order/Booking Idempotency, Webhook Signature & 
   });
   assert.equal(stealIntent.status, 403);
 });
+
+test('14. Vietnamese Search (nha khoa / khách sạn), Aura District/City Precision & Sen Service Duration Consistency', async () => {
+  // 01a: "nha khoa" returns Lumina
+  const dental = await req(`/businesses?q=${encodeURIComponent('nha khoa')}`);
+  assert.equal(dental.status, 200);
+  assert.ok(dental.data.items.some((b) => b.slug === 'lumina-international-medical-dental-hcmc'));
+
+  // 01b: "khách sạn" returns Kurokawa and excludes shopping/pets
+  const hotels = await req(`/businesses?q=${encodeURIComponent('khách sạn')}`);
+  assert.equal(hotels.status, 200);
+  assert.ok(hotels.data.items.some((b) => b.slug === 'kurokawa-aoyama-ryokan-onsen-tokyo'));
+  assert.ok(!hotels.data.items.some((b) => b.category_slug === 'pets' || b.category_slug === 'shopping'));
+
+  // 02: Aura Q1 Spa query must not mark Maison Béatrice (District 2 / beauty) as exactMatch or Spa vertical
+  const auraQ1 = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm spa ở Quận 1 TP.HCM dưới 1500000 VND', targetLang: 'vi' }),
+  });
+  assert.equal(auraQ1.status, 200);
+  const maison = auraQ1.data.recommendations.find((r) => r.business.slug.includes('maison-beatrice'));
+  if (maison) {
+    assert.equal(maison.exactMatch, false);
+    assert.ok(!maison.reasons.some((rs) => rs.includes('Đúng ngành nghề: Spa')));
+  }
+
+  // 03: Aura Hanoi Dental query must recognize Hà Nội (never Toàn cầu) and mark fallback as exactMatch: false
+  const auraHanoi = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm nha khoa ở Hà Nội dưới 500000 VND', targetLang: 'vi' }),
+  });
+  assert.equal(auraHanoi.status, 200);
+  assert.equal(auraHanoi.data.extractedIntent.city, 'Hà Nội');
+  assert.ok(auraHanoi.data.reply.includes('Hà Nội'));
+  assert.ok(auraHanoi.data.recommendations.every((r) => r.exactMatch === false));
+
+  // 05: Sen Botanical 120-min couples ritual must not contradict with "75-min"
+  const sen = await req('/businesses/sen-botanical-sanctuary-spa-hcmc');
+  assert.equal(sen.status, 200);
+  const couples = sen.data.services.find((s) => (s.name || '').includes('Couples Thermal Sanctuary Ritual'));
+  assert.ok(couples);
+  assert.equal(couples.duration_min, 120);
+  assert.ok(!couples.description.includes('75-min'));
+});

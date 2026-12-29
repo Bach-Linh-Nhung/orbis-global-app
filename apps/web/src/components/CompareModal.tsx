@@ -209,6 +209,9 @@ const ATTR_LABELS_BY_LANG: Record<string, Record<string, string>> = {
     Charging: 'Trạm sạc',
     Turnaround: 'Thời gian xử lý',
     'Star Rating': 'Hạng sao',
+    'Check-in / Check-out': 'Nhận / Trả phòng',
+    Sustainability: 'Bền vững',
+    'Locker & Shower': 'Tủ đồ & Phòng tắm',
   },
   ja: {
     'Price Range': '価格帯',
@@ -219,6 +222,14 @@ const ATTR_LABELS_BY_LANG: Record<string, Record<string, string>> = {
     Seating: '座席',
     Dietary: '食事対応',
     Languages: '対応言語',
+    'Check-in / Check-out': 'チェックイン / アウト',
+    'Star Rating': '星評価',
+    'Room Types': '客室タイプ',
+    Sustainability: 'サステナビリティ',
+    'Therapist Certification': 'セラピスト資格',
+    Hydrotherapy: 'ハイドロセラピー',
+    'Signature Ritual': 'シグネチャー施術',
+    'Locker & Shower': 'ロッカー＆シャワー',
   },
   ko: {
     'Price Range': '가격대',
@@ -316,6 +327,8 @@ export const CompareModal: React.FC = () => {
       'Pescatarian / Shellfish-free upon request': 'Có thực đơn ăn cá / không giáp xác theo yêu cầu',
       '80 seats · Heritage Balcony & AC Loft': '80 chỗ ngồi · Ban công di sản & Gác lửng điều hòa',
       'Specialty Coffee & Saigon-French Bistro': 'Cà phê đặc sản & Bistro Pháp-Sài Gòn',
+      '90-min Saigon Lemongrass & Hot Stone': '90 phút Sả chanh Sài Gòn & Đá nóng',
+      'Private En-suite Rain Showers': 'Phòng tắm mưa riêng khép kín',
     },
     ja: {
       'CIDESCO & Traditional Medicine Certified': 'CIDESCO・伝統医学認定',
@@ -330,6 +343,8 @@ export const CompareModal: React.FC = () => {
       'Pescatarian / Shellfish-free upon request': 'ペスカタリアン・甲殻類抜き対応可',
       '80 seats · Heritage Balcony & AC Loft': '80席 · ヘリテージバルコニー＆冷房ロフト',
       'Specialty Coffee & Saigon-French Bistro': 'スペシャルティコーヒー＆サイゴン・フレンチビストロ',
+      '90-min Saigon Lemongrass & Hot Stone': '90分サイゴン・レモングラス＆ホットストーン',
+      'Private En-suite Rain Showers': '専用レインシャワー完備',
     },
     ko: {
       'CIDESCO & Traditional Medicine Certified': 'CIDESCO 및 전통의학 인증',
