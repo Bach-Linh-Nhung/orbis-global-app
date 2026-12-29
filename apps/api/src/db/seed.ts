@@ -22,6 +22,11 @@ export function seedDatabase(force = false): void {
       insExtra.run(r[0], r[1], r[2], r[3], JSON.stringify(r[4]), r[5], r[6], r[7], JSON.stringify(r[8]));
     }
     db.exec(`UPDATE businesses SET review_count = (SELECT COUNT(*) FROM reviews WHERE business_id = businesses.id AND moderation_status = 'approved')`);
+    db.prepare(
+      `UPDATE business_services
+       SET description = 'Private herbal bath, body polish & aromatherapy massage for two (120 mins total)'
+       WHERE name = 'Couples Thermal Sanctuary Ritual' AND description LIKE '%75-min%'`
+    ).run();
     return;
   }
 

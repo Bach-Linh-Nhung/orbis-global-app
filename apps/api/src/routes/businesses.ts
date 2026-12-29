@@ -139,10 +139,12 @@ businessesRouter.get('/', optionalAuth, async (req: AuthRequest, res) => {
     const wantsPets = /(pet|thú cưng|thu cung|dog|cat|paws|vet|grooming|ペット|반려동물|애견)/i.test(cleanQ);
     const wantsHumanSpaOnly = cleanQ && /\bspa\b/i.test(cleanQ) && !wantsPets;
     const wantsHotelsOnly = inferredCategorySlugs.has('hotels') && !wantsPets;
+    const wantsHumanHealthcareOnly = inferredCategorySlugs.has('healthcare') && !wantsPets;
     items = items.filter((item) => {
       const slug = String(item.category_slug);
       if (wantsHumanSpaOnly && slug === 'pets') return false;
       if (wantsHotelsOnly && (slug === 'pets' || slug === 'shopping')) return false;
+      if (wantsHumanHealthcareOnly && slug === 'pets') return false;
       if (inferredCategorySlugs.has(slug)) return true;
       const rawBlob = `${item.name} ${item.local_name} ${item.tagline} ${item.description} ${item.category_name} ${item.district} ${item.city_name} ${JSON.stringify(item.tags)} ${JSON.stringify(item.vertical_attributes)}`.toLowerCase();
       const strippedBlob = stripDiacritics(rawBlob);
