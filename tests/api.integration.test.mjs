@@ -725,4 +725,71 @@ test('13. Payment Failure Guard, Order/Booking Idempotency, Webhook Signature & 
     encoding: 'utf8',
   });
   assert.notEqual(prodCheck.status, 0);
+
+  // 6. Concurrent POST /commerce/orders with same Idempotency-Key must only create 1 order (409 or same ID)
+  const concKey = `idem_conc_${Date.now()}`;
+  const concBody = JSON.stringify({
+    businessId: 'biz_sen_spa',
+    voucherId: 'vch_biz_sen_spa_1',
+    orderType: 'voucher',
+    quantity: 1,
+  });
+  const [c1, c2] = await Promise.all([
+    req('/commerce/orders', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': concKey }, body: concBody }),
+    req('/commerce/orders', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': concKey }, body: concBody }),
+  ]);
+  assert.ok(c1.status === 201 || c2.status === 201);
+  if (c1.status === 201 && c2.status === 201) {
+    assert.equal(c1.data.id, c2.data.id);
+  } else {
+    assert.ok(c1.status === 409 || c2.status === 409);
+  }
+
+  // 7. Same Idempotency-Key with DIFFERENT payload must be rejected (409)
+  const diffPayload = await req('/commerce/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': ordKey },
+    body: JSON.stringify({
+      businessId: 'biz_saigon_hearth',
+      orderType: 'instant_pay',
+      billAmountUsd: 50,
+    }),
+  });
+  assert.equal(diffPayload.status, 409);
+
+  // 8. Reusing another order's paymentIntentId OR another user's paymentIntentId MUST be blocked
+  const reuseIntent = await req('/commerce/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      businessId: 'biz_sen_spa',
+      voucherId: 'vch_biz_sen_spa_1',
+      orderType: 'voucher',
+      quantity: 1,
+      paymentIntentId: ord1.data.paymentIntentId,
+    }),
+  });
+  assert.equal(reuseIntent.status, 409);
+
+  const { signToken } = await import('../apps/api/dist/utils/security.js');
+  const creatorToken = signToken({ sub: 'usr_creator1', role: 'creator', email: 'kenji@orbis.app' });
+  const creatorIntent = await req('/commerce/payments/intent', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${creatorToken}` },
+    body: JSON.stringify({ amountUsd: 35, businessId: 'biz_sen_spa' }),
+  });
+  assert.equal(creatorIntent.status, 201);
+
+  const stealIntent = await req('/commerce/orders', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      businessId: 'biz_sen_spa',
+      voucherId: 'vch_biz_sen_spa_1',
+      orderType: 'voucher',
+      quantity: 1,
+      paymentIntentId: creatorIntent.data.intentId,
+    }),
+  });
+  assert.equal(stealIntent.status, 403);
 });

@@ -139,7 +139,13 @@ export const TranslatableText: React.FC<TranslatableTextProps> = ({
             ) : (
               <>
                 <Languages className="w-3.5 h-3.5" />{' '}
-                {loading ? t('translating') : `${t('translate')} → ${selectedLang.toUpperCase()}`}
+                {loading
+                  ? t('translating')
+                  : translated
+                  ? selectedLang === 'vi'
+                    ? 'Xem bản dịch'
+                    : `${t('translate')} → ${selectedLang.toUpperCase()}`
+                  : `${t('translate')} → ${selectedLang.toUpperCase()}`}
               </>
             )}
           </button>

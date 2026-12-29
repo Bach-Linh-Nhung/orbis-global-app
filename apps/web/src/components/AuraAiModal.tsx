@@ -243,27 +243,29 @@ export const AuraAiModal: React.FC = () => {
                     key={rec.business.id}
                     to={`/place/${rec.business.slug}`}
                     onClick={() => setAuraOpen(false)}
-                    className="flex gap-3.5 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 bg-white dark:bg-slate-900/80 transition group"
+                    className="flex gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 bg-white dark:bg-slate-900/80 transition group"
                   >
                     <img
                       src={rec.business.cover_image}
                       alt={rec.business.name}
-                      className="w-20 h-20 rounded-xl object-cover shrink-0"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <div data-no-translate="true" className="font-semibold text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 truncate">
+                        <div data-no-translate="true" className="font-semibold text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 line-clamp-2 leading-snug">
                           {rec.business.name}
                         </div>
-                        <ArrowUpRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        <ArrowUpRight className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-stone-400 mt-0.5">
-                        <span className="inline-flex items-center gap-0.5 font-bold text-amber-500">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-stone-400 mt-1">
+                        <span className="inline-flex items-center gap-0.5 font-bold text-amber-500 shrink-0">
                           <Star className="w-3.5 h-3.5 fill-amber-400" /> {Number(rec.business.rating).toFixed(1)}
                         </span>
                         <span>· {catName(rec.business.category_slug, rec.business.category_name)}</span>
                         <span>· {isVi && rec.business.city_id === 'city_hcmc' ? 'TP. Hồ Chí Minh' : rec.business.city_name}</span>
-                        <span>· {price(rec.business.avg_spend_usd)}</span>
+                      </div>
+                      <div data-no-translate="true" className="mt-1 text-xs font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                        {price(rec.business.avg_spend_usd)} {isVi ? '/ người' : ''}
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         {rec.reasons.map((r, i) => (

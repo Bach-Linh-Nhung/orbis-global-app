@@ -369,10 +369,22 @@ export function initializeDatabase(): void {
       user_id TEXT NOT NULL,
       endpoint TEXT NOT NULL,
       idem_key TEXT NOT NULL,
+      request_hash TEXT NOT NULL DEFAULT '',
       status_code INTEGER NOT NULL,
       response_json TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       UNIQUE(user_id, endpoint, idem_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_intents (
+      intent_id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      business_id TEXT DEFAULT NULL,
+      amount_cents INTEGER NOT NULL,
+      currency TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS ad_campaigns (
@@ -557,6 +569,12 @@ export function initializeDatabase(): void {
   safeAddColumn('orders', 'referred_by_creator_id TEXT DEFAULT NULL');
   safeAddColumn('orders', 'payment_intent_id TEXT DEFAULT NULL');
   safeAddColumn('orders', "payment_provider TEXT NOT NULL DEFAULT 'orbis_sandbox'");
+  safeAddColumn('idempotency_keys', "request_hash TEXT NOT NULL DEFAULT ''");
+  try {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_payment_intent ON orders(payment_intent_id) WHERE payment_intent_id IS NOT NULL');
+  } catch {
+    // ignore if legacy duplicate exists
+  }
 }
 
 export function logAudit(

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import {
   Star,
@@ -95,6 +95,8 @@ export const PlaceDetailPage: React.FC = () => {
   const [reportDetails, setReportDetails] = useState('');
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [shareFallbackUrl, setShareFallbackUrl] = useState<string | null>(null);
+  const bookingIdemRef = useRef<{ sig: string; key: string }>({ sig: '', key: '' });
+  const orderIdemRef = useRef<{ sig: string; key: string }>({ sig: '', key: '' });
 
   // Review composer states
   const [reviewRating, setReviewRating] = useState(5);
@@ -227,10 +229,13 @@ export const PlaceDetailPage: React.FC = () => {
     }
     if (!requireLogin() || !data) return;
     try {
-      const idemKey = `bk_${data.business.id}_${bookingDate}_${bookingTime}_${Date.now()}`;
+      const sig = `bk_${data.business.id}_${selectedServiceId}_${bookingDate}_${bookingTime}_${partySize}_${bookingNotes}`;
+      if (bookingIdemRef.current.sig !== sig) {
+        bookingIdemRef.current = { sig, key: `bk_${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}` };
+      }
       const res = await apiRequest<{ confirmationCode: string }>('/commerce/bookings', {
         method: 'POST',
-        headers: { 'Idempotency-Key': idemKey },
+        headers: { 'Idempotency-Key': bookingIdemRef.current.key },
         body: JSON.stringify({
           businessId: data.business.id,
           branchId: selectedBranchId || undefined,
@@ -242,6 +247,7 @@ export const PlaceDetailPage: React.FC = () => {
         }),
       });
       notify(`Confirmed! Code: ${res.confirmationCode} — View in Profile`, 'success');
+      bookingIdemRef.current = { sig: '', key: '' };
       setBookingNotes('');
       refreshUser();
     } catch (err) {
@@ -252,10 +258,13 @@ export const PlaceDetailPage: React.FC = () => {
   const handleBuyVoucher = async (voucherId: string) => {
     if (!requireLogin() || !data) return;
     try {
-      const idemKey = `ord_v_${voucherId}_${Date.now()}`;
+      const sig = `ord_v_${voucherId}_${data.business.id}`;
+      if (orderIdemRef.current.sig !== sig) {
+        orderIdemRef.current = { sig, key: `ord_${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}` };
+      }
       const res = await apiRequest<{ redemptionCode: string; totalUsd: number; creatorPayoutUsd?: number }>('/commerce/orders', {
         method: 'POST',
-        headers: { 'Idempotency-Key': idemKey },
+        headers: { 'Idempotency-Key': orderIdemRef.current.key },
         body: JSON.stringify({
           businessId: data.business.id,
           voucherId,
@@ -269,6 +278,7 @@ export const PlaceDetailPage: React.FC = () => {
         'success'
       );
       loadDetail();
+      orderIdemRef.current = { sig: '', key: '' };
       refreshUser();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Purchase failed', 'error');
@@ -283,10 +293,13 @@ export const PlaceDetailPage: React.FC = () => {
       return;
     }
     try {
-      const idemKey = `ord_ip_${data.business.id}_${amount}_${Date.now()}`;
+      const sig = `ord_ip_${data.business.id}_${amount}`;
+      if (orderIdemRef.current.sig !== sig) {
+        orderIdemRef.current = { sig, key: `ord_${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}` };
+      }
       const res = await apiRequest<{ totalUsd: number; discountUsd: number; redemptionCode: string; creatorPayoutUsd?: number }>('/commerce/orders', {
         method: 'POST',
-        headers: { 'Idempotency-Key': idemKey },
+        headers: { 'Idempotency-Key': orderIdemRef.current.key },
         body: JSON.stringify({
           businessId: data.business.id,
           orderType: 'instant_pay',
@@ -295,6 +308,7 @@ export const PlaceDetailPage: React.FC = () => {
         }),
       });
       notify(`Instant Pay Complete! Paid ${price(res.totalUsd)} (Saved ${price(res.discountUsd)}) · Receipt ${res.redemptionCode}`, 'success');
+      orderIdemRef.current = { sig: '', key: '' };
       setInstantBill('');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Instant Pay failed', 'error');
@@ -564,14 +578,21 @@ export const PlaceDetailPage: React.FC = () => {
             <span className="font-bold text-stone-900 dark:text-white">{price(business.avg_spend_usd)}</span>
             <span className="text-stone-300 dark:text-zinc-700">·</span>
             <span>Trust {business.trust_index}%</span>
-            {business.verification_status === 'verified' && (
+            {business.website?.includes('.example.com') ? (
               <>
                 <span className="text-stone-300 dark:text-zinc-700">·</span>
-                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <ShieldCheck className="w-4 h-4" /> Verified Business
+                <span data-no-translate="true" className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-semibold">
+                  {selectedLang === 'vi' ? 'Hồ sơ mô phỏng (Demo)' : 'Simulated Demo Profile'}
                 </span>
               </>
-            )}
+            ) : business.verification_status === 'verified' ? (
+              <>
+                <span className="text-stone-300 dark:text-zinc-700">·</span>
+                <span data-no-translate="true" className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <ShieldCheck className="w-4 h-4" /> {selectedLang === 'vi' ? 'Doanh nghiệp xác thực' : 'Verified Business'}
+                </span>
+              </>
+            ) : null}
           </div>
         </div>
       </div>
@@ -599,15 +620,20 @@ export const PlaceDetailPage: React.FC = () => {
               <div className="min-w-0 space-y-1">
                 <div data-no-translate="true" className="font-bold text-stone-900 dark:text-white">{business.address}</div>
                 <div data-no-translate="true" className="text-stone-500">
-                  {business.district} · {business.city_name}
+                  {selectedLang === 'vi'
+                    ? business.district.replace('District ', 'Quận ').replace('Thao Dien', 'Thảo Điền')
+                    : business.district}{' '}
+                  · {business.city_id === 'city_hcmc' && selectedLang === 'vi' ? 'TP. Hồ Chí Minh' : business.city_name}
                 </div>
                 <a
                   href={mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-no-translate="true"
                   className="inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 hover:underline pt-0.5"
                 >
-                  <Navigation className="w-3.5 h-3.5" /> Directions in Google Maps
+                  <Navigation className="w-3.5 h-3.5" />{' '}
+                  {selectedLang === 'vi' ? 'Chỉ đường trên Google Maps' : 'Directions in Google Maps'}
                 </a>
               </div>
             </div>
@@ -617,7 +643,7 @@ export const PlaceDetailPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Building className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                   <select
-                    aria-label="Select branch"
+                    aria-label={selectedLang === 'vi' ? 'Chọn chi nhánh' : 'Select branch'}
                     value={selectedBranchId}
                     onChange={(e) => setSelectedBranchId(e.target.value)}
                     className="flex-1 px-2.5 py-1.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-xs font-semibold truncate"
@@ -750,9 +776,24 @@ export const PlaceDetailPage: React.FC = () => {
                           <div className="text-[11px] text-stone-400">{s.duration_min} {selectedLang === 'vi' ? 'phút' : 'min'}</div>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-display font-bold text-sm text-stone-900 dark:text-white tabular-nums">
-                            {s.price_usd === 0 ? (selectedLang === 'vi' ? 'Miễn phí' : 'Free') : price(s.price_usd)}
-                          </span>
+                          <div data-no-translate="true" className="text-end tabular-nums">
+                            <span className="font-display font-bold text-sm text-stone-900 dark:text-white">
+                              {s.price_usd === 0 ? (selectedLang === 'vi' ? 'Miễn phí' : 'Free') : price(s.price_usd)}
+                            </span>
+                            {s.price_usd > 0 && (
+                              <span className="block text-[11px] text-stone-500 dark:text-stone-400">
+                                {/(for 2|dành cho 2)/i.test(s.name)
+                                  ? selectedLang === 'vi' ? '/ gói (2 người)' : '/ pkg (2 guests)'
+                                  : /(for 4|dành cho 4)/i.test(s.name)
+                                  ? selectedLang === 'vi' ? '/ gói (4 người)' : '/ pkg (4 guests)'
+                                  : (business.booking_flow === 'ticket_entry' || /(pass|ticket|vé)/i.test(s.name))
+                                  ? selectedLang === 'vi' ? '/ vé' : '/ ticket'
+                                  : /(suite|consultation|tư vấn|khám|checkup|package|gói|bundle)/i.test(s.name)
+                                  ? selectedLang === 'vi' ? '/ gói' : '/ package'
+                                  : selectedLang === 'vi' ? '/ người' : '/ person'}
+                              </span>
+                            )}
+                          </div>
                           <button
                             type="button"
                             onClick={() => {
@@ -889,18 +930,36 @@ export const PlaceDetailPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900">
-                    <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1.5">Key Strengths</div>
+                    <div data-no-translate="true" className="text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1.5">
+                      {selectedLang === 'vi' ? 'Điểm mạnh nổi bật' : 'Key Strengths'}
+                    </div>
                     <ul className="space-y-1 text-xs text-stone-700 dark:text-stone-200">
-                      {aiSummary.pros.map((p, i) => (
-                        <li key={i} className="flex items-start gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                          <span>{p}</span>
-                        </li>
-                      ))}
+                      {aiSummary.pros.map((p, i) => {
+                        const PRO_VI: Record<string, string> = {
+                          'Wood-Fired': 'Nướng củi đặc trưng',
+                          'Date Night': 'Phù hợp hẹn hò',
+                          'Must-Eat': 'Top Ẩm Thực',
+                          'Great Service': 'Phục vụ chu đáo',
+                          'Vegetarian Friendly': 'Có thực đơn chay',
+                          'Transparent Pricing': 'Giá niêm yết minh bạch',
+                          Multilingual: 'Hỗ trợ đa ngôn ngữ',
+                          Fast: 'Nhanh chóng',
+                          Professional: 'Chuyên nghiệp',
+                        };
+                        const label = selectedLang === 'vi' ? PRO_VI[p] || p : p;
+                        return (
+                          <li key={i} className="flex items-start gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{label}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                   <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900">
-                    <div className="text-xs font-bold text-amber-800 dark:text-amber-300 mb-1.5">Watch-Outs</div>
+                    <div data-no-translate="true" className="text-xs font-bold text-amber-800 dark:text-amber-300 mb-1.5">
+                      {selectedLang === 'vi' ? 'Lưu ý nhỏ' : 'Watch-Outs'}
+                    </div>
                     <ul className="space-y-1 text-xs text-stone-700 dark:text-stone-200">
                       {aiSummary.cons.map((c, i) => (
                         <li key={i} className="flex items-start gap-1.5">

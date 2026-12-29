@@ -269,7 +269,9 @@ export const CommunityPage: React.FC = () => {
           onSubmit={handlePublish}
           className="mb-6 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 shadow-xl space-y-3"
         >
-          <h3 className="font-display font-bold text-base">Publish a Local Moment</h3>
+          <h3 data-no-translate="true" className="font-display font-bold text-base">
+            {selectedLang === 'vi' ? 'Đăng trải nghiệm / Lịch trình mới' : 'Publish a Local Moment'}
+          </h3>
           <input
             type="text"
             required
@@ -315,21 +317,23 @@ export const CommunityPage: React.FC = () => {
               className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <label data-no-translate="true" className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <input
               type="checkbox"
               checked={isSponsored}
               onChange={(e) => setIsSponsored(e.target.checked)}
               className="rounded"
             />
-            Disclose commercial partnership / complimentary trial (Orbis Transparency Policy)
+            {selectedLang === 'vi'
+              ? 'Khai báo hợp tác thương mại / trải nghiệm miễn phí (Chính sách Minh bạch ORBIS)'
+              : 'Disclose commercial partnership / complimentary trial (Orbis Transparency Policy)'}
           </label>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowComposer(false)} className="px-4 py-2 rounded-xl text-xs font-semibold">
-              Cancel
+          <div data-no-translate="true" className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowComposer(false)} className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+              {selectedLang === 'vi' ? 'Hủy' : 'Cancel'}
             </button>
             <button type="submit" className="px-5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">
-              Publish Moment
+              {selectedLang === 'vi' ? 'Đăng bài' : 'Publish Moment'}
             </button>
           </div>
         </form>

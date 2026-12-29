@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { db } from '../db/database.js';
 
 export interface PaymentIntentResult {
   intentId: string;
@@ -71,13 +72,18 @@ export async function createPaymentIntent(params: {
     if (!res.ok || !data.id) {
       throw new Error(data.error?.message || `Payment provider error (HTTP ${res.status})`);
     }
+    const status = data.status || 'requires_payment_method';
+    db.prepare(
+      `INSERT OR REPLACE INTO payment_intents (intent_id, user_id, business_id, amount_cents, currency, provider, status)
+       VALUES (?, ?, ?, ?, ?, 'stripe_live', ?)`
+    ).run(data.id, params.metadata?.userId || '', params.metadata?.businessId || null, amountCents, currency, status);
     return {
       intentId: data.id,
       clientSecret: data.client_secret || '',
       provider: 'stripe_live',
       amountCents,
       currency,
-      status: data.status || 'requires_payment_method',
+      status,
     };
   }
 
@@ -87,6 +93,10 @@ export async function createPaymentIntent(params: {
 
   const intentId = `pi_orbis_${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
   const clientSecret = `${intentId}_secret_${crypto.randomBytes(8).toString('hex')}`;
+  db.prepare(
+    `INSERT OR REPLACE INTO payment_intents (intent_id, user_id, business_id, amount_cents, currency, provider, status)
+     VALUES (?, ?, ?, ?, ?, 'orbis_sandbox', 'succeeded')`
+  ).run(intentId, params.metadata?.userId || '', params.metadata?.businessId || null, amountCents, currency);
   return {
     intentId,
     clientSecret,
@@ -103,7 +113,12 @@ export async function verifyPaymentIntent(intentId: string): Promise<{
   amountCents: number;
   currency: string;
   status: string;
+  userId?: string;
+  businessId?: string;
 }> {
+  const localIntent = db.prepare('SELECT * FROM payment_intents WHERE intent_id = ?').get(intentId) as
+    | { intent_id: string; user_id: string; business_id: string | null; amount_cents: number; currency: string; provider: string; status: string }
+    | undefined;
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   if (stripeKey) {
     const res = await fetch(`https://api.stripe.com/v1/payment_intents/${encodeURIComponent(intentId)}`, {
@@ -115,6 +130,7 @@ export async function verifyPaymentIntent(intentId: string): Promise<{
       amount_received?: number;
       currency?: string;
       status?: string;
+      metadata?: Record<string, string>;
       error?: { message?: string };
     };
     if (!res.ok || !data.id) {
@@ -126,18 +142,22 @@ export async function verifyPaymentIntent(intentId: string): Promise<{
       amountCents: Number(data.amount_received || data.amount || 0),
       currency: String(data.currency || 'usd').toLowerCase(),
       status: String(data.status || 'requires_payment_method'),
+      userId: data.metadata?.userId || localIntent?.user_id,
+      businessId: data.metadata?.businessId || localIntent?.business_id || undefined,
     };
   }
 
-  if (!isSandboxAllowed() || !intentId.startsWith('pi_orbis_')) {
+  if (!isSandboxAllowed() || !intentId.startsWith('pi_orbis_') || !localIntent) {
     throw new Error('Invalid or unverified payment intent');
   }
   return {
-    intentId,
+    intentId: localIntent.intent_id,
     provider: 'orbis_sandbox',
-    amountCents: 0,
-    currency: 'usd',
-    status: 'succeeded',
+    amountCents: localIntent.amount_cents,
+    currency: localIntent.currency,
+    status: localIntent.status,
+    userId: localIntent.user_id,
+    businessId: localIntent.business_id || undefined,
   };
 }
 

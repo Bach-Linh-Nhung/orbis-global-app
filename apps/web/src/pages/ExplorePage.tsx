@@ -81,8 +81,8 @@ export const ExplorePage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeCategoryObj = categories.find((c) => c.slug === selectedCategory);
-  // Crisp 2×4 (8 large icons) by default — zero truncation on 390px mobile!
-  const visibleCategories = showAllVerticals ? categories : categories.slice(0, 8);
+  // Dianping-style 5×2 colorful grid (10 primary verticals + 6 expandable)
+  const visibleCategories = showAllVerticals ? categories : categories.slice(0, 10);
   const activeCity = cities.find((c) => c.id === selectedCityId);
 
   const fetchBusinesses = useCallback(async () => {
@@ -257,7 +257,7 @@ export const ExplorePage: React.FC = () => {
   const hasActiveFilters = Boolean(query || selectedCategory !== 'all' || priceTier !== 'all');
 
   return (
-    <div className="max-w-[1140px] mx-auto px-3 sm:px-5 py-4 space-y-5 overflow-x-hidden">
+    <div className="max-w-[1140px] mx-auto px-3 sm:px-5 py-2.5 sm:py-4 pb-24 space-y-3 sm:space-y-4 overflow-x-hidden">
       {/* 1. Overflow-Free Coral-Teal Search Bar with Integrated AI, Menu Translate & QR/Camera */}
       <section className="flex items-center gap-2 min-w-0">
         <div className="flex-1 min-w-0 flex items-center gap-1.5 bg-white dark:bg-zinc-900 rounded-full px-3 py-2 border-2 border-teal-700 dark:border-teal-500 shadow-sm">
@@ -292,8 +292,12 @@ export const ExplorePage: React.FC = () => {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title={isVi ? 'Quét ảnh / QR' : 'Visual / QR Scan'}
-            aria-label={isVi ? 'Quét ảnh / QR' : 'Visual / QR Scan'}
+            title={
+              ({ vi: 'Quét ảnh / QR', ja: '画像・QRスキャン', ko: '이미지 / QR 스캔', zh: '扫码 / 识图', fr: 'Scan Visuel / QR', es: 'Escáner Visual / QR', de: 'Bild- / QR-Scan', ar: 'مسح الصور / QR', th: 'สแกนภาพ / QR' }[selectedLang] || 'Visual / QR Scan')
+            }
+            aria-label={
+              ({ vi: 'Quét ảnh / QR', ja: '画像・QRスキャン', ko: '이미지 / QR 스캔', zh: '扫码 / 识图', fr: 'Scan Visuel / QR', es: 'Escáner Visual / QR', de: 'Bild- / QR-Scan', ar: 'مسح الصور / QR', th: 'สแกนภาพ / QR' }[selectedLang] || 'Visual / QR Scan')
+            }
             className="p-1 rounded-full text-stone-500 hover:text-teal-700 cursor-pointer shrink-0"
           >
             <Camera className="w-4 h-4" />
@@ -388,30 +392,43 @@ export const ExplorePage: React.FC = () => {
         );
       })()}
 
-      {/* 2. Clean 2×4 Large Category Icon Grid (8 spacious tiles — zero truncation on 390px!) */}
-      <section className="bg-white dark:bg-zinc-900/90 rounded-3xl p-4 border border-stone-200/70 dark:border-zinc-800 shadow-2xs space-y-3">
-        <div className="grid grid-cols-4 gap-x-2 gap-y-3.5">
-          {visibleCategories.map((cat) => {
+      {/* 2. Dianping-Style 5×2 Colorful Category Icon Grid (10 primary + 6 expandable = all 16 verticals) */}
+      <section className="bg-white dark:bg-zinc-900/90 rounded-3xl p-3 sm:p-4 border border-stone-200/70 dark:border-zinc-800 shadow-2xs space-y-2.5">
+        <div className="grid grid-cols-5 gap-x-1 sm:gap-x-2.5 gap-y-2.5">
+          {visibleCategories.map((cat, idx) => {
             const active = selectedCategory === cat.slug;
+            const COLOR_PALETTE = [
+              'from-orange-400 to-rose-500 text-white shadow-orange-500/20',
+              'from-sky-400 to-blue-600 text-white shadow-sky-500/20',
+              'from-emerald-400 to-teal-600 text-white shadow-emerald-500/20',
+              'from-pink-400 to-fuchsia-600 text-white shadow-pink-500/20',
+              'from-amber-400 to-orange-500 text-white shadow-amber-500/20',
+              'from-violet-400 to-purple-600 text-white shadow-violet-500/20',
+              'from-rose-400 to-red-600 text-white shadow-rose-500/20',
+              'from-cyan-400 to-teal-600 text-white shadow-cyan-500/20',
+              'from-indigo-400 to-blue-600 text-white shadow-indigo-500/20',
+              'from-lime-500 to-emerald-600 text-white shadow-lime-500/20',
+            ];
+            const colorCls = COLOR_PALETTE[idx % COLOR_PALETTE.length];
             return (
               <button
                 type="button"
                 key={cat.id}
                 onClick={() => setSelectedCategory(active ? 'all' : cat.slug)}
-                className="flex flex-col items-center gap-2 group cursor-pointer"
+                className="flex flex-col items-center gap-1.5 group cursor-pointer min-w-0"
               >
                 <div
-                  className={`w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center border transition-all duration-200 group-hover:-translate-y-0.5 ${
+                  className={`w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center transition-all duration-200 group-hover:-translate-y-0.5 shadow-sm ${
                     active
-                      ? 'bg-gradient-to-br from-stone-900 via-stone-800 to-stone-950 border-[#D4AF37] text-[#F6E3B4] shadow-lg shadow-stone-900/25 dark:from-[#D4AF37] dark:via-[#C59B38] dark:to-[#9F7822] dark:text-stone-950'
-                      : `bg-gradient-to-br ${LUXURY_MEDALLION_CLASS}`
+                      ? 'bg-stone-950 text-amber-300 ring-2 ring-rose-500 dark:bg-amber-400 dark:text-stone-950'
+                      : `bg-gradient-to-br ${colorCls}`
                   }`}
                 >
-                  <IconGlyph name={cat.icon} className="w-6 h-6 sm:w-7 sm:h-7" active={active} />
+                  <IconGlyph name={cat.icon} className="w-5 h-5 sm:w-6 sm:h-6" active={active} />
                 </div>
                 <span
-                  className={`text-xs leading-[1.35] text-center line-clamp-2 px-0.5 ${
-                    active ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-700 dark:text-stone-200'
+                  className={`text-[11px] sm:text-xs leading-tight text-center line-clamp-2 break-words w-full ${
+                    active ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-700 dark:text-stone-200'
                   }`}
                 >
                   {catName(cat.slug, cat.name)}
@@ -421,107 +438,93 @@ export const ExplorePage: React.FC = () => {
           })}
         </div>
 
-        {categories.length > 8 && (
-          <div className="flex justify-center pt-1">
+        {categories.length > 10 && (
+          <div className="flex justify-center pt-0.5">
             <button
               type="button"
               onClick={() => setShowAllVerticals((v) => !v)}
               data-no-translate="true"
-              className="text-xs font-semibold text-teal-700 hover:text-rose-600 dark:text-teal-400 cursor-pointer"
+              className="text-xs font-semibold text-teal-700 hover:text-rose-600 dark:text-teal-400 cursor-pointer py-1 px-2"
             >
               {showAllVerticals
-                ? isVi ? 'Thu gọn danh mục ▲' : 'Show fewer verticals ▲'
-                : isVi ? `Xem thêm ${categories.length - 8} ngành nghề ▼` : `View all ${categories.length} verticals ▼`}
+                ? ({ vi: 'Thu gọn danh mục ▲', ja: 'カテゴリを閉じる ▲', ko: '카테고리 접기 ▲', zh: '收起分类 ▲', fr: 'Réduire ▲', es: 'Ver menos ▲', de: 'Weniger ▲', ar: 'عرض أقل ▲', th: 'ย่อหมวดหมู่ ▲' }[selectedLang] || 'Show fewer verticals ▲')
+                : ({
+                    vi: `Xem thêm ${categories.length - 10} ngành nghề ▼`,
+                    ja: `全${categories.length}業種を表示 ▼`,
+                    ko: `전체 ${categories.length}개 업종 보기 ▼`,
+                    zh: `查看全部 ${categories.length} 个行业 ▼`,
+                    fr: `Voir les ${categories.length} secteurs ▼`,
+                    es: `Ver los ${categories.length} sectores ▼`,
+                    de: `Alle ${categories.length} Branchen ▼`,
+                    ar: `عرض جميع القطاعات (${categories.length}) ▼`,
+                    th: `ดูทั้งหมด ${categories.length} หมวดหมู่ ▼`,
+                  }[selectedLang] || `View all ${categories.length} verticals ▼`)}
             </button>
           </div>
         )}
       </section>
 
-      {/* 3. 2 Side-by-Side Ranking Cards (TOP ĂN UỐNG & ĐIỂM NỔI BẬT with Real Distance km) */}
+      {/* 3. 2 Side-by-Side Ranking Cards (TOP ĂN UỐNG & ĐIỂM NỔI BẬT — 2 columns even on 320/390px mobile!) */}
       {!hasActiveFilters && mustEatVenue && topSpotVenue && (
-        <section data-no-translate="true" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <section data-no-translate="true" className="grid grid-cols-2 gap-2 sm:gap-3">
           <Link
             to="/guides?guide=Must-Eat"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-rose-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-rose-200/80 dark:border-zinc-800 hover:border-rose-400 transition group"
+            className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-rose-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-rose-200/80 dark:border-zinc-800 hover:border-rose-400 transition group min-w-0"
           >
-            <img src={mustEatVenue.cover_image} alt={mustEatVenue.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div data-no-translate="true" className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                <Flame className="w-3.5 h-3.5" /> {t('mustEatBanner')}
-              </div>
-              <div className="font-display font-bold text-sm text-stone-900 dark:text-white truncate group-hover:text-rose-600">
-                {mustEatVenue.name}
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
-                <span className="font-bold text-amber-500">★ {Number(mustEatVenue.rating).toFixed(1)}</span>
-                <span>·</span>
-                <span className="inline-flex items-center gap-0.5">
-                  <Navigation className="w-3 h-3 text-teal-600" /> {haversineKm(refLat, refLng, mustEatVenue.lat, mustEatVenue.lng).toFixed(1)} km
-                </span>
+            <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400 truncate sm:hidden">
+              <Flame className="w-3 h-3 shrink-0" /> {t('mustEatBanner')}
+            </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <img src={mustEatVenue.cover_image} alt={mustEatVenue.name} className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                  <Flame className="w-3.5 h-3.5" /> {t('mustEatBanner')}
+                </div>
+                <div className="font-display font-bold text-xs sm:text-sm text-stone-900 dark:text-white line-clamp-2 sm:truncate group-hover:text-rose-600 leading-snug">
+                  {mustEatVenue.name}
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+                  <span className="font-bold text-amber-500">★ {Number(mustEatVenue.rating).toFixed(1)}</span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-0.5 truncate">
+                    <Navigation className="w-2.5 h-2.5 text-teal-600 shrink-0" /> {haversineKm(refLat, refLng, mustEatVenue.lat, mustEatVenue.lng).toFixed(1)} km
+                  </span>
+                </div>
               </div>
             </div>
           </Link>
 
           <Link
             to="/guides?guide=Must-Visit"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-teal-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-teal-200/80 dark:border-zinc-800 hover:border-teal-500 transition group"
+            className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-teal-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-teal-200/80 dark:border-zinc-800 hover:border-teal-500 transition group min-w-0"
           >
-            <img src={topSpotVenue.cover_image} alt={topSpotVenue.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div data-no-translate="true" className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                <Award className="w-3.5 h-3.5" /> {t('topSpotsBanner')}
-              </div>
-              <div className="font-display font-bold text-sm text-stone-900 dark:text-white truncate group-hover:text-teal-700">
-                {topSpotVenue.name}
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
-                <span className="font-bold text-amber-500">★ {Number(topSpotVenue.rating).toFixed(1)}</span>
-                <span>·</span>
-                <span className="inline-flex items-center gap-0.5">
-                  <Navigation className="w-3 h-3 text-teal-600" /> {haversineKm(refLat, refLng, topSpotVenue.lat, topSpotVenue.lng).toFixed(1)} km
-                </span>
+            <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400 truncate sm:hidden">
+              <Award className="w-3 h-3 shrink-0" /> {t('topSpotsBanner')}
+            </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <img src={topSpotVenue.cover_image} alt={topSpotVenue.name} className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                  <Award className="w-3.5 h-3.5" /> {t('topSpotsBanner')}
+                </div>
+                <div className="font-display font-bold text-xs sm:text-sm text-stone-900 dark:text-white line-clamp-2 sm:truncate group-hover:text-teal-700 leading-snug">
+                  {topSpotVenue.name}
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+                  <span className="font-bold text-amber-500">★ {Number(topSpotVenue.rating).toFixed(1)}</span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-0.5 truncate">
+                    <Navigation className="w-2.5 h-2.5 text-teal-600 shrink-0" /> {haversineKm(refLat, refLng, topSpotVenue.lat, topSpotVenue.lng).toFixed(1)} km
+                  </span>
+                </div>
               </div>
             </div>
           </Link>
         </section>
       )}
 
-      {/* 4. Sponsored Highlights (Compact, Clearly Labeled) */}
-      {sponsored.length > 0 && !hasActiveFilters && (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {sponsored.slice(0, 2).map((biz) => (
-            <Link
-              key={`sp_${biz.id}`}
-              to={`/place/${biz.slug}`}
-              className="flex items-center gap-3 p-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:border-teal-600 transition"
-            >
-              <div className="relative w-20 h-16 rounded-xl overflow-hidden shrink-0">
-                <img src={biz.cover_image} alt={biz.name} className="w-full h-full object-cover" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 data-no-translate="true" className="font-display font-semibold text-sm text-stone-900 dark:text-white truncate">
-                    {biz.name}
-                  </h3>
-                  <span className="shrink-0 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-semibold tracking-wider uppercase whitespace-nowrap">
-                    {t('sponsored')}
-                  </span>
-                </div>
-                <div className="text-[11px] text-stone-500 truncate">
-                  {catName(biz.category_slug, biz.category_name)} · {biz.district}
-                </div>
-                <div className="flex items-center justify-between mt-1 text-xs font-bold">
-                  <span className="text-amber-500">★ {Number(biz.rating).toFixed(1)}</span>
-                  <span className="text-stone-900 dark:text-white tabular-nums">{price(biz.avg_spend_usd)}</span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </section>
-      )}
-
-      {/* 5. 2-Column Discovery Feed + Multi-Currency + Filter Bar */}
-      <section className="space-y-4">
+      {/* 4. 2-Column Discovery Feed + Multi-Currency + Filter Bar (Immediately visible on first screen below TOP cards) */}
+      <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
             <h1 className="font-display font-bold text-[22px] sm:text-2xl leading-[1.3] text-stone-900 dark:text-white">
@@ -639,6 +642,40 @@ export const ExplorePage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* 5. Sponsored Highlights (Compact, Clearly Labeled — placed below organic discovery feed) */}
+      {sponsored.length > 0 && !hasActiveFilters && (
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+          {sponsored.slice(0, 2).map((biz) => (
+            <Link
+              key={`sp_${biz.id}`}
+              to={`/place/${biz.slug}`}
+              className="flex items-center gap-3 p-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:border-teal-600 transition"
+            >
+              <div className="relative w-20 h-16 rounded-xl overflow-hidden shrink-0">
+                <img src={biz.cover_image} alt={biz.name} className="w-full h-full object-cover" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 data-no-translate="true" className="font-display font-semibold text-sm text-stone-900 dark:text-white truncate">
+                    {biz.name}
+                  </h3>
+                  <span className="shrink-0 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-semibold tracking-wider uppercase whitespace-nowrap">
+                    {t('sponsored')}
+                  </span>
+                </div>
+                <div className="text-[11px] text-stone-500 truncate">
+                  {catName(biz.category_slug, biz.category_name)} · {biz.district}
+                </div>
+                <div className="flex items-center justify-between mt-1 text-xs font-bold">
+                  <span className="text-amber-500">★ {Number(biz.rating).toFixed(1)}</span>
+                  <span className="text-stone-900 dark:text-white tabular-nums">{price(biz.avg_spend_usd)}</span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </section>
+      )}
     </div>
   );
 };
