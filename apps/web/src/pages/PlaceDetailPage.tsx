@@ -902,8 +902,10 @@ export const PlaceDetailPage: React.FC = () => {
                   text={
                     selectedLang === 'vi'
                       ? aiSummary.executiveSummary
-                          .replace(/\bWood-Fired\b/g, 'Nướng củi')
-                          .replace(/\bDate Night\b/g, 'Hẹn hò')
+                          .replace(/^Commonly praised for:\s*/i, 'Thường được khen ngợi vì: ')
+                          .replace(/\((\d+)x mentions\)/gi, '($1 lần nhắc)')
+                          .replace(/\bWood-Fired\b/g, 'Nấu bằng lửa củi')
+                          .replace(/\bDate Night\b/g, 'Phù hợp hẹn hò')
                           .replace(/\bMust-Eat\b/g, 'Top Ẩm Thực')
                           .replace(/\bGreat Service\b/g, 'Phục vụ tốt')
                           .replace(/\bVegetarian Friendly\b/g, 'Món chay')
@@ -949,7 +951,7 @@ export const PlaceDetailPage: React.FC = () => {
                     <ul className="space-y-1 text-xs text-stone-700 dark:text-stone-200">
                       {aiSummary.pros.map((p, i) => {
                         const PRO_VI: Record<string, string> = {
-                          'Wood-Fired': 'Nướng củi đặc trưng',
+                          'Wood-Fired': 'Nấu bằng lửa củi',
                           'Date Night': 'Phù hợp hẹn hò',
                           'Must-Eat': 'Top Ẩm Thực',
                           'Great Service': 'Phục vụ chu đáo',

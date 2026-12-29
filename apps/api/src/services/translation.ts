@@ -208,6 +208,10 @@ export async function translateText(
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
+      'Commonly praised for: Wood-Fired (1x mentions), Date Night (1x mentions), Must-Eat (1x mentions)':
+        'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)',
+      'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)':
+        'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)',
       '불고기': 'Thịt bò nướng Bulgogi truyền thống Hàn Quốc',
       '삼겹살': 'Thịt ba chỉ nướng Samgyeopsal',
       '寿司': 'Sushi tươi tuyển chọn',
@@ -419,6 +423,10 @@ export async function translateText(
       '醤油ラーメン': 'Mì Ramen nước tương Shoyu',
       '豚骨ラーメン': 'Mì Ramen xương hầm Tonkotsu',
       'おまかせ': 'Thực đơn đầu bếp tuyển chọn (Omakase)',
+      'Commonly praised for: Wood-Fired (1x mentions), Date Night (1x mentions), Must-Eat (1x mentions)':
+        'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)',
+      'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)':
+        'Thường được khen ngợi vì: Nấu bằng lửa củi (1 lần nhắc), Phù hợp hẹn hò (1 lần nhắc), Top Ẩm Thực (1 lần nhắc)',
       '불고기': 'Thịt bò nướng Bulgogi truyền thống Hàn Quốc',
       '삼겹살': 'Thịt ba chỉ nướng Samgyeopsal',
       '寿司': 'Sushi tươi tuyển chọn',

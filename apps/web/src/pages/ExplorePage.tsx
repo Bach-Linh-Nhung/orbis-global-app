@@ -427,7 +427,7 @@ export const ExplorePage: React.FC = () => {
                   <IconGlyph name={cat.icon} className="w-5 h-5 sm:w-6 sm:h-6" active={active} />
                 </div>
                 <span
-                  className={`text-[10.5px] sm:text-xs leading-[1.2] text-center line-clamp-3 sm:line-clamp-2 break-words w-full px-0.5 ${
+                  className={`text-[10px] sm:text-xs leading-[1.2] text-center break-words w-full px-0.5 sm:line-clamp-2 ${
                     active ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-700 dark:text-stone-200'
                   }`}
                 >
@@ -483,7 +483,7 @@ export const ExplorePage: React.FC = () => {
                 <div className="font-display font-bold text-xs sm:text-sm text-stone-900 dark:text-white line-clamp-2 sm:truncate group-hover:text-rose-600 leading-snug">
                   {mustEatVenue.name}
                 </div>
-                <div className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums whitespace-nowrap">
+                <div className="hidden sm:flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums whitespace-nowrap">
                   <span className="font-bold text-amber-500">★ {Number(mustEatVenue.rating).toFixed(1)}</span>
                   <span>·</span>
                   <span className="inline-flex items-center gap-0.5">
@@ -491,6 +491,13 @@ export const ExplorePage: React.FC = () => {
                   </span>
                 </div>
               </div>
+            </div>
+            <div className="flex sm:hidden items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 tabular-nums whitespace-nowrap">
+              <span className="font-bold text-amber-500">★ {Number(mustEatVenue.rating).toFixed(1)}</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-0.5">
+                <Navigation className="w-2.5 h-2.5 text-teal-600 shrink-0" /> {haversineKm(refLat, refLng, mustEatVenue.lat, mustEatVenue.lng).toFixed(1)} km
+              </span>
             </div>
           </Link>
 
@@ -510,7 +517,7 @@ export const ExplorePage: React.FC = () => {
                 <div className="font-display font-bold text-xs sm:text-sm text-stone-900 dark:text-white line-clamp-2 sm:truncate group-hover:text-teal-700 leading-snug">
                   {topSpotVenue.name}
                 </div>
-                <div className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums whitespace-nowrap">
+                <div className="hidden sm:flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums whitespace-nowrap">
                   <span className="font-bold text-amber-500">★ {Number(topSpotVenue.rating).toFixed(1)}</span>
                   <span>·</span>
                   <span className="inline-flex items-center gap-0.5">
@@ -518,6 +525,13 @@ export const ExplorePage: React.FC = () => {
                   </span>
                 </div>
               </div>
+            </div>
+            <div className="flex sm:hidden items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 tabular-nums whitespace-nowrap">
+              <span className="font-bold text-amber-500">★ {Number(topSpotVenue.rating).toFixed(1)}</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-0.5">
+                <Navigation className="w-2.5 h-2.5 text-teal-600 shrink-0" /> {haversineKm(refLat, refLng, topSpotVenue.lat, topSpotVenue.lng).toFixed(1)} km
+              </span>
             </div>
           </Link>
         </section>
