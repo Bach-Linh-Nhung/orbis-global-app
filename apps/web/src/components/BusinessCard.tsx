@@ -58,7 +58,32 @@ export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => 
             e.stopPropagation();
             toggleCompare(business);
           }}
-          title={isVi ? 'So sánh đối chiếu (PK)' : 'Compare side-by-side (PK)'}
+          title={
+            ({
+              vi: 'So sánh đối chiếu (PK)',
+              ja: '比較リストに追加（PK）',
+              ko: '비교 목록에 추가 (PK)',
+              zh: '加入对比 (PK)',
+              fr: 'Comparer côte à côte (PK)',
+              es: 'Comparar lado a lado (PK)',
+              de: 'Direkt vergleichen (PK)',
+              ar: 'مقارنة جنباً إلى جنب (PK)',
+              th: 'เปรียบเทียบสถานที่ (PK)',
+            }[selectedLang] || 'Compare side-by-side (PK)')
+          }
+          aria-label={
+            ({
+              vi: 'So sánh đối chiếu (PK)',
+              ja: '比較リストに追加（PK）',
+              ko: '비교 목록에 추가 (PK)',
+              zh: '加入对比 (PK)',
+              fr: 'Comparer côte à côte (PK)',
+              es: 'Comparar lado a lado (PK)',
+              de: 'Direkt vergleichen (PK)',
+              ar: 'مقارنة جنباً إلى جنب (PK)',
+              th: 'เปรียบเทียบสถานที่ (PK)',
+            }[selectedLang] || 'Compare side-by-side (PK)')
+          }
           className={`absolute top-3 end-3 inline-flex items-center justify-center gap-1 rounded-full backdrop-blur-md transition cursor-pointer ${
             isCompared
               ? 'px-2.5 py-1 bg-stone-950 text-amber-300 text-[10px] font-bold shadow'

@@ -899,7 +899,20 @@ export const PlaceDetailPage: React.FC = () => {
                 </div>
 
                 <TranslatableText
-                  text={aiSummary.executiveSummary}
+                  text={
+                    selectedLang === 'vi'
+                      ? aiSummary.executiveSummary
+                          .replace(/\bWood-Fired\b/g, 'Nướng củi')
+                          .replace(/\bDate Night\b/g, 'Hẹn hò')
+                          .replace(/\bMust-Eat\b/g, 'Top Ẩm Thực')
+                          .replace(/\bGreat Service\b/g, 'Phục vụ tốt')
+                          .replace(/\bVegetarian Friendly\b/g, 'Món chay')
+                          .replace(/\bTransparent Pricing\b/g, 'Giá minh bạch')
+                          .replace(/\bMultilingual\b/g, 'Đa ngôn ngữ')
+                          .replace(/\bFast\b/g, 'Nhanh chóng')
+                          .replace(/\bProfessional\b/g, 'Chuyên nghiệp')
+                      : aiSummary.executiveSummary
+                  }
                   sourceLang="en"
                   className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed"
                 />

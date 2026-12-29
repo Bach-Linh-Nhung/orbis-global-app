@@ -427,7 +427,7 @@ export const ExplorePage: React.FC = () => {
                   <IconGlyph name={cat.icon} className="w-5 h-5 sm:w-6 sm:h-6" active={active} />
                 </div>
                 <span
-                  className={`text-[11px] sm:text-xs leading-tight text-center line-clamp-2 break-words w-full ${
+                  className={`text-[10.5px] sm:text-xs leading-[1.2] text-center line-clamp-3 sm:line-clamp-2 break-words w-full px-0.5 ${
                     active ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-medium text-stone-700 dark:text-stone-200'
                   }`}
                 >
@@ -469,13 +469,13 @@ export const ExplorePage: React.FC = () => {
         <section data-no-translate="true" className="grid grid-cols-2 gap-2 sm:gap-3">
           <Link
             to="/guides?guide=Must-Eat"
-            className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-rose-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-rose-200/80 dark:border-zinc-800 hover:border-rose-400 transition group min-w-0"
+            className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-2xl bg-gradient-to-br from-rose-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-rose-200/80 dark:border-zinc-800 hover:border-rose-400 transition group min-w-0"
           >
-            <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400 truncate sm:hidden">
-              <Flame className="w-3 h-3 shrink-0" /> {t('mustEatBanner')}
+            <div className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400 leading-tight sm:hidden">
+              <Flame className="w-3 h-3 shrink-0" /> <span>{t('mustEatBanner').replace(/\s*·\s*2026/, '')}</span>
             </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <img src={mustEatVenue.cover_image} alt={mustEatVenue.name} className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0" />
+            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+              <img src={mustEatVenue.cover_image} alt={mustEatVenue.name} className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                   <Flame className="w-3.5 h-3.5" /> {t('mustEatBanner')}
@@ -483,10 +483,10 @@ export const ExplorePage: React.FC = () => {
                 <div className="font-display font-bold text-xs sm:text-sm text-stone-900 dark:text-white line-clamp-2 sm:truncate group-hover:text-rose-600 leading-snug">
                   {mustEatVenue.name}
                 </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+                <div className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums whitespace-nowrap">
                   <span className="font-bold text-amber-500">★ {Number(mustEatVenue.rating).toFixed(1)}</span>
                   <span>·</span>
-                  <span className="inline-flex items-center gap-0.5 truncate">
+                  <span className="inline-flex items-center gap-0.5">
                     <Navigation className="w-2.5 h-2.5 text-teal-600 shrink-0" /> {haversineKm(refLat, refLng, mustEatVenue.lat, mustEatVenue.lng).toFixed(1)} km
                   </span>
                 </div>
@@ -496,13 +496,13 @@ export const ExplorePage: React.FC = () => {
 
           <Link
             to="/guides?guide=Must-Visit"
-            className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-teal-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-teal-200/80 dark:border-zinc-800 hover:border-teal-500 transition group min-w-0"
+            className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-2xl bg-gradient-to-br from-teal-50/90 to-white dark:from-zinc-900 dark:to-zinc-900 border border-teal-200/80 dark:border-zinc-800 hover:border-teal-500 transition group min-w-0"
           >
-            <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400 truncate sm:hidden">
-              <Award className="w-3 h-3 shrink-0" /> {t('topSpotsBanner')}
+            <div className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400 leading-tight sm:hidden">
+              <Award className="w-3 h-3 shrink-0" /> <span>{t('topSpotsBanner').replace(/\s*·\s*2026/, '')}</span>
             </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <img src={topSpotVenue.cover_image} alt={topSpotVenue.name} className="w-11 h-11 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0" />
+            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+              <img src={topSpotVenue.cover_image} alt={topSpotVenue.name} className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                   <Award className="w-3.5 h-3.5" /> {t('topSpotsBanner')}
@@ -510,10 +510,10 @@ export const ExplorePage: React.FC = () => {
                 <div className="font-display font-bold text-xs sm:text-sm text-stone-900 dark:text-white line-clamp-2 sm:truncate group-hover:text-teal-700 leading-snug">
                   {topSpotVenue.name}
                 </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+                <div className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums whitespace-nowrap">
                   <span className="font-bold text-amber-500">★ {Number(topSpotVenue.rating).toFixed(1)}</span>
                   <span>·</span>
-                  <span className="inline-flex items-center gap-0.5 truncate">
+                  <span className="inline-flex items-center gap-0.5">
                     <Navigation className="w-2.5 h-2.5 text-teal-600 shrink-0" /> {haversineKm(refLat, refLng, topSpotVenue.lat, topSpotVenue.lng).toFixed(1)} km
                   </span>
                 </div>
@@ -537,7 +537,19 @@ export const ExplorePage: React.FC = () => {
             <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-xs">
               <SlidersHorizontal className="w-3 h-3 text-stone-400" />
               <select
-                aria-label="Sort venues"
+                aria-label={
+                  ({
+                    vi: 'Sắp xếp địa điểm',
+                    ja: '並び替え',
+                    ko: '정렬 기준',
+                    zh: '排序方式',
+                    fr: 'Trier les lieux',
+                    es: 'Ordenar lugares',
+                    de: 'Orte sortieren',
+                    ar: 'ترتيب الأماكن',
+                    th: 'เรียงลำดับสถานที่',
+                  }[selectedLang] || 'Sort venues')
+                }
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
                 className="bg-transparent font-medium text-stone-700 dark:text-stone-200 focus:outline-none cursor-pointer"
@@ -551,7 +563,19 @@ export const ExplorePage: React.FC = () => {
             </div>
 
             <select
-              aria-label="Filter by price"
+              aria-label={
+                ({
+                  vi: 'Lọc theo mức giá',
+                  ja: '価格帯で絞り込む',
+                  ko: '가격대 필터',
+                  zh: '按价格筛选',
+                  fr: 'Filtrer par prix',
+                  es: 'Filtrar por precio',
+                  de: 'Nach Preis filtern',
+                  ar: 'تصفية حسب السعر',
+                  th: 'กรองตามราคา',
+                }[selectedLang] || 'Filter by price')
+              }
               value={priceTier}
               onChange={(e) => setPriceTier(e.target.value)}
               className="px-2.5 py-1 rounded-full bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-xs font-medium text-stone-700 dark:text-stone-200 cursor-pointer"
