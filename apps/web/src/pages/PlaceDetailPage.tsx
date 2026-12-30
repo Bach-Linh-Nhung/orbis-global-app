@@ -1418,7 +1418,16 @@ export const PlaceDetailPage: React.FC = () => {
                 {(() => {
                   const selSvc = services.find((s) => s.id === selectedServiceId);
                   if (selSvc && selSvc.price_usd > 0) {
-                    return `${bUi.pkgLabel} ${price(selSvc.price_usd)}`;
+                    const isTicketSvc = business.booking_flow === 'ticket_entry' || /(day\s*pass|pass|ticket|vé|entry)/i.test(selSvc.name);
+                    const isNightSvc = business.booking_flow === 'room_stay' && !isTicketSvc;
+                    const unitSuffix = isTicketSvc
+                      ? (selectedLang === 'vi' ? '/ vé' : selectedLang === 'ja' ? '/枚' : selectedLang === 'fr' ? '/ billet' : selectedLang === 'th' ? '/ ใบ' : '/ ticket')
+                      : isNightSvc
+                        ? (selectedLang === 'vi' ? '/ đêm' : selectedLang === 'ja' ? '/泊' : selectedLang === 'fr' ? '/ nuit' : selectedLang === 'th' ? '/ คืน' : '/ night')
+                        : '';
+                    return unitSuffix
+                      ? `${price(selSvc.price_usd)} ${unitSuffix}`
+                      : `${bUi.pkgLabel} ${price(selSvc.price_usd)}`;
                   }
                   return `${price(business.avg_spend_usd)} ${bUi.avgSuffix}`;
                 })()}
