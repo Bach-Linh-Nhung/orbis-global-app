@@ -232,6 +232,62 @@ export async function translateText(
         cached: true,
       };
     }
+
+    // Deterministic AI Review Summary template translation (never fails when external MT is busy)
+    const aiExecMatch = cleanText.match(
+      /^Based on (\d+) approved reviews \((\d+) verified visits\), (.+?) achieves a strong ([\d.]+)\/5 rating with (\d+)% positive sentiment in (.+?)\. Guests highlight (.+?) while advising minor attention to (.+?)\.?$/i
+    );
+    if (aiExecMatch) {
+      const [, revCnt, verCnt, venueName, avgScore, posPct, catRaw, dimRaw, negRaw] = aiExecMatch;
+      const DIM_VI: Record<string, string> = {
+        Cleanliness: 'Độ sạch sẽ',
+        Location: 'Vị trí',
+        Comfort: 'Sự thoải mái',
+        Technique: 'Kỹ thuật trị liệu',
+        Atmosphere: 'Không gian',
+        Value: 'Giá trị',
+        Service: 'Dịch vụ',
+        Food: 'Món ăn',
+        Ambiance: 'Không gian',
+        Quality: 'Chất lượng',
+        'Hotels & Stays': 'Khách sạn & Lưu trú',
+        'Dining & Cafes': 'Ẩm thực & Cà phê',
+        'Spa & Wellness': 'Spa & Thư giãn',
+        'Healthcare & Clinics': 'Y tế & Nha khoa',
+      };
+      const catVi = DIM_VI[catRaw.trim()] || catRaw.trim();
+      const dimVi = DIM_VI[dimRaw.trim()] || dimRaw.trim();
+      const negVi = /peak-hour availability/i.test(negRaw) ? 'tình trạng đông khách vào giờ cao điểm' : negRaw.trim();
+      return {
+        originalText: cleanText,
+        translatedText: `Dựa trên ${revCnt} đánh giá được duyệt (${verCnt} lượt ghé thăm xác thực), ${venueName} đạt điểm cao ${avgScore}/5 với ${posPct}% phản hồi tích cực trong ngành ${catVi}. Khách hàng đánh giá nổi bật về ${dimVi}, đồng thời lưu ý thêm về ${negVi}.`,
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'orbis-vi-curated',
+        cached: true,
+      };
+    }
+
+    const aiRecMatch = cleanText.match(/^Recurring positive sentiment around\s+(.+)$/i);
+    if (aiRecMatch) {
+      const kwVi = aiRecMatch[1]
+        .replace(/\bworth\b/gi, 'đáng giá')
+        .replace(/\bspotless\b/gi, 'sạch sẽ không tì vết')
+        .replace(/\brelaxing\b/gi, 'thư giãn')
+        .replace(/\bserene\b/gi, 'yên tĩnh thư thái')
+        .replace(/\bluxury\b/gi, 'sang trọng')
+        .replace(/\bclean\b/gi, 'sạch sẽ')
+        .replace(/\bhelpful\b/gi, 'nhiệt tình')
+        .replace(/\bfriendly\b/gi, 'thân thiện');
+      return {
+        originalText: cleanText,
+        translatedText: `Nhận xét tích cực lặp lại về ${kwVi}`,
+        sourceLang: detected,
+        targetLang: normalizedTarget,
+        provider: 'orbis-vi-curated',
+        cached: true,
+      };
+    }
   }
   if (normalizedTarget === 'ja') {
     const CURATED_JA: Record<string, string> = {

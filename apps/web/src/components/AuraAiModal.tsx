@@ -279,7 +279,7 @@ export const AuraAiModal: React.FC = () => {
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         {rec.reasons.map((r, i) => {
                           const isUnverified = /(chưa xác minh|unverified)/i.test(r);
-                          const isMismatch = /(không khớp|khác thành phố|khác quận|ngoài ngân sách|does not match|different|above budget|予算超過|예산 초과|超出预算|hors budget)/i.test(r);
+                          const isMismatch = /(không khớp|chưa khớp|khác thành phố|khác quận|ngoài ngân sách|does not match|different|above budget|予算超過|예산 초과|超出预算|hors budget)/i.test(r);
                           const badgeCls = isUnverified
                             ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
                             : isMismatch

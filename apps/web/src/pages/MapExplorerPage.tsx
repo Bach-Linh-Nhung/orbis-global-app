@@ -320,18 +320,21 @@ export const MapExplorerPage: React.FC = () => {
                 .replace('Binh Thanh', 'Bình Thạnh')
             : biz.district;
 
+        const mapWidth = map.getSize().x || 320;
+        const maxPopupW = Math.max(170, Math.min(270, mapWidth - 56));
         const popupEl = document.createElement('div');
-        popupEl.style.cssText = 'min-width:190px;font-family:system-ui,sans-serif';
+        popupEl.style.cssText = `min-width:0;max-width:${maxPopupW}px;font-family:system-ui,sans-serif;word-break:break-word;`;
         const strongEl = document.createElement('strong');
+        strongEl.style.cssText = 'display:block;font-size:12.5px;line-height:1.3;';
         strongEl.textContent = biz.name;
         const subEl = document.createElement('div');
-        subEl.style.cssText = 'font-size:12px;color:#64748b;margin-top:2px;';
+        subEl.style.cssText = 'font-size:11.5px;color:#64748b;margin-top:2px;';
         subEl.textContent = `${popupCat} · ${popupDist}`;
         const rateEl = document.createElement('div');
-        rateEl.style.cssText = 'font-size:13px;font-weight:700;color:#e11d48;margin-top:2px;';
+        rateEl.style.cssText = 'font-size:12.5px;font-weight:700;color:#e11d48;margin-top:2px;';
         rateEl.textContent = `★ ${Number(biz.rating).toFixed(1)} (${biz.review_count})`;
         const linksEl = document.createElement('div');
-        linksEl.style.cssText = 'display:flex;align-items:center;gap:12px;margin-top:6px;';
+        linksEl.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px;';
         const detA = document.createElement('a');
         detA.href = `/place/${encodeURIComponent(biz.slug)}`;
         detA.setAttribute('data-orbis-place', biz.slug);
@@ -346,7 +349,12 @@ export const MapExplorerPage: React.FC = () => {
         linksEl.append(detA, mapA);
         popupEl.append(strongEl, subEl, rateEl, linksEl);
 
-        marker.bindPopup(popupEl, { autoPan: true, autoPanPadding: [24, 24] });
+        marker.bindPopup(popupEl, {
+          maxWidth: maxPopupW,
+          autoPan: true,
+          autoPanPaddingTopLeft: L.point(10, 10),
+          autoPanPaddingBottomRight: L.point(10, 10),
+        });
         marker.on('click', () => {
           pendingPopupIdRef.current = biz.id;
           setActiveId(biz.id);

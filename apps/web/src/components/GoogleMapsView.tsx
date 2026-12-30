@@ -131,7 +131,10 @@ export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
     const g = window.google.maps;
     const map = mapRef.current;
 
-    markersRef.current.forEach((m) => m.setMap(null));
+    markersRef.current.forEach((m) => {
+      if (typeof m.setMap === 'function') m.setMap(null);
+      else m.map = null;
+    });
     markersRef.current = [];
 
     if (items.length === 0) return;
@@ -221,7 +224,11 @@ export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
         infoWindowRef.current?.setContent(content);
         infoWindowRef.current?.open({ anchor: marker, map });
       };
-      marker.addListener('click', openInfo);
+      if (AdvancedMarker && mapId) {
+        marker.addListener('gmp-click', openInfo);
+      } else {
+        marker.addListener('click', openInfo);
+      }
 
       markersRef.current.push(marker);
     });

@@ -1167,3 +1167,29 @@ test('20. Sandbox QA Regression: Non-Existent Zyxqv999, Exact Kurokawa Aoyama, T
   assert.equal(mapSrc.includes('escapeHtml'), true);
   assert.equal(mapSrc.includes('textContent = biz.name'), true);
 });
+
+test('21. Kurokawa AI Executive Summary Offline-Resilient VI Translation, 320px Map Popup & AdvancedMarker Cleanup', async () => {
+  // 1. Kurokawa executiveSummary translates deterministically to VI without failing when external MT is busy
+  const kuroExec =
+    'Based on 3 approved reviews (3 verified visits), Kurokawa Aoyama — Urban Ryokan & Onsen achieves a strong 4.95/5 rating with 100% positive sentiment in Hotels & Stays. Guests highlight Cleanliness while advising minor attention to peak-hour availability.';
+  const tr = await req('/meta/translate', {
+    method: 'POST',
+    body: JSON.stringify({ text: kuroExec, targetLang: 'vi' }),
+  });
+  assert.equal(tr.status, 200);
+  assert.equal(tr.data.provider, 'orbis-vi-curated');
+  assert.ok(tr.data.translatedText.includes('Kurokawa Aoyama'));
+  assert.ok(tr.data.translatedText.includes('Độ sạch sẽ'));
+  assert.ok(tr.data.translatedText.includes('Khách sạn & Lưu trú'));
+
+  // 2. Verify GoogleMapsView AdvancedMarkerElement cleanup (m.map = null) & gmp-click
+  const gmapsSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/components/GoogleMapsView.tsx'), 'utf8');
+  assert.equal(gmapsSrc.includes('m.map = null'), true);
+  assert.equal(gmapsSrc.includes("addListener('gmp-click'"), true);
+
+  // 3. Verify MapExplorerPage responsive popup maxWidth & AuraAiModal chưa khớp mismatch check
+  const mapSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/pages/MapExplorerPage.tsx'), 'utf8');
+  const auraSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/components/AuraAiModal.tsx'), 'utf8');
+  assert.equal(mapSrc.includes('maxPopupW'), true);
+  assert.equal(auraSrc.includes('chưa khớp'), true);
+});
