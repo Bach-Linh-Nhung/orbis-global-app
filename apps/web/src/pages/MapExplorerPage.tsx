@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { Star, MapPin, ArrowUpRight, Navigation, LocateFixed } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../lib/api';
+import { GoogleMapsView } from '../components/GoogleMapsView';
 import type { Business } from '../types';
 
 export const MapExplorerPage: React.FC = () => {
@@ -16,6 +17,12 @@ export const MapExplorerPage: React.FC = () => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(3);
+  const [googleMapsKey, setGoogleMapsKey] = useState<string>(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '');
+  const [gmapsFailed, setGmapsFailed] = useState(false);
+  const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [routeTarget, setRouteTarget] = useState<Business | null>(null);
+  const [routeInfo, setRouteInfo] = useState<{ distance: string; duration: string } | null>(null);
+  const useGoogleMaps = Boolean(googleMapsKey) && !gmapsFailed;
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -45,12 +52,21 @@ export const MapExplorerPage: React.FC = () => {
     loadVenues();
   }, [loadVenues]);
 
+  useEffect(() => {
+    if (googleMapsKey) return;
+    apiRequest<{ runtime?: { googleMapsApiKey?: string } }>('/meta/bootstrap')
+      .then((res) => {
+        if (res.runtime?.googleMapsApiKey) setGoogleMapsKey(res.runtime.googleMapsApiKey);
+      })
+      .catch(() => {});
+  }, [googleMapsKey]);
+
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const pendingPopupIdRef = useRef<string | null>(null);
 
-  // Initialize Leaflet interactive map
+  // Initialize Leaflet interactive map (only when Google Maps SDK is not active)
   useEffect(() => {
-    if (!mapRef.current || leafletMapRef.current) return;
+    if (useGoogleMaps || !mapRef.current || leafletMapRef.current) return;
     const map = L.map(mapRef.current, {
       zoomControl: true,
       scrollWheelZoom: false,
@@ -73,7 +89,7 @@ export const MapExplorerPage: React.FC = () => {
       leafletMapRef.current = null;
       tileLayerRef.current = null;
     };
-  }, []);
+  }, [useGoogleMaps]);
 
   // Intercept popup "Xem chi tiết →" clicks for instant SPA navigation
   useEffect(() => {
@@ -347,6 +363,7 @@ export const MapExplorerPage: React.FC = () => {
   const focusBusiness = (biz: Business) => {
     pendingPopupIdRef.current = biz.id;
     setActiveId(biz.id);
+    if (useGoogleMaps && userPos) setRouteTarget(biz);
     leafletMapRef.current?.flyTo([biz.lat, biz.lng], 14, { duration: 0.6 });
     setTimeout(() => {
       if (pendingPopupIdRef.current === biz.id && markersByIdRef.current[biz.id]) {
@@ -365,6 +382,7 @@ export const MapExplorerPage: React.FC = () => {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
+        setUserPos({ lat: latitude, lng: longitude });
         const map = leafletMapRef.current;
         if (map) {
           if (userMarkerRef.current) userMarkerRef.current.remove();
@@ -440,9 +458,44 @@ export const MapExplorerPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-[72vh] min-h-[520px]">
-        {/* Interactive Map Pane */}
-        <div className="lg:col-span-2 rounded-3xl overflow-hidden border border-stone-200 dark:border-zinc-800 shadow-lg bg-stone-100 dark:bg-zinc-900 dark:[&_.leaflet-container]:!bg-zinc-900 [&_.leaflet-bottom.leaflet-right]:!right-3 [&_.leaflet-bottom.leaflet-right]:!bottom-2.5 [&_.leaflet-control-attribution]:!rounded-full [&_.leaflet-control-attribution]:!px-3 [&_.leaflet-control-attribution]:!py-0.5 dark:[&_.leaflet-control-zoom_a]:!bg-zinc-900 dark:[&_.leaflet-control-zoom_a]:!text-stone-100 dark:[&_.leaflet-control-zoom_a]:!border-zinc-700 dark:[&_.leaflet-control-attribution]:!bg-zinc-900/90 dark:[&_.leaflet-control-attribution]:!text-stone-300">
-          <div ref={mapRef} className="w-full h-full min-h-[360px] bg-stone-100 dark:bg-zinc-900" />
+        {/* Interactive Map Pane (Google Maps when key configured, seamless Leaflet+Esri fallback otherwise) */}
+        <div className="relative lg:col-span-2 rounded-3xl overflow-hidden border border-stone-200 dark:border-zinc-800 shadow-lg bg-stone-100 dark:bg-zinc-900 dark:[&_.leaflet-container]:!bg-zinc-900 [&_.leaflet-bottom.leaflet-right]:!right-3 [&_.leaflet-bottom.leaflet-right]:!bottom-2.5 [&_.leaflet-control-attribution]:!rounded-full [&_.leaflet-control-attribution]:!px-3 [&_.leaflet-control-attribution]:!py-0.5 dark:[&_.leaflet-control-zoom_a]:!bg-zinc-900 dark:[&_.leaflet-control-zoom_a]:!text-stone-100 dark:[&_.leaflet-control-zoom_a]:!border-zinc-700 dark:[&_.leaflet-control-attribution]:!bg-zinc-900/90 dark:[&_.leaflet-control-attribution]:!text-stone-300">
+          {routeInfo && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-stone-950/90 text-white text-xs font-bold shadow-lg flex items-center gap-2">
+              <Navigation className="w-3.5 h-3.5 text-rose-400" />
+              <span>{routeInfo.distance} · {routeInfo.duration}</span>
+              <button
+                type="button"
+                onClick={() => setRouteTarget(null)}
+                className="text-stone-400 hover:text-white ms-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          {useGoogleMaps ? (
+            <GoogleMapsView
+              apiKey={googleMapsKey}
+              items={items}
+              activeId={activeId}
+              onSelect={(biz) => {
+                setActiveId(biz.id);
+                if (userPos) setRouteTarget(biz);
+              }}
+              selectedCityId={selectedCityId}
+              selectedLang={selectedLang}
+              theme={theme}
+              userPos={userPos}
+              routeTarget={routeTarget}
+              onRouteInfo={setRouteInfo}
+              onFallback={() => setGmapsFailed(true)}
+              catName={catName}
+              viewDetailsLabel={t('viewDetails')}
+              routeLabel={t('routeLabel')}
+            />
+          ) : (
+            <div ref={mapRef} className="w-full h-full min-h-[360px] bg-stone-100 dark:bg-zinc-900" />
+          )}
         </div>
 
         {/* Synchronized Scrollable Venue List */}
