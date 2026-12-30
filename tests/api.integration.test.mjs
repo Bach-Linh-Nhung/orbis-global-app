@@ -914,3 +914,18 @@ test('16. ORB-10/11 Aura No-Diacritic Q1 1500k Parity & Education Level Matching
   assert.ok(elem.data.recommendations.every((r) => r.exactMatch === false));
   assert.ok(elem.data.recommendations.some((r) => r.reasons.some((rs) => rs.includes('Không khớp cấp học'))));
 });
+
+test('17. ORB-08/13 Kurokawa Services (Suite vs Onsen Day Pass) & AI Summary Pros Translation', async () => {
+  const kuro = await req('/businesses/kurokawa-aoyama-ryokan-onsen-tokyo');
+  assert.equal(kuro.status, 200);
+  assert.ok(kuro.data.services.some((s) => /suite|tatami/i.test(s.name)));
+  assert.ok(kuro.data.services.some((s) => /pass|day-use/i.test(s.name)));
+  assert.ok(Array.isArray(kuro.data.aiSummary?.pros) && kuro.data.aiSummary.pros.length > 0);
+  // Translation API must translate dynamic positive sentiment phrase to Vietnamese without leaving "worth" or "spotless"
+  const tr = await req('/meta/translate', {
+    method: 'POST',
+    body: JSON.stringify({ text: 'Recurring positive sentiment around "worth", "spotless"', targetLang: 'vi' }),
+  });
+  assert.equal(tr.status, 200);
+  assert.ok(tr.data.translatedText && !/\bworth\b|\bspotless\b/i.test(tr.data.translatedText));
+});

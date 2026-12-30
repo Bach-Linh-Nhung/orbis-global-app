@@ -51,7 +51,7 @@ interface PlaceDetailPayload {
 
 const BOOKING_FLOW_LABELS: Record<string, { title: string; sizeLabel: string; cta: string }> = {
   table_reservation: { title: 'Reserve a Table', sizeLabel: 'Guests', cta: 'Confirm Table Reservation' },
-  room_stay: { title: 'Book Stay / Suite', sizeLabel: 'Nights / Guests', cta: 'Confirm Stay Reservation' },
+  room_stay: { title: 'Book Stay / Suite', sizeLabel: 'Nights', cta: 'Confirm Stay Reservation' },
   ticket_entry: { title: 'Book Timed Entry Tickets', sizeLabel: 'Tickets', cta: 'Reserve Tickets' },
   home_dispatch: { title: 'Dispatch Technician to Home', sizeLabel: 'Units / Rooms', cta: 'Schedule Home Dispatch' },
   consultation_lead: { title: 'Book Private Consultation', sizeLabel: 'Attendees', cta: 'Confirm Consultation' },
@@ -61,7 +61,7 @@ const BOOKING_FLOW_LABELS: Record<string, { title: string; sizeLabel: string; ct
 const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeLabel: string; cta: string }>> = {
   vi: {
     table_reservation: { title: 'Đặt bàn', sizeLabel: 'Số khách', cta: 'Xác nhận đặt bàn' },
-    room_stay: { title: 'Đặt phòng / Suite', sizeLabel: 'Số đêm / Khách', cta: 'Xác nhận đặt phòng' },
+    room_stay: { title: 'Đặt phòng / Suite', sizeLabel: 'Số đêm', cta: 'Xác nhận đặt phòng' },
     ticket_entry: { title: 'Đặt vé theo khung giờ', sizeLabel: 'Số vé', cta: 'Đặt vé tham quan' },
     home_dispatch: { title: 'Đặt thợ đến tận nhà', sizeLabel: 'Số hạng mục', cta: 'Đặt lịch thợ tại nhà' },
     consultation_lead: { title: 'Đặt lịch tư vấn riêng', sizeLabel: 'Số người', cta: 'Xác nhận lịch tư vấn' },
@@ -69,7 +69,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   ja: {
     table_reservation: { title: '席を予約', sizeLabel: '人数', cta: 'テーブル予約を確定' },
-    room_stay: { title: '宿泊・スイート予約', sizeLabel: '泊数 / 人数', cta: '宿泊予約を確定' },
+    room_stay: { title: '宿泊・スイート予約', sizeLabel: '泊数', cta: '宿泊予約を確定' },
     ticket_entry: { title: '日時指定チケット予約', sizeLabel: '枚数', cta: 'チケットを予約' },
     home_dispatch: { title: '訪問サービス予約', sizeLabel: '台数 / 部屋', cta: '訪問予約を確定' },
     consultation_lead: { title: '個別相談を予約', sizeLabel: '人数', cta: '相談予約を確定' },
@@ -77,7 +77,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   ko: {
     table_reservation: { title: '테이블 예약', sizeLabel: '인원', cta: '테이블 예약 확정' },
-    room_stay: { title: '숙박 / 스위트 예약', sizeLabel: '숙박일 / 인원', cta: '숙박 예약 확정' },
+    room_stay: { title: '숙박 / 스위트 예약', sizeLabel: '숙박일', cta: '숙박 예약 확정' },
     ticket_entry: { title: '시간 지정 티켓 예약', sizeLabel: '매수', cta: '티켓 예약' },
     home_dispatch: { title: '방문 기사 예약', sizeLabel: '수량 / 방', cta: '방문 예약 확정' },
     consultation_lead: { title: '맞춤 상담 예약', sizeLabel: '인원', cta: '상담 예약 확정' },
@@ -85,7 +85,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   zh: {
     table_reservation: { title: '预订餐位', sizeLabel: '人数', cta: '确认订座' },
-    room_stay: { title: '预订客房 / 套房', sizeLabel: '晚数 / 人数', cta: '确认预订住宿' },
+    room_stay: { title: '预订客房 / 套房', sizeLabel: '晚数', cta: '确认预订住宿' },
     ticket_entry: { title: '预订分时门票', sizeLabel: '张数', cta: '预订门票' },
     home_dispatch: { title: '预约上门服务', sizeLabel: '数量 / 房间', cta: '确认上门预约' },
     consultation_lead: { title: '预约专属咨询', sizeLabel: '人数', cta: '确认咨询预约' },
@@ -93,7 +93,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   fr: {
     table_reservation: { title: 'Réserver une table', sizeLabel: 'Convives', cta: 'Confirmer la réservation' },
-    room_stay: { title: 'Réserver un séjour / Suite', sizeLabel: 'Nuits / Hôtes', cta: 'Confirmer le séjour' },
+    room_stay: { title: 'Réserver un séjour / Suite', sizeLabel: 'Nuits', cta: 'Confirmer le séjour' },
     ticket_entry: { title: 'Billets horodatés', sizeLabel: 'Billets', cta: 'Réserver les billets' },
     home_dispatch: { title: 'Intervention à domicile', sizeLabel: 'Unités', cta: 'Planifier l’intervention' },
     consultation_lead: { title: 'Consultation privée', sizeLabel: 'Participants', cta: 'Confirmer la consultation' },
@@ -101,7 +101,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   es: {
     table_reservation: { title: 'Reservar mesa', sizeLabel: 'Comensales', cta: 'Confirmar reserva' },
-    room_stay: { title: 'Reservar estancia / Suite', sizeLabel: 'Noches / Huéspedes', cta: 'Confirmar estancia' },
+    room_stay: { title: 'Reservar estancia / Suite', sizeLabel: 'Noches', cta: 'Confirmar estancia' },
     ticket_entry: { title: 'Entradas por horario', sizeLabel: 'Entradas', cta: 'Reservar entradas' },
     home_dispatch: { title: 'Técnico a domicilio', sizeLabel: 'Unidades', cta: 'Programar visita' },
     consultation_lead: { title: 'Consulta privada', sizeLabel: 'Asistentes', cta: 'Confirmar consulta' },
@@ -109,7 +109,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   de: {
     table_reservation: { title: 'Tisch reservieren', sizeLabel: 'Gäste', cta: 'Tischreservierung bestätigen' },
-    room_stay: { title: 'Aufenthalt / Suite buchen', sizeLabel: 'Nächte / Gäste', cta: 'Buchung bestätigen' },
+    room_stay: { title: 'Aufenthalt / Suite buchen', sizeLabel: 'Nächte', cta: 'Buchung bestätigen' },
     ticket_entry: { title: 'Zeitfenster-Tickets', sizeLabel: 'Tickets', cta: 'Tickets reservieren' },
     home_dispatch: { title: 'Techniker nach Hause', sizeLabel: 'Einheiten', cta: 'Einsatz planen' },
     consultation_lead: { title: 'Private Beratung', sizeLabel: 'Teilnehmer', cta: 'Beratung bestätigen' },
@@ -117,7 +117,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   ar: {
     table_reservation: { title: 'حجز طاولة', sizeLabel: 'الضيوف', cta: 'تأكيد حجز الطاولة' },
-    room_stay: { title: 'حجز إقامة / جناح', sizeLabel: 'الليالي / الضيوف', cta: 'تأكيد حجز الإقامة' },
+    room_stay: { title: 'حجز إقامة / جناح', sizeLabel: 'الليالي', cta: 'تأكيد حجز الإقامة' },
     ticket_entry: { title: 'حجز تذاكر محددة الوقت', sizeLabel: 'التذاكر', cta: 'حجز التذاكر' },
     home_dispatch: { title: 'طلب فني للمنزل', sizeLabel: 'الوحدات', cta: 'تأكيد الزيارة المنزلية' },
     consultation_lead: { title: 'حجز استشارة خاصة', sizeLabel: 'الحضور', cta: 'تأكيد الاستشارة' },
@@ -125,7 +125,7 @@ const BOOKING_FLOW_BY_LANG: Record<string, Record<string, { title: string; sizeL
   },
   th: {
     table_reservation: { title: 'จองโต๊ะ', sizeLabel: 'จำนวนแขก', cta: 'ยืนยันการจองโต๊ะ' },
-    room_stay: { title: 'จองที่พัก / ห้องสวีท', sizeLabel: 'คืน / ผู้เข้าพัก', cta: 'ยืนยันการจองที่พัก' },
+    room_stay: { title: 'จองที่พัก / ห้องสวีท', sizeLabel: 'จำนวนคืน', cta: 'ยืนยันการจองที่พัก' },
     ticket_entry: { title: 'จองบัตรเข้าชมตามรอบ', sizeLabel: 'จำนวนบัตร', cta: 'จองบัตรเข้าชม' },
     home_dispatch: { title: 'เรียกช่างบริการถึงบ้าน', sizeLabel: 'จำนวนจุด', cta: 'ยืนยันนัดหมาย' },
     consultation_lead: { title: 'นัดปรึกษาส่วนตัว', sizeLabel: 'ผู้เข้าร่วม', cta: 'ยืนยันการนัดปรึกษา' },
@@ -576,9 +576,14 @@ export const PlaceDetailPage: React.FC = () => {
   }
 
   const { business, branches, services, vouchers, reviews, questions, aiSummary, isSaved } = data;
+  const selectedSvcObj = services.find((s) => s.id === selectedServiceId) || null;
+  const isTicketServiceSelected =
+    Boolean(selectedSvcObj && /(day\s*pass|pass|ticket|vé|entry)/i.test(selectedSvcObj.name)) ||
+    business.booking_flow === 'ticket_entry';
+  const effectiveBookingFlow = isTicketServiceSelected ? 'ticket_entry' : business.booking_flow;
   const flowMeta =
-    BOOKING_FLOW_BY_LANG[selectedLang]?.[business.booking_flow] ||
-    BOOKING_FLOW_LABELS[business.booking_flow] ||
+    BOOKING_FLOW_BY_LANG[selectedLang]?.[effectiveBookingFlow] ||
+    BOOKING_FLOW_LABELS[effectiveBookingFlow] ||
     BOOKING_FLOW_LABELS.time_slot_appointment;
   const bUi = BOOKING_UI_BY_LANG[selectedLang] || BOOKING_UI_BY_LANG.en;
   const selectedBranch = branches.find((br) => br.id === selectedBranchId) || branches[0] || null;
@@ -1099,13 +1104,31 @@ export const PlaceDetailPage: React.FC = () => {
                             .replace(/\bLocation\b/g, 'Vị trí')
                             .replace(/\bComfort\b/g, 'Sự thoải mái')
                             .replace(/\bTechnique\b/g, 'Kỹ thuật trị liệu')
+                            .replace(/\bworth\b/gi, 'đáng giá')
+                            .replace(/\bspotless\b/gi, 'sạch sẽ không tì vết')
+                            .replace(/\brelaxing\b/gi, 'thư giãn')
+                            .replace(/\bclean\b/gi, 'sạch sẽ')
+                            .replace(/\bhelpful\b/gi, 'nhiệt tình')
+                            .replace(/\bfriendly\b/gi, 'thân thiện')
+                            .replace(/\bauthentic\b/gi, 'chuẩn vị')
+                            .replace(/\bdelicious\b/gi, 'ngon miệng')
+                            .replace(/\battentive\b/gi, 'chu đáo')
+                            .replace(/\bfresh\b/gi, 'tươi mới')
+                            .replace(/\bcozy\b/gi, 'ấm cúng')
+                            .replace(/\bquiet\b/gi, 'yên tĩnh')
+                            .replace(/\bprofessional\b/gi, 'chuyên nghiệp')
+                            .replace(/\btransparent\b/gi, 'minh bạch')
                             .replace(/\)\)+/g, ')');
                         };
                         const label = selectedLang === 'vi' ? localizeProVi(p) : p;
                         return (
                           <li key={i} className="flex items-start gap-1.5">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                            <span>{label}</span>
+                            {selectedLang === 'vi' || selectedLang === 'en' ? (
+                              <span>{label}</span>
+                            ) : (
+                              <TranslatableText text={p} sourceLang="en" compact allowAuto />
+                            )}
                           </li>
                         );
                       })}
@@ -1116,12 +1139,24 @@ export const PlaceDetailPage: React.FC = () => {
                       {selectedLang === 'vi' ? 'Lưu ý nhỏ' : 'Watch-Outs'}
                     </div>
                     <ul className="space-y-1 text-xs text-stone-700 dark:text-stone-200">
-                      {aiSummary.cons.map((c, i) => (
-                        <li key={i} className="flex items-start gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                          <span>{c}</span>
-                        </li>
-                      ))}
+                      {aiSummary.cons.map((c, i) => {
+                        const conVi = c.replace(
+                          /^No major recurring complaints identified; advance reservation still advised on weekends$/i,
+                          'Không ghi nhận phàn nàn lặp lại đáng kể; vẫn nên đặt chỗ trước vào cuối tuần'
+                        );
+                        return (
+                          <li key={i} className="flex items-start gap-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                            {selectedLang === 'vi' ? (
+                              conVi !== c ? <span>{conVi}</span> : <TranslatableText text={c} sourceLang="en" compact allowAuto />
+                            ) : selectedLang === 'en' ? (
+                              <span>{c}</span>
+                            ) : (
+                              <TranslatableText text={c} sourceLang="en" compact allowAuto />
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 </div>
@@ -1402,17 +1437,7 @@ export const PlaceDetailPage: React.FC = () => {
           >
             <div className="flex items-center justify-between">
               <h3 data-no-translate="true" className="font-display font-bold text-base flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-rose-600" />{' '}
-                {selectedLang === 'vi'
-                  ? ({
-                      table_reservation: 'Đặt bàn',
-                      room_stay: 'Đặt phòng lưu trú',
-                      ticket_entry: 'Đặt vé theo khung giờ',
-                      home_dispatch: 'Đặt lịch thợ tại nhà',
-                      consultation_lead: 'Đặt lịch tư vấn',
-                      time_slot_appointment: 'Đặt lịch hẹn',
-                    }[business.booking_flow] || flowMeta.title)
-                  : flowMeta.title}
+                <Calendar className="w-4 h-4 text-rose-600" /> {flowMeta.title}
               </h3>
               <span data-no-translate="true" className="text-xs font-bold text-stone-600 dark:text-stone-300 tabular-nums text-end">
                 {(() => {
