@@ -10,7 +10,8 @@ import { db, getDatabaseSizeKb } from './db/database.js';
 import { seedDatabase } from './db/seed.js';
 import { rateLimiter } from './middleware/auth.js';
 import { telemetryMiddleware, getTelemetry } from './utils/telemetry.js';
-import { isDemoModeEnabled, isUsingDefaultJwtSecret } from './utils/env.js';
+import { isDemoModeEnabled, isUsingDefaultJwtSecret, isSandboxEnvironment } from './utils/env.js';
+import { assertNoLiveStripeKeyOnSandbox } from './services/payments.js';
 import { metaRouter } from './routes/meta.js';
 import { authRouter } from './routes/auth.js';
 import { businessesRouter } from './routes/businesses.js';
@@ -25,8 +26,15 @@ const __dirname = path.dirname(__filename);
 // Initialize SQLite schema & seed global multi-vertical data if empty
 seedDatabase(false);
 
-if (process.env.NODE_ENV === 'production' && isUsingDefaultJwtSecret()) {
-  console.error('[ORBIS Security Error] Refusing to start in production with missing/weak JWT_SECRET (min 24 chars).');
+if ((process.env.NODE_ENV === 'production' || isSandboxEnvironment()) && isUsingDefaultJwtSecret()) {
+  console.error('[ORBIS Security Error] Refusing to start in production/sandbox with missing/weak JWT_SECRET (min 24 chars).');
+  process.exit(1);
+}
+
+try {
+  assertNoLiveStripeKeyOnSandbox(process.env.STRIPE_SECRET_KEY);
+} catch (err) {
+  console.error('[ORBIS Security Error]', err instanceof Error ? err.message : err);
   process.exit(1);
 }
 

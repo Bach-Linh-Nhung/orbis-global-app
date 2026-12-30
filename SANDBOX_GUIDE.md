@@ -6,13 +6,14 @@
 1. Trên **Render Dashboard** → **New +** → **Web Service** → chọn repo `Bach-Linh-Nhung/orbis-global-app` (nhánh `main`, runtime `Docker`).
 2. Đặt tên dịch vụ: `orbis-global-sandbox` (sẽ có link riêng dạng `https://orbis-global-sandbox.onrender.com`).
 3. Thêm các biến môi trường (**Environment Variables**) theo [`render.sandbox.yaml`](./render.sandbox.yaml):
-   - `NODE_ENV=production`
+   - `NODE_ENV=staging`
+   - `ORBIS_ENV=sandbox`
    - `PORT=4000`
    - `JWT_SECRET` *(Render tự sinh chuỗi ngẫu nhiên)*
-   - `ENABLE_DEMO_MODE=true` *(chỉ bật trên Sandbox, Production luôn giữ `false`)*
+   - `ENABLE_DEMO_MODE=true` *(chỉ bật trên Sandbox; Production có `NODE_ENV=production` và không đặt `ORBIS_ENV=sandbox` nên luôn khóa `demo-login`)*
    - `ALLOW_SANDBOX_PAYMENTS=true`
-   - `ORBIS_DB_PATH=/tmp/orbis.sandbox.sqlite` *(DB thử nghiệm tách biệt hoàn toàn với Production)*
-   - `STRIPE_SECRET_KEY` *(khóa Test Mode `sk_test_...` từ Stripe Dashboard)*
+   - `DATABASE_PATH=/tmp/orbis.sandbox.sqlite` *(DB thử nghiệm tách biệt hoàn toàn với Production)*
+   - `STRIPE_SECRET_KEY` *(chỉ chấp nhận khóa Test Mode `sk_test_...`; khóa live bị chặn tự động trên Sandbox)*
    - `STRIPE_WEBHOOK_SECRET` *(khóa Webhook `whsec_...` trỏ về `https://orbis-global-sandbox.onrender.com/api/commerce/webhooks/stripe`)*
    - `GOOGLE_MAPS_API_KEY` *(browser key đã giới hạn domain Sandbox + chỉ bật Maps JavaScript API & Directions API)*
    - `GOOGLE_MAPS_MAP_ID` *(Map ID từ Google Cloud Maps Management)*

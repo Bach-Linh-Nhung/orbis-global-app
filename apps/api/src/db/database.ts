@@ -7,8 +7,9 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-const DB_PATH = process.env.DATABASE_PATH
-  ? path.resolve(process.cwd(), process.env.DATABASE_PATH)
+const configuredDbPath = process.env.DATABASE_PATH || process.env.ORBIS_DB_PATH;
+const DB_PATH = configuredDbPath
+  ? path.resolve(process.cwd(), configuredDbPath)
   : path.join(DATA_DIR, 'orbis.sqlite');
 
 export const dbPath = DB_PATH;

@@ -6,7 +6,9 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
-        value: production
+        value: staging
+      - key: ORBIS_ENV
+        value: sandbox
       - key: PORT
         value: "4000"
       - key: JWT_SECRET
@@ -15,7 +17,7 @@ services:
         value: "true"
       - key: ALLOW_SANDBOX_PAYMENTS
         value: "true"
-      - key: ORBIS_DB_PATH
+      - key: DATABASE_PATH
         value: /tmp/orbis.sandbox.sqlite
       - key: STRIPE_SECRET_KEY
         sync: false

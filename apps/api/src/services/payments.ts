@@ -1,5 +1,13 @@
 import crypto from 'node:crypto';
 import { db } from '../db/database.js';
+import { isSandboxEnvironment } from '../utils/env.js';
+
+export function assertNoLiveStripeKeyOnSandbox(stripeKey?: string): void {
+  if (!isSandboxEnvironment() || !stripeKey) return;
+  if (!stripeKey.startsWith('sk_test_')) {
+    throw new Error('Live Stripe keys are strictly blocked in Sandbox mode; use a sk_test_... key only.');
+  }
+}
 
 export interface PaymentIntentResult {
   intentId: string;
@@ -43,6 +51,7 @@ export async function createPaymentIntent(params: {
   const amountCents = Math.max(50, Math.round(params.amountUsd * 100));
   const currency = (params.currency || 'usd').toLowerCase();
   const stripeKey = process.env.STRIPE_SECRET_KEY;
+  assertNoLiveStripeKeyOnSandbox(stripeKey);
 
   if (stripeKey) {
     const form = new URLSearchParams();
@@ -184,6 +193,7 @@ export async function refundStripePayment(intentId: string, idempotencyKey?: str
   }
 
   const stripeKey = process.env.STRIPE_SECRET_KEY;
+  assertNoLiveStripeKeyOnSandbox(stripeKey);
   if (!stripeKey) {
     throw new Error('STRIPE_SECRET_KEY is required to refund live Stripe payments');
   }

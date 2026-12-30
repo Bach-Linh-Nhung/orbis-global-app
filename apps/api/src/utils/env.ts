@@ -46,8 +46,12 @@ export function isUsingDefaultJwtSecret(): boolean {
   return !secret || weakSecrets.has(secret) || secret.length < 24;
 }
 
+export function isSandboxEnvironment(): boolean {
+  return String(process.env.ORBIS_ENV || '').toLowerCase() === 'sandbox';
+}
+
 export function isDemoModeEnabled(): boolean {
-  if (process.env.NODE_ENV === 'production') return false;
+  if (process.env.NODE_ENV === 'production' && !isSandboxEnvironment()) return false;
   return String(process.env.ENABLE_DEMO_MODE ?? 'true').toLowerCase() !== 'false';
 }
 

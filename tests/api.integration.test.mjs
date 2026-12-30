@@ -1016,3 +1016,93 @@ test('18. ORB-SEC-01/02 & ORB-QA-01/02: Prod Demo Lock, Live Refund Guard, HCMC 
     try { fs.unlinkSync(prodDb); } catch {}
   }
 });
+
+test('19. Sandbox Isolation (ORBIS_ENV=sandbox, 7 Roles, DATABASE_PATH, Block sk_live_) & Prod Demo Lock Even With ENABLE_DEMO_MODE=true', async () => {
+  const { spawn, spawnSync } = await import('node:child_process');
+
+  // 1. Sandbox MUST refuse to boot if a live Stripe key (sk_live_...) is configured
+  const liveKeySandbox = spawnSync('node', ['apps/api/dist/server.js'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'staging',
+      ORBIS_ENV: 'sandbox',
+      JWT_SECRET: 'sandbox_test_strong_secret_key_at_least_32_chars',
+      STRIPE_SECRET_KEY: 'sk_live_forbidden_on_sandbox',
+      PORT: '4297',
+    },
+    timeout: 4000,
+    encoding: 'utf8',
+  });
+  assert.notEqual(liveKeySandbox.status, 0);
+
+  // 2. Production MUST still block demo-login even if ENABLE_DEMO_MODE=true (without ORBIS_ENV=sandbox)
+  const prodPort = 4296;
+  const prodDb = path.resolve(process.cwd(), 'apps/api/data/orbis.prod_demo_guard.sqlite');
+  try { fs.unlinkSync(prodDb); } catch {}
+  const prodProc = spawn('node', ['apps/api/dist/server.js'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      ORBIS_ENV: '',
+      ENABLE_DEMO_MODE: 'true',
+      JWT_SECRET: 'prod_test_strong_secret_key_at_least_32_chars_long',
+      PORT: String(prodPort),
+      DATABASE_PATH: prodDb,
+    },
+    stdio: 'ignore',
+  });
+  try {
+    let ok = false;
+    for (let i = 0; i < 40; i++) {
+      try { const h = await fetch(`http://127.0.0.1:${prodPort}/api/health`); if (h.ok) { ok = true; break; } } catch {}
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(ok, true);
+    const demoBlocked = await fetch(`http://127.0.0.1:${prodPort}/api/auth/demo-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'consumer' }),
+    });
+    assert.equal(demoBlocked.status, 403);
+  } finally {
+    prodProc.kill('SIGTERM');
+    try { fs.unlinkSync(prodDb); } catch {}
+  }
+
+  // 3. Sandbox (ORBIS_ENV=sandbox, NODE_ENV=staging) uses isolated DATABASE_PATH and enables all 7 demo roles
+  const sbPort = 4295;
+  const sbDb = path.resolve(process.cwd(), 'apps/api/data/orbis.sandbox_test.sqlite');
+  try { fs.unlinkSync(sbDb); } catch {}
+  const sbProc = spawn('node', ['apps/api/dist/server.js'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'staging',
+      ORBIS_ENV: 'sandbox',
+      ENABLE_DEMO_MODE: 'true',
+      JWT_SECRET: 'sandbox_test_strong_secret_key_at_least_32_chars',
+      PORT: String(sbPort),
+      DATABASE_PATH: sbDb,
+    },
+    stdio: 'ignore',
+  });
+  try {
+    let ok = false;
+    for (let i = 0; i < 40; i++) {
+      try { const h = await fetch(`http://127.0.0.1:${sbPort}/api/health`); if (h.ok) { ok = true; break; } } catch {}
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(ok, true);
+    assert.equal(fs.existsSync(sbDb), true);
+    for (const role of ['consumer', 'merchant', 'creator', 'super_admin', 'ops_director', 'trust_manager', 'support_staff']) {
+      const r = await fetch(`http://127.0.0.1:${sbPort}/api/auth/demo-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
+      });
+      assert.equal(r.status, 200);
+    }
+  } finally {
+    sbProc.kill('SIGTERM');
+    try { fs.unlinkSync(sbDb); } catch {}
+  }
+});
