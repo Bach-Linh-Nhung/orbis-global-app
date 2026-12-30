@@ -52,14 +52,15 @@ export const AuraAiModal: React.FC = () => {
   }, [auraOpen, setAuraOpen]);
 
   const runSearch = useCallback(async (promptText: string) => {
-    if (!promptText.trim()) return;
-    setQuery(promptText);
+    const cleanPrompt = promptText.trim();
+    if (!cleanPrompt) return;
+    setQuery('');
     setLoading(true);
     setErrorMsg(null);
     const reqLang = selectedLang;
     try {
       const payload = JSON.stringify({
-        query: promptText,
+        query: cleanPrompt,
         cityId: selectedCityId === 'all' ? undefined : selectedCityId,
         targetLang: reqLang,
       });
@@ -73,6 +74,7 @@ export const AuraAiModal: React.FC = () => {
       resultLangRef.current = reqLang;
       setResult(data);
     } catch (err) {
+      setQuery(cleanPrompt);
       const msg = err instanceof Error ? err.message : 'Aura AI is temporarily busy. Please try again.';
       setErrorMsg(msg);
       notify(msg, 'error');
