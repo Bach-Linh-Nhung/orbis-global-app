@@ -40,6 +40,7 @@ function loadGoogleMapsScript(apiKey: string, lang: string): Promise<void> {
 
 interface GoogleMapsViewProps {
   apiKey: string;
+  mapId?: string;
   items: Business[];
   activeId: string | null;
   onSelect: (biz: Business) => void;
@@ -57,6 +58,7 @@ interface GoogleMapsViewProps {
 
 export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
   apiKey,
+  mapId,
   items,
   activeId,
   onSelect,
@@ -93,11 +95,12 @@ export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
           mapRef.current = new g.Map(containerRef.current, {
             center: { lat: 10.7769, lng: 106.7009 },
             zoom: 12,
+            ...(mapId ? { mapId } : {}),
             mapTypeControl: true,
             streetViewControl: true,
             fullscreenControl: true,
             zoomControl: true,
-            styles: theme === 'dark' ? DARK_MAP_STYLES : undefined,
+            styles: !mapId && theme === 'dark' ? DARK_MAP_STYLES : undefined,
           });
           infoWindowRef.current = new g.InfoWindow();
           directionsRendererRef.current = new g.DirectionsRenderer({
@@ -116,11 +119,11 @@ export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
     };
   }, [apiKey, selectedLang, onFallback, theme]);
 
-  // Update dark/light map style dynamically
+  // Update dark/light map style dynamically (skipped when Cloud Map ID styling is active)
   useEffect(() => {
-    if (!ready || !mapRef.current) return;
+    if (!ready || !mapRef.current || mapId) return;
     mapRef.current.setOptions({ styles: theme === 'dark' ? DARK_MAP_STYLES : null });
-  }, [ready, theme]);
+  }, [ready, theme, mapId]);
 
   // Render markers & fit bounds
   useEffect(() => {

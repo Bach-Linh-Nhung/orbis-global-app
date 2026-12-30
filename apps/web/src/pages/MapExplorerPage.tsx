@@ -18,6 +18,7 @@ export const MapExplorerPage: React.FC = () => {
   const [locating, setLocating] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(3);
   const [googleMapsKey, setGoogleMapsKey] = useState<string>(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '');
+  const [googleMapsMapId, setGoogleMapsMapId] = useState<string>(import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || '');
   const [gmapsFailed, setGmapsFailed] = useState(false);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [routeTarget, setRouteTarget] = useState<Business | null>(null);
@@ -53,13 +54,14 @@ export const MapExplorerPage: React.FC = () => {
   }, [loadVenues]);
 
   useEffect(() => {
-    if (googleMapsKey) return;
-    apiRequest<{ runtime?: { googleMapsApiKey?: string } }>('/meta/bootstrap')
+    if (googleMapsKey && googleMapsMapId) return;
+    apiRequest<{ runtime?: { googleMapsApiKey?: string; googleMapsMapId?: string } }>('/meta/bootstrap')
       .then((res) => {
-        if (res.runtime?.googleMapsApiKey) setGoogleMapsKey(res.runtime.googleMapsApiKey);
+        if (!googleMapsKey && res.runtime?.googleMapsApiKey) setGoogleMapsKey(res.runtime.googleMapsApiKey);
+        if (!googleMapsMapId && res.runtime?.googleMapsMapId) setGoogleMapsMapId(res.runtime.googleMapsMapId);
       })
       .catch(() => {});
-  }, [googleMapsKey]);
+  }, [googleMapsKey, googleMapsMapId]);
 
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const pendingPopupIdRef = useRef<string | null>(null);
@@ -476,6 +478,7 @@ export const MapExplorerPage: React.FC = () => {
           {useGoogleMaps ? (
             <GoogleMapsView
               apiKey={googleMapsKey}
+              mapId={googleMapsMapId || undefined}
               items={items}
               activeId={activeId}
               onSelect={(biz) => {

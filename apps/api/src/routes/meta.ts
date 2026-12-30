@@ -30,6 +30,7 @@ metaRouter.get('/bootstrap', (_req, res) => {
       demoMode: isDemoModeEnabled(),
       version: '1.0.0',
       googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '',
+      googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || process.env.VITE_GOOGLE_MAPS_MAP_ID || '',
     },
     countries: countries.map((c) => ({ ...c, payment_methods: JSON.parse(String(c.payment_methods || '[]')) })),
     cities: cities.map((c) => ({ ...c, payment_methods: JSON.parse(String(c.payment_methods || '[]')) })),

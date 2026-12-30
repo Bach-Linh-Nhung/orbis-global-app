@@ -59,6 +59,8 @@ app.get('/api/health', (_req, res) => {
     status: 'ok',
     service: 'orbis-global-api',
     version: '1.0.0',
+    commitSha: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'local',
+    environment: isDemoModeEnabled() ? 'sandbox' : process.env.NODE_ENV || 'development',
     demoMode: isDemoModeEnabled(),
     dbSizeKb: getDatabaseSizeKb(),
     telemetry: getTelemetry(),
