@@ -1181,11 +1181,14 @@ test('21. Kurokawa AI Executive Summary Offline-Resilient VI Translation, 320px 
   assert.ok(tr.data.translatedText.includes('Kurokawa Aoyama'));
   assert.ok(tr.data.translatedText.includes('Độ sạch sẽ'));
   assert.ok(tr.data.translatedText.includes('Khách sạn & Lưu trú'));
+  assert.ok(tr.data.translatedText.includes('khả năng còn chỗ vào giờ cao điểm'));
 
-  // 2. Verify GoogleMapsView AdvancedMarkerElement cleanup (m.map = null) & gmp-click
+  // 2. Verify GoogleMapsView AdvancedMarkerElement cleanup (m.map = null), gmpClickable & addEventListener('gmp-click') + legacy addListener('click')
   const gmapsSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/components/GoogleMapsView.tsx'), 'utf8');
   assert.equal(gmapsSrc.includes('m.map = null'), true);
-  assert.equal(gmapsSrc.includes("addListener('gmp-click'"), true);
+  assert.equal(gmapsSrc.includes('gmpClickable: true'), true);
+  assert.equal(gmapsSrc.includes("addEventListener('gmp-click'"), true);
+  assert.equal(gmapsSrc.includes("addListener('click'"), true);
 
   // 3. Verify MapExplorerPage responsive popup maxWidth & AuraAiModal chưa khớp mismatch check
   const mapSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/pages/MapExplorerPage.tsx'), 'utf8');

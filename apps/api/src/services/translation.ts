@@ -257,7 +257,7 @@ export async function translateText(
       };
       const catVi = DIM_VI[catRaw.trim()] || catRaw.trim();
       const dimVi = DIM_VI[dimRaw.trim()] || dimRaw.trim();
-      const negVi = /peak-hour availability/i.test(negRaw) ? 'tình trạng đông khách vào giờ cao điểm' : negRaw.trim();
+      const negVi = /peak-hour availability/i.test(negRaw) ? 'khả năng còn chỗ vào giờ cao điểm' : negRaw.trim();
       return {
         originalText: cleanText,
         translatedText: `Dựa trên ${revCnt} đánh giá được duyệt (${verCnt} lượt ghé thăm xác thực), ${venueName} đạt điểm cao ${avgScore}/5 với ${posPct}% phản hồi tích cực trong ngành ${catVi}. Khách hàng đánh giá nổi bật về ${dimVi}, đồng thời lưu ý thêm về ${negVi}.`,

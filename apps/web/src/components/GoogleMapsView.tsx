@@ -157,6 +157,7 @@ export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
           map,
           title: biz.name,
           content: pinEl,
+          gmpClickable: true,
           zIndex: isActive ? 1000 : 10,
         });
       } else {
@@ -225,7 +226,7 @@ export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
         infoWindowRef.current?.open({ anchor: marker, map });
       };
       if (AdvancedMarker && mapId) {
-        marker.addListener('gmp-click', openInfo);
+        marker.addEventListener('gmp-click', openInfo);
       } else {
         marker.addListener('click', openInfo);
       }
