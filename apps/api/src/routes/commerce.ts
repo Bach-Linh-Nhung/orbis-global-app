@@ -579,19 +579,47 @@ commerceRouter.post('/orders/:id/refund', requireAuth, async (req: AuthRequest, 
     res.status(400).json({ error: `Cannot refund order in status "${order.status}"` });
     return;
   }
+  // Atomic lock to prevent concurrent duplicate refunds (idempotency)
+  const lockRes = db
+    .prepare("UPDATE orders SET status = 'refund_pending' WHERE id = ? AND status = 'paid'")
+    .run(id);
+  if (lockRes.changes === 0) {
+    res.status(409).json({ error: 'Order refund already in progress or processed' });
+    return;
+  }
+
+  let refundStatus: 'succeeded' | 'pending' = 'succeeded';
+  let refundId: string | null = null;
   try {
     const intentId = String((order as { payment_intent_id?: string | null }).payment_intent_id || '');
-    if (intentId) await refundStripePayment(intentId);
+    if (intentId) {
+      const rr = await refundStripePayment(intentId, `refund_${id}`);
+      refundStatus = rr.status === 'pending' ? 'pending' : 'succeeded';
+      refundId = rr.refundId;
+    }
   } catch (err) {
+    // Revert lock back to paid when provider explicitly rejects refund before settling
+    db.prepare("UPDATE orders SET status = 'paid' WHERE id = ? AND status = 'refund_pending'").run(id);
     res.status(502).json({ error: err instanceof Error ? err.message : 'Refund provider error' });
     return;
   }
+
+  if (refundStatus === 'pending') {
+    db.prepare("UPDATE orders SET refund_reason = ? WHERE id = ?").run(
+      reason || 'Refund pending confirmation from payment provider',
+      id
+    );
+    logAudit(req.user!.sub, req.user!.role, 'ORDER_REFUND_PENDING', 'order', id, { amount: order.total_usd, refundId });
+    res.status(202).json({ status: 'refund_pending', refundId, refundedUsd: order.total_usd });
+    return;
+  }
+
   db.prepare("UPDATE orders SET status = 'refunded', refund_reason = ? WHERE id = ?").run(
     reason || 'Customer requested anytime refund before redemption',
     id
   );
-  logAudit(req.user!.sub, req.user!.role, 'ORDER_REFUNDED', 'order', id, { amount: order.total_usd });
-  res.json({ status: 'refunded', refundedUsd: order.total_usd });
+  logAudit(req.user!.sub, req.user!.role, 'ORDER_REFUNDED', 'order', id, { amount: order.total_usd, refundId });
+  res.json({ status: 'refunded', refundId, refundedUsd: order.total_usd });
 });
 
 // Signed Stripe Webhook (verifies HMAC-SHA256 Stripe-Signature before settling pending_payment orders)

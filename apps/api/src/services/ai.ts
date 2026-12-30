@@ -327,12 +327,13 @@ const VERTICAL_INTENT_KEYWORDS: Record<string, string[]> = {
   fitness: ['gym', 'yoga', 'pilates', 'fitness', 'workout', 'swim', 'tennis', 'sport', 'thể hình', 'thể thao', 'tập', '健身', '瑜伽', 'نادي'],
   entertainment: ['cinema', 'movie', 'karaoke', 'ktv', 'escape room', 'arcade', 'bowling', 'nightlife', 'giải trí', 'vui chơi', 'rạp phim', '娱乐', '电影', 'ترفيه'],
   family: ['kids', 'family', 'park', 'children', 'playground', 'theme park', 'trẻ em', 'gia đình', 'công viên', '亲子', '游乐', 'أطفال'],
+  kids_parks: ['kids', 'family', 'park', 'children', 'playground', 'theme park', 'trẻ em', 'gia đình', 'công viên', '亲子', '游乐', 'أطفال'],
   education: ['class', 'course', 'school', 'language', 'academy', 'tutor', 'workshop', 'training', 'học', 'giáo dục', 'ngoại ngữ', 'đào tạo', '教育', '培训', 'تعليم'],
   healthcare: ['clinic', 'hospital', 'doctor', 'dental', 'dentist', 'checkup', 'medical', 'health', 'sức khỏe', 'nha khoa', 'phòng khám', 'khám bệnh', '医疗', '齿科', 'عيادة'],
   pets: ['pet', 'dog', 'cat', 'vet', 'veterinary', 'grooming', 'boarding', 'thú cưng', 'thú y', 'chó', 'mèo', '宠物', 'حيوانات'],
   wedding: ['wedding', 'photo', 'studio', 'event', 'bridal', 'banquet', 'cưới', 'chụp ảnh', 'sự kiện', '结婚', '摄影', 'زفاف'],
-  home: ['clean', 'cleaning', 'repair', 'plumber', 'electrician', 'ac repair', 'home service', 'moving', 'vệ sinh', 'sửa chữa', 'gia đình', 'giúp việc', '家政', '维修', 'تنظيف'],
-  auto: ['car', 'auto', 'mechanic', 'wash', 'detailing', 'ev', 'tire', 'garage', 'motorbike', 'ô tô', 'xe máy', 'rửa xe', 'sửa xe', '汽车', '洗车', 'سيارة'],
+  home_services: ['clean', 'cleaning', 'plumber', 'electrician', 'ac repair', 'home service', 'moving', 'vệ sinh', 'sửa nhà', 'điện nước', 'giúp việc', '家政', 'تنظيف'],
+  auto: ['car', 'auto', 'mechanic', 'car wash', 'detailing', 'ev', 'electric vehicle', 'tire', 'garage', 'motorbike', 'ô tô', 'xe máy', 'xe điện', 'sửa xe', 'rửa xe', '汽车', '洗车', 'سيارة'],
   lifestyle: ['coworking', 'laundry', 'tailor', 'workspace', 'office', 'dry clean', 'giặt ủi', 'văn phòng', 'đời sống', '生活服务', 'عمل'],
 };
 
@@ -570,8 +571,15 @@ export async function runAuraConcierge(params: {
   if (/(nhà hàng|ẩm thực|ăn uống|quán ăn|cà phê|レストラン|グルメ|寿司|ラーメン|カフェ|맛집|레스토랑|식당|카페|餐厅|美食)/i.test(originalQuery) && !matchedCategories.includes('dining')) {
     matchedCategories.push('dining');
   }
-  if (/(khách sạn|lưu trú|nghỉ dưỡng|ホテル|旅館|宿泊|호텔|숙소|리조트|酒店|住宿)/i.test(originalQuery) && !matchedCategories.includes('hotels')) {
+  if (/(khách sạn|khach san|lưu trú|luu tru|nghỉ dưỡng|nghi duong|ホテル|旅館|宿泊|호텔|숙소|리조트|酒店|住宿)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('hotels')) {
     matchedCategories.push('hotels');
+  }
+  if (/(xe điện|xe dien|xe máy|xe may|ô tô|o to|xe hơi|xe hoi|sửa xe|sua xe|rửa xe|rua xe|electric vehicle|ev\b|car repair|motorbike|garage)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('auto')) {
+    matchedCategories.push('auto');
+  }
+  if (matchedCategories.includes('auto')) {
+    const idxHome = matchedCategories.indexOf('home_services');
+    if (idxHome !== -1) matchedCategories.splice(idxHome, 1);
   }
 
   // Fetch candidates from DB
@@ -587,14 +595,18 @@ export async function runAuraConcierge(params: {
     )
     .all() as Array<Record<string, unknown>>;
 
-  // Strictly scope to detected city AND vertical when matched (never pad Spa/Dining/Home-Cleaning behind a Dental query!)
+  // Strictly scope to detected city AND vertical when matched; NEVER pad unrelated verticals (e.g. HomeCraft/Spa/Vet for Elementary School or EV Repair!)
   const cityFiltered = effectiveCityId ? allRows.filter((r) => r.city_id === effectiveCityId) : allRows;
   const cityPool = cityFiltered.length > 0 ? cityFiltered : allRows;
   const verticalFiltered =
     matchedCategories.length > 0
       ? cityPool.filter((r) => matchedCategories.includes(String(r.category_slug)))
       : cityPool;
-  const rows = verticalFiltered.length > 0 ? verticalFiltered : cityPool;
+  const crossCitySameVertical =
+    matchedCategories.length > 0 && verticalFiltered.length === 0
+      ? allRows.filter((r) => matchedCategories.includes(String(r.category_slug)))
+      : [];
+  const rows = verticalFiltered.length > 0 ? verticalFiltered : crossCitySameVertical;
 
   const isVi = (params.targetLang || detectedLang) === 'vi';
   const queryTerms = Array.from(tokenize(englishQuery)).filter((t) => t.length > 2);
@@ -661,6 +673,15 @@ export async function runAuraConcierge(params: {
         th: `ตั้งอยู่ใน ${rowCityLoc}`,
       };
       reasons.push(locByLang[targetLang] || `Located in ${row.city_name}`);
+    } else if (effectiveCityId && row.city_id !== effectiveCityId) {
+      const reqCityObj = cities.find((c) => c.id === effectiveCityId);
+      const reqCityLabel = reqCityObj ? (isVi ? viCityMap[reqCityObj.id] || reqCityObj.name : reqCityObj.name) : effectiveCityId;
+      score -= 40;
+      reasons.unshift(
+        isVi
+          ? `Khác thành phố (tại ${rowCityVi} — chưa có tại ${reqCityLabel})`
+          : `Different city (in ${rowCityLoc} — not in ${reqCityLabel})`
+      );
     }
     const rowDistrictLower = `${String(row.district || '')} ${String(row.address || '')}`.toLowerCase();
     const districtMatch = !requestedDistrict

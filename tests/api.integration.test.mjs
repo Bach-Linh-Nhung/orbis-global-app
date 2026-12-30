@@ -929,3 +929,90 @@ test('17. ORB-08/13 Kurokawa Services (Suite vs Onsen Day Pass) & AI Summary Pro
   assert.equal(tr.status, 200);
   assert.ok(tr.data.translatedText && !/\bworth\b|\bspotless\b/i.test(tr.data.translatedText));
 });
+
+test('18. ORB-SEC-01/02 & ORB-QA-01/02: Prod Demo Lock, Live Refund Guard, HCMC Elementary & EV Auto Repair', async () => {
+  // ORB-QA-01: "Tìm trường tiểu học ở TP.HCM" must NEVER return HomeCraft / spa / dining / pets
+  const hcmcEdu = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm trường tiểu học ở TP.HCM', targetLang: 'vi' }),
+  });
+  assert.equal(hcmcEdu.status, 200);
+  assert.ok(hcmcEdu.data.recommendations.every((r) => r.exactMatch === false));
+  assert.ok(!hcmcEdu.data.recommendations.some((r) => ['home_services', 'spa', 'dining', 'pets'].includes(r.business.category_slug)));
+
+  // ORB-QA-02: "Tìm nơi sửa xe điện Sài Gòn" (accented & unaccented) must strictly scope to `auto` & NEVER return HomeCraft Pro
+  for (const q of ['Tìm nơi sửa xe điện Sài Gòn', 'tim noi sua xe dien sai gon']) {
+    const ev = await req('/meta/ai/concierge', {
+      method: 'POST',
+      body: JSON.stringify({ query: q, targetLang: 'vi' }),
+    });
+    assert.equal(ev.status, 200);
+    assert.ok(ev.data.recommendations.length > 0);
+    assert.ok(ev.data.recommendations.every((r) => r.business.category_slug === 'auto'));
+    assert.ok(!ev.data.recommendations.some((r) => r.business.slug.includes('homecraft')));
+  }
+
+  // ORB-SEC-02: Live Stripe intent without STRIPE_SECRET_KEY must throw on refund (never silently succeed)
+  const { refundStripePayment } = await import('../apps/api/dist/services/payments.js');
+  await assert.rejects(() => refundStripePayment('pi_live_test_missing_key'), /STRIPE_SECRET_KEY is required/i);
+
+  // ORB-SEC-01: Production boot (NODE_ENV=production, ENABLE_DEMO_MODE=false) must NOT allow demo-login or seeded admin@orbis.app/Orbis123!
+  const { spawn } = await import('node:child_process');
+  const prodPort = 4298;
+  const prodDb = path.resolve(process.cwd(), 'apps/api/data/orbis.prodtest.sqlite');
+  try { fs.unlinkSync(prodDb); } catch {}
+  const prodProc = spawn('node', ['apps/api/dist/server.js'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      ENABLE_DEMO_MODE: 'false',
+      JWT_SECRET: 'prod_test_strong_secret_key_at_least_32_chars_long',
+      PORT: String(prodPort),
+      ORBIS_DB_PATH: prodDb,
+    },
+    stdio: 'ignore',
+  });
+  try {
+    const prodBase = `http://127.0.0.1:${prodPort}/api`;
+    let healthy = false;
+    for (let i = 0; i < 40; i++) {
+      try {
+        const h = await fetch(`${prodBase}/health`);
+        if (h.ok) { healthy = true; break; }
+      } catch {}
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(healthy, true);
+
+    const demoAttempt = await fetch(`${prodBase}/auth/demo-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'super_admin' }),
+    });
+    assert.equal(demoAttempt.status, 403);
+
+    const adminAttempt = await fetch(`${prodBase}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@orbis.app', password: 'Orbis123!' }),
+    });
+    assert.ok(adminAttempt.status === 401 || adminAttempt.status === 403);
+
+    const regEmail = `prod_real_${Date.now()}@example.com`;
+    const reg = await fetch(`${prodBase}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail, password: 'RealStrongPassword!2026', name: 'Real Prod User' }),
+    });
+    assert.equal(reg.status, 201);
+    const loginReal = await fetch(`${prodBase}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail, password: 'RealStrongPassword!2026' }),
+    });
+    assert.equal(loginReal.status, 200);
+  } finally {
+    prodProc.kill('SIGTERM');
+    try { fs.unlinkSync(prodDb); } catch {}
+  }
+});

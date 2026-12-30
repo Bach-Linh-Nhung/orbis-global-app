@@ -74,6 +74,10 @@ authRouter.post('/login', (req, res) => {
     res.status(401).json({ error: 'Invalid email or password' });
     return;
   }
+  if (!isDemoModeEnabled() && process.env.NODE_ENV === 'production' && user.email.endsWith('@orbis.app') && verifyPassword('Orbis123!', user.password_hash)) {
+    res.status(403).json({ error: 'Seeded demo credentials are disabled in production mode' });
+    return;
+  }
   if (user.is_suspended) {
     res.status(403).json({ error: 'Your account has been suspended by Trust & Safety' });
     return;

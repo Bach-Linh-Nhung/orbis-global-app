@@ -1,5 +1,11 @@
+import crypto from 'node:crypto';
 import { db, initializeDatabase, logAudit } from './database.js';
 import { hashPassword, generateRedemptionCode } from '../utils/security.js';
+import { isDemoModeEnabled } from '../utils/env.js';
+
+function isDemoAccountsAllowed(): boolean {
+  return process.env.NODE_ENV !== 'production' || isDemoModeEnabled();
+}
 
 export function seedDatabase(force = false): void {
   initializeDatabase();
@@ -257,25 +263,54 @@ export function seedDatabase(force = false): void {
     insCat.run(cat.id, cat.slug, cat.name, cat.icon, cat.color, cat.booking_flow, cat.sort_order, JSON.stringify(cat.schema));
   }
 
-  // 5. Users (Consumer, Creators, Merchant Owner, Admin)
-  const demoPw = hashPassword('Orbis123!');
+  // 5. Users (Consumer, Creators, Merchant Owner — privileged demo accounts ONLY outside production or when ENABLE_DEMO_MODE=true)
+  const allowDemo = isDemoAccountsAllowed();
+  const demoPw = allowDemo ? hashPassword('Orbis123!') : hashPassword(crypto.randomBytes(32).toString('hex'));
   const users = [
     ['usr_consumer', 'maya@orbis.app', demoPw, 'Maya Lin', '@mayalin', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80', 'Global explorer & wellness enthusiast traveling across Asia and Europe.', 'consumer', 5, 2450, 'Gold Insider', 'en', 'USD', 'city_hcmc', 94.0, 0],
     ['usr_creator1', 'kenji@orbis.app', demoPw, 'Kenji Takahashi', '@kenji_city', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80', 'LV8 Luminary Reviewer · Architecture, hotels, clinics & neighborhood craft across Tokyo and Seoul.', 'creator', 8, 18420, 'Diamond Luminary', 'ja', 'JPY', 'city_tokyo', 99.0, 1],
     ['usr_creator2', 'linh@orbis.app', demoPw, 'Minh Linh Nguyễn', '@minhlinh.local', 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80', 'LV7 Local Curator in Saigon & Singapore · Spas, pilates, pet care & specialty dining.', 'creator', 7, 11200, 'Platinum Creator', 'vi', 'VND', 'city_hcmc', 97.0, 1],
     ['usr_creator3', 'omar@orbis.app', demoPw, 'Omar Al-Mansoor', '@omar_dubai', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80', 'Luxury resorts, EV detailing, and family parks reviewer in Dubai & London.', 'creator', 6, 7650, 'Platinum Creator', 'ar', 'AED', 'city_dubai', 96.0, 1],
     ['usr_merchant', 'merchant@orbis.app', demoPw, 'Claire Moreau (Orbis Partner)', '@claire_partner', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80', 'Multi-brand hospitality, wellness & local services operator on Orbis Business.', 'merchant', 4, 1800, 'Business Partner', 'en', 'USD', 'city_hcmc', 98.0, 0],
-    ['usr_admin', 'admin@orbis.app', demoPw, 'Alex Rivera (L1 Super Admin)', '@orbis_ceo', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80', 'Level 1 Executive Super Admin — Global Strategy, Architecture & 4-Tier RBAC Governance.', 'super_admin', 8, 99999, 'L1 Executive', 'en', 'USD', 'city_singapore', 100.0, 1],
-    ['usr_ops_dir', 'ops@orbis.app', demoPw, 'Elena Rostova (L2 Ops Director)', '@orbis_ops', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80', 'Level 2 Ops & Finance Director — Settlements, Ads Governance & Ranking Awards.', 'ops_director', 7, 42000, 'L2 Director', 'en', 'USD', 'city_singapore', 100.0, 0],
-    ['usr_trust_mgr', 'trust@orbis.app', demoPw, 'Marcus Chen (L3 Trust Manager)', '@orbis_trust', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80', 'Level 3 Trust & Safety Manager — Anti-Fraud Moderation, Merchant KYC & User Safety.', 'trust_manager', 6, 21000, 'L3 Manager', 'en', 'USD', 'city_hcmc', 100.0, 0],
-    ['usr_support', 'support@orbis.app', demoPw, 'Lan Phương (L4 Support Staff)', '@orbis_support', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', 'Level 4 Frontline Support & Moderation Specialist — Dispute Triage & Spam Queue.', 'support_staff', 4, 5200, 'L4 Staff', 'vi', 'VND', 'city_hcmc', 99.0, 0],
   ];
+  if (allowDemo) {
+    users.push(
+      ['usr_admin', 'admin@orbis.app', demoPw, 'Alex Rivera (L1 Super Admin)', '@orbis_ceo', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80', 'Level 1 Executive Super Admin — Global Strategy, Architecture & 4-Tier RBAC Governance.', 'super_admin', 8, 99999, 'L1 Executive', 'en', 'USD', 'city_singapore', 100.0, 1],
+      ['usr_ops_dir', 'ops@orbis.app', demoPw, 'Elena Rostova (L2 Ops Director)', '@orbis_ops', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80', 'Level 2 Ops & Finance Director — Settlements, Ads Governance & Ranking Awards.', 'ops_director', 7, 42000, 'L2 Director', 'en', 'USD', 'city_singapore', 100.0, 0],
+      ['usr_trust_mgr', 'trust@orbis.app', demoPw, 'Marcus Chen (L3 Trust Manager)', '@orbis_trust', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80', 'Level 3 Trust & Safety Manager — Anti-Fraud Moderation, Merchant KYC & User Safety.', 'trust_manager', 6, 21000, 'L3 Manager', 'en', 'USD', 'city_hcmc', 100.0, 0],
+      ['usr_support', 'support@orbis.app', demoPw, 'Lan Phương (L4 Support Staff)', '@orbis_support', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', 'Level 4 Frontline Support & Moderation Specialist — Dispute Triage & Spam Queue.', 'support_staff', 4, 5200, 'L4 Staff', 'vi', 'VND', 'city_hcmc', 99.0, 0]
+    );
+  }
   const insUser = db.prepare(
     `INSERT OR IGNORE INTO users
      (id, email, password_hash, name, handle, avatar, bio, role, level, reputation_points, membership_tier, preferred_lang, preferred_currency, preferred_city_id, trust_score, is_verified_creator)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   for (const u of users) insUser.run(...u);
+
+  // Separate real production admin bootstrap via env vars (never hardcoded)
+  const bootAdminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+  const bootAdminPw = process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim();
+  if (bootAdminEmail && bootAdminPw && bootAdminPw.length >= 12) {
+    insUser.run(
+      'usr_prod_admin',
+      bootAdminEmail,
+      hashPassword(bootAdminPw),
+      'ORBIS Super Admin',
+      '@orbis_admin',
+      'https://api.dicebear.com/9.x/initials/svg?seed=ORBIS',
+      'Production Super Admin',
+      'super_admin',
+      8,
+      99999,
+      'L1 Executive',
+      'en',
+      'USD',
+      'city_singapore',
+      100.0,
+      1
+    );
+  }
 
   // 6. 24 Rich Multi-Vertical Global Businesses (Covering ALL 16 Verticals across ALL 8 Cities!)
   const businesses = [
@@ -1122,19 +1157,31 @@ export function seedDatabase(force = false): void {
 }
 
 export function ensureCompanyTierAccounts(): void {
-  const demoPw = hashPassword('Orbis123!');
-  db.prepare("UPDATE users SET role = 'super_admin', name = 'Alex Rivera (L1 Super Admin)' WHERE id = 'usr_admin' AND role = 'admin'").run();
   const insUser = db.prepare(
     `INSERT OR IGNORE INTO users
      (id, email, password_hash, name, handle, avatar, bio, role, level, reputation_points, membership_tier, preferred_lang, preferred_currency, preferred_city_id, trust_score, is_verified_creator)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
-  const tierStaff = [
-    ['usr_ops_dir', 'ops@orbis.app', demoPw, 'Elena Rostova (L2 Ops Director)', '@orbis_ops', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80', 'Level 2 Ops & Finance Director — Settlements, Ads Governance & Ranking Awards.', 'ops_director', 7, 42000, 'L2 Director', 'en', 'USD', 'city_singapore', 100.0, 0],
-    ['usr_trust_mgr', 'trust@orbis.app', demoPw, 'Marcus Chen (L3 Trust Manager)', '@orbis_trust', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80', 'Level 3 Trust & Safety Manager — Anti-Fraud Moderation, Merchant KYC & User Safety.', 'trust_manager', 6, 21000, 'L3 Manager', 'en', 'USD', 'city_hcmc', 100.0, 0],
-    ['usr_support', 'support@orbis.app', demoPw, 'Lan Phương (L4 Support Staff)', '@orbis_support', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', 'Level 4 Frontline Support & Moderation Specialist — Dispute Triage & Spam Queue.', 'support_staff', 4, 5200, 'L4 Staff', 'vi', 'VND', 'city_hcmc', 99.0, 0],
-  ];
-  for (const u of tierStaff) insUser.run(...u);
+
+  if (!isDemoAccountsAllowed()) {
+    // Production safety: NEVER create or restore privileged demo accounts; disable any legacy seeded demo privileged accounts
+    const lockHash = hashPassword(crypto.randomBytes(32).toString('hex'));
+    db.prepare(
+      `UPDATE users
+       SET is_suspended = 1, password_hash = ?
+       WHERE id IN ('usr_admin', 'usr_ops_dir', 'usr_trust_mgr', 'usr_support')
+         AND email IN ('admin@orbis.app', 'ops@orbis.app', 'trust@orbis.app', 'support@orbis.app')`
+    ).run(lockHash);
+  } else {
+    const demoPw = hashPassword('Orbis123!');
+    db.prepare("UPDATE users SET role = 'super_admin', name = 'Alex Rivera (L1 Super Admin)' WHERE id = 'usr_admin' AND role = 'admin'").run();
+    const tierStaff = [
+      ['usr_ops_dir', 'ops@orbis.app', demoPw, 'Elena Rostova (L2 Ops Director)', '@orbis_ops', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80', 'Level 2 Ops & Finance Director — Settlements, Ads Governance & Ranking Awards.', 'ops_director', 7, 42000, 'L2 Director', 'en', 'USD', 'city_singapore', 100.0, 0],
+      ['usr_trust_mgr', 'trust@orbis.app', demoPw, 'Marcus Chen (L3 Trust Manager)', '@orbis_trust', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80', 'Level 3 Trust & Safety Manager — Anti-Fraud Moderation, Merchant KYC & User Safety.', 'trust_manager', 6, 21000, 'L3 Manager', 'en', 'USD', 'city_hcmc', 100.0, 0],
+      ['usr_support', 'support@orbis.app', demoPw, 'Lan Phương (L4 Support Staff)', '@orbis_support', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', 'Level 4 Frontline Support & Moderation Specialist — Dispute Triage & Spam Queue.', 'support_staff', 4, 5200, 'L4 Staff', 'vi', 'VND', 'city_hcmc', 99.0, 0],
+    ];
+    for (const u of tierStaff) insUser.run(...u);
+  }
 
   // Seed initial SaaS, CPL & Creator Affiliate records if empty
   const subCount = (db.prepare('SELECT COUNT(*) as c FROM subscriptions').get() as { c: number }).c;

@@ -161,23 +161,62 @@ export async function verifyPaymentIntent(intentId: string): Promise<{
   };
 }
 
-export async function refundStripePayment(intentId: string): Promise<void> {
+export interface RefundResult {
+  provider: 'stripe_live' | 'orbis_sandbox';
+  refundId: string;
+  status: 'succeeded' | 'pending' | 'failed';
+}
+
+export async function refundStripePayment(intentId: string, idempotencyKey?: string): Promise<RefundResult> {
+  if (!intentId || !intentId.startsWith('pi_')) {
+    throw new Error('Missing or invalid paymentIntentId for refund');
+  }
+  const isSandboxIntent = intentId.startsWith('pi_orbis_');
+  if (isSandboxIntent) {
+    if (!isSandboxAllowed()) {
+      throw new Error('Sandbox refunds are disabled in production without ALLOW_SANDBOX_PAYMENTS=true');
+    }
+    return {
+      provider: 'orbis_sandbox',
+      refundId: `re_orbis_${Date.now().toString(36)}`,
+      status: 'succeeded',
+    };
+  }
+
   const stripeKey = process.env.STRIPE_SECRET_KEY;
-  if (!stripeKey || !intentId.startsWith('pi_') || intentId.startsWith('pi_orbis_')) return;
+  if (!stripeKey) {
+    throw new Error('STRIPE_SECRET_KEY is required to refund live Stripe payments');
+  }
   const form = new URLSearchParams();
   form.set('payment_intent', intentId);
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${stripeKey}`,
+    'Content-Type': 'application/x-www-form-urlencoded',
+  };
+  if (idempotencyKey) {
+    headers['Idempotency-Key'] = idempotencyKey;
+  }
   const res = await fetch('https://api.stripe.com/v1/refunds', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${stripeKey}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
+    headers,
     body: form.toString(),
   });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+  const data = (await res.json().catch(() => ({}))) as {
+    id?: string;
+    status?: string;
+    error?: { message?: string };
+  };
+  if (!res.ok || !data.id) {
     throw new Error(data.error?.message || `Stripe refund failed (${res.status})`);
   }
+  if (data.status === 'failed' || data.status === 'canceled') {
+    throw new Error(`Stripe refund ${data.status}`);
+  }
+  return {
+    provider: 'stripe_live',
+    refundId: data.id,
+    status: data.status === 'pending' ? 'pending' : 'succeeded',
+  };
 }
 
 export function verifyStripeWebhookSignature(
