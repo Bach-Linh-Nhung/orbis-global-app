@@ -1035,6 +1035,29 @@ test('19. Sandbox Isolation (ORBIS_ENV=sandbox, 7 Roles, DATABASE_PATH, Block sk
   });
   assert.notEqual(liveKeySandbox.status, 0);
 
+  // 1b. Production MUST block sandbox payments & sandbox refunds even if ALLOW_SANDBOX_PAYMENTS=true
+  const { createPaymentIntent, refundStripePayment } = await import('../apps/api/dist/services/payments.js');
+  const prevNodeEnv = process.env.NODE_ENV;
+  const prevAllowSb = process.env.ALLOW_SANDBOX_PAYMENTS;
+  const prevStripe = process.env.STRIPE_SECRET_KEY;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.ALLOW_SANDBOX_PAYMENTS = 'true';
+    delete process.env.STRIPE_SECRET_KEY;
+    await assert.rejects(
+      () => createPaymentIntent({ amountUsd: 25, description: 'Misconfigured prod sandbox test' }),
+      /STRIPE_SECRET_KEY/i
+    );
+    await assert.rejects(
+      () => refundStripePayment('pi_orbis_misconfigured_prod'),
+      /Sandbox refunds are disabled in production/i
+    );
+  } finally {
+    process.env.NODE_ENV = prevNodeEnv;
+    if (prevAllowSb === undefined) delete process.env.ALLOW_SANDBOX_PAYMENTS; else process.env.ALLOW_SANDBOX_PAYMENTS = prevAllowSb;
+    if (prevStripe === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = prevStripe;
+  }
+
   // 2. Production MUST still block demo-login even if BOTH ORBIS_ENV=sandbox AND ENABLE_DEMO_MODE=true
   const prodPort = 4296;
   const prodDb = path.resolve(process.cwd(), 'apps/api/data/orbis.prod_demo_guard.sqlite');

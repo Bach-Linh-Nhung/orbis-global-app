@@ -39,7 +39,8 @@ export function getIntegrationsStatus() {
 }
 
 function isSandboxAllowed(): boolean {
-  return process.env.NODE_ENV !== 'production' || process.env.ALLOW_SANDBOX_PAYMENTS === 'true';
+  if (process.env.NODE_ENV === 'production') return false;
+  return String(process.env.ALLOW_SANDBOX_PAYMENTS ?? 'true').toLowerCase() !== 'false';
 }
 
 export async function createPaymentIntent(params: {
