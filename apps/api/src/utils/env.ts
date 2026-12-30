@@ -51,7 +51,7 @@ export function isSandboxEnvironment(): boolean {
 }
 
 export function isDemoModeEnabled(): boolean {
-  if (process.env.NODE_ENV === 'production' && !isSandboxEnvironment()) return false;
+  if (process.env.NODE_ENV === 'production') return false;
   return String(process.env.ENABLE_DEMO_MODE ?? 'true').toLowerCase() !== 'false';
 }
 

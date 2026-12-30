@@ -1035,7 +1035,7 @@ test('19. Sandbox Isolation (ORBIS_ENV=sandbox, 7 Roles, DATABASE_PATH, Block sk
   });
   assert.notEqual(liveKeySandbox.status, 0);
 
-  // 2. Production MUST still block demo-login even if ENABLE_DEMO_MODE=true (without ORBIS_ENV=sandbox)
+  // 2. Production MUST still block demo-login even if BOTH ORBIS_ENV=sandbox AND ENABLE_DEMO_MODE=true
   const prodPort = 4296;
   const prodDb = path.resolve(process.cwd(), 'apps/api/data/orbis.prod_demo_guard.sqlite');
   try { fs.unlinkSync(prodDb); } catch {}
@@ -1043,7 +1043,7 @@ test('19. Sandbox Isolation (ORBIS_ENV=sandbox, 7 Roles, DATABASE_PATH, Block sk
     env: {
       ...process.env,
       NODE_ENV: 'production',
-      ORBIS_ENV: '',
+      ORBIS_ENV: 'sandbox',
       ENABLE_DEMO_MODE: 'true',
       JWT_SECRET: 'prod_test_strong_secret_key_at_least_32_chars_long',
       PORT: String(prodPort),
