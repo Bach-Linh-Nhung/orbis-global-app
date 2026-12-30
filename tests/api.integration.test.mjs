@@ -1129,3 +1129,41 @@ test('19. Sandbox Isolation (ORBIS_ENV=sandbox, 7 Roles, DATABASE_PATH, Block sk
     try { fs.unlinkSync(sbDb); } catch {}
   }
 });
+
+test('20. Sandbox QA Regression: Non-Existent Zyxqv999, Exact Kurokawa Aoyama, Typo "nha khia Sai Gon" & Map HTML-Safe Check', async () => {
+  // 1. "Tìm địa điểm Zyxqv999 không tồn tại" -> 0 exact matches
+  const zyx = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm địa điểm Zyxqv999 không tồn tại', targetLang: 'vi' }),
+  });
+  assert.equal(zyx.status, 200);
+  assert.ok(zyx.data.recommendations.every((r) => r.exactMatch === false));
+
+  // 2. "Kurokawa Aoyama" -> only Kurokawa exactMatch === true
+  const kuro = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Kurokawa Aoyama', targetLang: 'vi' }),
+  });
+  assert.equal(kuro.status, 200);
+  assert.ok(kuro.data.recommendations[0].business.slug === 'kurokawa-aoyama-ryokan-onsen-tokyo');
+  assert.equal(kuro.data.recommendations[0].exactMatch, true);
+  for (const rec of kuro.data.recommendations.slice(1)) {
+    assert.equal(rec.exactMatch, false);
+  }
+
+  // 3. "nha khia Sai Gon" -> 0 exact matches (no false exact match on unrelated HCMC venues)
+  const typo = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'nha khia Sai Gon', targetLang: 'vi' }),
+  });
+  assert.equal(typo.status, 200);
+  assert.ok(typo.data.recommendations.every((r) => r.exactMatch === false));
+
+  // 4. Verify GoogleMapsView.tsx & MapExplorerPage.tsx do not use unsafe innerHTML with business data
+  const gmapsSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/components/GoogleMapsView.tsx'), 'utf8');
+  const mapSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/pages/MapExplorerPage.tsx'), 'utf8');
+  assert.equal(gmapsSrc.includes('innerHTML'), false);
+  assert.equal(gmapsSrc.includes('AdvancedMarkerElement'), true);
+  assert.equal(mapSrc.includes('escapeHtml'), true);
+  assert.equal(mapSrc.includes('textContent = biz.name'), true);
+});

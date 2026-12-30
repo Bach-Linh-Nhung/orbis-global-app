@@ -295,9 +295,12 @@ export const MapExplorerPage: React.FC = () => {
             break;
           }
         }
+        const escapeHtml = (s: string) =>
+          s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const safeShortName = escapeHtml(shortName);
         const icon = L.divIcon({
           className: 'orbis-map-pin',
-          html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:4px;background:${isActive ? '#E11D48' : '#09090B'};color:#fff;padding:3px 8px;border-radius:999px;font-weight:700;font-size:10.5px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:2px solid ${isActive ? '#F6E3B4' : '#fff'};pointer-events:auto;">★ ${Number(biz.rating).toFixed(1)} · ${shortName}</div>`,
+          html: `<div dir="ltr" style="display:inline-flex;align-items:center;gap:4px;background:${isActive ? '#E11D48' : '#09090B'};color:#fff;padding:3px 8px;border-radius:999px;font-weight:700;font-size:10.5px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:2px solid ${isActive ? '#F6E3B4' : '#fff'};pointer-events:auto;">★ ${Number(biz.rating).toFixed(1)} · ${safeShortName}</div>`,
           iconSize: [0, 0],
           iconAnchor: chosenAnchor,
         });
@@ -306,7 +309,7 @@ export const MapExplorerPage: React.FC = () => {
           zIndexOffset: isActive ? 1000 : 10,
         }).addTo(layer);
         markersByIdRef.current[biz.id] = marker;
-        const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}`;
+        const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${biz.lat},${biz.lng}`)}`;
         const popupCat = catName(biz.category_slug, biz.category_name);
         const popupDist =
           selectedLang === 'vi'
@@ -316,18 +319,34 @@ export const MapExplorerPage: React.FC = () => {
                 .replace('Thu Thiem / Sala', 'Thủ Thiêm / Sala')
                 .replace('Binh Thanh', 'Bình Thạnh')
             : biz.district;
-        marker.bindPopup(
-          `<div style="min-width:190px;font-family:system-ui,sans-serif">
-            <strong>${biz.name}</strong><br/>
-            <span style="font-size:12px;color:#64748b">${popupCat} · ${popupDist}</span><br/>
-            <span style="font-size:13px;font-weight:700;color:#e11d48">★ ${Number(biz.rating).toFixed(1)} (${biz.review_count})</span><br/>
-            <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
-              <a href="/place/${biz.slug}" data-orbis-place="${biz.slug}" style="font-size:12px;font-weight:700;color:#e11d48;text-decoration:underline">${t('viewDetails')}</a>
-              <a href="${navUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:700;color:#2563eb;text-decoration:underline">Google Maps →</a>
-            </div>
-          </div>`,
-          { autoPan: true, autoPanPadding: [24, 24] }
-        );
+
+        const popupEl = document.createElement('div');
+        popupEl.style.cssText = 'min-width:190px;font-family:system-ui,sans-serif';
+        const strongEl = document.createElement('strong');
+        strongEl.textContent = biz.name;
+        const subEl = document.createElement('div');
+        subEl.style.cssText = 'font-size:12px;color:#64748b;margin-top:2px;';
+        subEl.textContent = `${popupCat} · ${popupDist}`;
+        const rateEl = document.createElement('div');
+        rateEl.style.cssText = 'font-size:13px;font-weight:700;color:#e11d48;margin-top:2px;';
+        rateEl.textContent = `★ ${Number(biz.rating).toFixed(1)} (${biz.review_count})`;
+        const linksEl = document.createElement('div');
+        linksEl.style.cssText = 'display:flex;align-items:center;gap:12px;margin-top:6px;';
+        const detA = document.createElement('a');
+        detA.href = `/place/${encodeURIComponent(biz.slug)}`;
+        detA.setAttribute('data-orbis-place', biz.slug);
+        detA.style.cssText = 'font-size:12px;font-weight:700;color:#e11d48;text-decoration:underline';
+        detA.textContent = t('viewDetails');
+        const mapA = document.createElement('a');
+        mapA.href = navUrl;
+        mapA.target = '_blank';
+        mapA.rel = 'noopener noreferrer';
+        mapA.style.cssText = 'font-size:12px;font-weight:700;color:#2563eb;text-decoration:underline';
+        mapA.textContent = 'Google Maps →';
+        linksEl.append(detA, mapA);
+        popupEl.append(strongEl, subEl, rateEl, linksEl);
+
+        marker.bindPopup(popupEl, { autoPan: true, autoPanPadding: [24, 24] });
         marker.on('click', () => {
           pendingPopupIdRef.current = biz.id;
           setActiveId(biz.id);

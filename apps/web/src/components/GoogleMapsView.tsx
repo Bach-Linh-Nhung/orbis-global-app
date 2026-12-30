@@ -25,7 +25,7 @@ function loadGoogleMapsScript(apiKey: string, lang: string): Promise<void> {
   if (gmapsScriptPromise) return gmapsScriptPromise;
   gmapsScriptPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&language=${encodeURIComponent(lang)}`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=marker&language=${encodeURIComponent(lang)}`;
     script.async = true;
     script.defer = true;
     script.onload = () => resolve();
@@ -137,57 +137,91 @@ export const GoogleMapsView: React.FC<GoogleMapsViewProps> = ({
     if (items.length === 0) return;
 
     const bounds = new g.LatLngBounds();
+    const AdvancedMarker = g.marker?.AdvancedMarkerElement;
     items.forEach((biz) => {
       const pos = { lat: biz.lat, lng: biz.lng };
       bounds.extend(pos);
       const isActive = biz.id === activeId;
-      const marker = new g.Marker({
-        position: pos,
-        map,
-        title: biz.name,
-        zIndex: isActive ? 1000 : 10,
-        label: {
-          text: `★${Number(biz.rating).toFixed(1)}`,
-          color: '#ffffff',
-          fontSize: '11px',
-          fontWeight: '700',
-        },
-        icon: {
-          path: g.SymbolPath.CIRCLE,
-          scale: isActive ? 16 : 13,
-          fillColor: isActive ? '#E11D48' : '#0F172A',
-          fillOpacity: 1,
-          strokeColor: isActive ? '#F6E3B4' : '#ffffff',
-          strokeWeight: 2,
-        },
-      });
 
-      marker.addListener('click', () => {
+      let marker: any;
+      if (AdvancedMarker && mapId) {
+        const pinEl = document.createElement('div');
+        pinEl.dir = 'ltr';
+        pinEl.style.cssText = `display:inline-flex;align-items:center;gap:4px;background:${isActive ? '#E11D48' : '#0F172A'};color:#fff;padding:4px 9px;border-radius:999px;font-weight:700;font-size:11px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:2px solid ${isActive ? '#F6E3B4' : '#ffffff'};cursor:pointer;`;
+        pinEl.textContent = `★ ${Number(biz.rating).toFixed(1)} · ${biz.name.split('—')[0].trim().slice(0, 14)}`;
+        marker = new AdvancedMarker({
+          position: pos,
+          map,
+          title: biz.name,
+          content: pinEl,
+          zIndex: isActive ? 1000 : 10,
+        });
+      } else {
+        marker = new g.Marker({
+          position: pos,
+          map,
+          title: biz.name,
+          zIndex: isActive ? 1000 : 10,
+          label: {
+            text: `★${Number(biz.rating).toFixed(1)}`,
+            color: '#ffffff',
+            fontSize: '11px',
+            fontWeight: '700',
+          },
+          icon: {
+            path: g.SymbolPath.CIRCLE,
+            scale: isActive ? 16 : 13,
+            fillColor: isActive ? '#E11D48' : '#0F172A',
+            fillOpacity: 1,
+            strokeColor: isActive ? '#F6E3B4' : '#ffffff',
+            strokeWeight: 2,
+          },
+        });
+      }
+
+      const openInfo = () => {
         onSelect(biz);
-        const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lng}`;
+        const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${biz.lat},${biz.lng}`)}`;
         const content = document.createElement('div');
         content.style.cssText = 'min-width:200px;font-family:system-ui,sans-serif;color:#0f172a;padding:2px;';
-        content.innerHTML = `
-          <strong style="font-size:13px">${biz.name}</strong><br/>
-          <span style="font-size:11.5px;color:#64748b">${catName(biz.category_slug, biz.category_name)} · ${biz.district}</span><br/>
-          <span style="font-size:12.5px;font-weight:700;color:#e11d48">★ ${Number(biz.rating).toFixed(1)} (${biz.review_count})</span>
-          <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
-            <a href="/place/${biz.slug}" id="gmap-open-${biz.id}" style="font-size:12px;font-weight:700;color:#e11d48;text-decoration:underline">${viewDetailsLabel}</a>
-            <a href="${navUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:700;color:#2563eb;text-decoration:underline">${routeLabel} →</a>
-          </div>
-        `;
+
+        const titleEl = document.createElement('strong');
+        titleEl.style.fontSize = '13px';
+        titleEl.textContent = biz.name;
+
+        const metaEl = document.createElement('div');
+        metaEl.style.cssText = 'font-size:11.5px;color:#64748b;margin-top:2px;';
+        metaEl.textContent = `${catName(biz.category_slug, biz.category_name)} · ${biz.district}`;
+
+        const ratingEl = document.createElement('div');
+        ratingEl.style.cssText = 'font-size:12.5px;font-weight:700;color:#e11d48;margin-top:2px;';
+        ratingEl.textContent = `★ ${Number(biz.rating).toFixed(1)} (${biz.review_count})`;
+
+        const actionsEl = document.createElement('div');
+        actionsEl.style.cssText = 'display:flex;align-items:center;gap:12px;margin-top:8px;';
+
+        const detailLink = document.createElement('a');
+        detailLink.href = `/place/${encodeURIComponent(biz.slug)}`;
+        detailLink.style.cssText = 'font-size:12px;font-weight:700;color:#e11d48;text-decoration:underline;';
+        detailLink.textContent = viewDetailsLabel;
+        detailLink.onclick = (e) => {
+          e.preventDefault();
+          navigate(`/place/${biz.slug}`);
+        };
+
+        const routeLink = document.createElement('a');
+        routeLink.href = navUrl;
+        routeLink.target = '_blank';
+        routeLink.rel = 'noopener noreferrer';
+        routeLink.style.cssText = 'font-size:12px;font-weight:700;color:#2563eb;text-decoration:underline;';
+        routeLink.textContent = `${routeLabel} →`;
+
+        actionsEl.append(detailLink, routeLink);
+        content.append(titleEl, metaEl, ratingEl, actionsEl);
         infoWindowRef.current?.setContent(content);
         infoWindowRef.current?.open({ anchor: marker, map });
-        setTimeout(() => {
-          const el = document.getElementById(`gmap-open-${biz.id}`);
-          if (el) {
-            el.onclick = (e) => {
-              e.preventDefault();
-              navigate(`/place/${biz.slug}`);
-            };
-          }
-        }, 20);
-      });
+      };
+      marker.addListener('click', openInfo);
 
       markersRef.current.push(marker);
     });

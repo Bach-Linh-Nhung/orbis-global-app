@@ -518,14 +518,17 @@ export async function runAuraConcierge(params: {
   const cleanedForProper = originalQuery
     .replace(/(?:tối đa|toi da|dưới|duoi|under|below|ngân sách|ngan sach|budget|予算|예산|预算)\s*[\d.,]+\s*(?:万|만|千|k|nghìn|nghin|ngàn|ngan|triệu|trieu|tr|m)?\s*(?:vnd|vnđ|đồng|dong|đ|越南盾|jpy|円|¥|krw|원|₩|eur|€|gbp|£|thb|฿|sgd|aed|usd|\$)?/gi, ' ')
     .replace(/\b(?:quận|quan|q\.?|district)\s*\d+\b/gi, ' ')
-    .replace(/\b(?:rẻ|re|giá rẻ|gia re|tốt|tot|uy tín|uy tin|ngon|đẹp|dep|gần đây|gan day|cheap|affordable|best|good|top)\b/gi, ' ')
+    .replace(/\b(?:rẻ|re|giá rẻ|gia re|tốt|tot|uy tín|uy tin|ngon|đẹp|dep|gần đây|gan day|không tồn tại|khong ton tai|non-existent|cheap|affordable|best|good|top)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const properPhraseMatch = cleanedForProper.match(/(?:nhà hàng|nha hang|quán|quan|nha khoa|phòng khám|phong kham|spa|khách sạn|khach san|restaurant|clinic|hotel)\s+([A-ZÀ-Ỹ][A-Za-zÀ-ỹ0-9\s]{5,40}?)(?:\s+(?:ở|o|tại|tai|in|at|có|co|with)\b|$)/);
+  const alphaNumToken = cleanedForProper
+    .replace(/\b\d+(?:k|m|tr)\b/gi, ' ')
+    .match(/\b([A-Za-zÀ-ỹ]{2,}\d+|\d+[A-Za-zÀ-ỹ]{2,})\b/)?.[1] || null;
+  const properPhraseMatch = cleanedForProper.match(/(?:địa điểm|dia diem|chỗ|cho|nơi|noi|nhà hàng|nha hang|quán|quan|nha khoa|phòng khám|phong kham|spa|khách sạn|khach san|restaurant|clinic|hotel|place|venue)\s+([A-ZÀ-Ỹ][A-Za-zÀ-ỹ0-9\s]{3,40}?)(?:\s+(?:ở|o|tại|tai|in|at|có|co|with)\b|$)/);
   const requestedProperName =
-    properPhraseMatch?.[1] && !/(sài gòn|sai gon|hồ chí minh|ho chi minh|hà nội|ha noi|tokyo|seoul|singapore|dubai|paris|london|new york|quận|quan|district|tphcm|hcmc)/i.test(properPhraseMatch[1])
+    (properPhraseMatch?.[1] && !/(sài gòn|sai gon|hồ chí minh|ho chi minh|hà nội|ha noi|tokyo|seoul|singapore|dubai|paris|london|new york|quận|quan|district|tphcm|hcmc)/i.test(properPhraseMatch[1])
       ? properPhraseMatch[1].trim()
-      : null;
+      : null) || alphaNumToken;
 
   // Detect specific education level / age-group constraint (ORB-11)
   const EDU_LEVEL_RULES: Array<{ rx: RegExp; matchRx: RegExp; viLabel: string; enLabel: string }> = [
@@ -800,6 +803,31 @@ export async function runAuraConcierge(params: {
         score += 8;
       }
     }
+    // When no vertical was matched (e.g. "Kurokawa Aoyama" or typo "nha khia Sai Gon"), require content terms to actually match the venue!
+    const strippedCityAndNoise = cleanedForProper
+      .toLowerCase()
+      .replace(/(?:sài gòn|sai gon|hồ chí minh|ho chi minh|hà nội|ha noi|tokyo|seoul|singapore|dubai|paris|london|new york|tphcm|hcmc)/gi, ' ')
+      .replace(/\b(?:tìm|tim|ở|o|tại|tai|địa điểm|dia diem|chỗ|cho|nơi|noi|có|co|nào|nao|find|in|at|near|the|for|and|with)\b/gi, ' ')
+      .trim();
+    const uncategorizedTerms =
+      matchedCategories.length === 0
+        ? strippedCityAndNoise.split(/\s+/).filter((w) => w.length >= 2)
+        : [];
+    const uncategorizedMatched =
+      uncategorizedTerms.length === 0 ||
+      uncategorizedTerms.every((t) => haystack.includes(t) || stripVi(haystack).toLowerCase().includes(stripVi(t).toLowerCase()));
+    if (uncategorizedTerms.length > 0) {
+      if (uncategorizedMatched) {
+        score += 120;
+      } else {
+        score -= 40;
+        reasons.unshift(
+          isVi
+            ? `Chưa khớp tên hoặc từ khóa yêu cầu (${strippedCityAndNoise})`
+            : `Does not match requested name/keyword (${strippedCityAndNoise})`
+        );
+      }
+    }
     if (keywordMatches > 0) {
       const kwByLang: Record<string, string> = {
         vi: `Khớp ${keywordMatches} tiêu chí bạn tìm`,
@@ -840,7 +868,7 @@ export async function runAuraConcierge(params: {
 
     const budgetMatch = maxBudgetUsd === null || Number(row.avg_spend_usd || 0) <= maxBudgetUsd;
     const cityMatch = !requestedUnsupportedCity && (!effectiveCityId || row.city_id === effectiveCityId);
-    const exactMatch = cityMatch && districtMatch && verticalMatch && budgetMatch && certVerified && properNameMatched && eduLevelMatched;
+    const exactMatch = cityMatch && districtMatch && verticalMatch && budgetMatch && certVerified && properNameMatched && eduLevelMatched && uncategorizedMatched;
 
     return {
       business: {
