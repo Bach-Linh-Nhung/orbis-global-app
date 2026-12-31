@@ -349,7 +349,7 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               { role: 'super_admin' as const, lvl: 'Level 1', name: 'Super Admin (CEO / CTO)', desc: 'Full governance: RBAC, Dynamic Verticals, Finance, Ads, Backups & Audit Logs' },
-              { role: 'ops_director' as const, lvl: 'Level 2', name: 'Operations & Finance Director', desc: 'Revenue & 8% Settlement, Ads Oversight, Must-Visit Awards & Verification' },
+              { role: 'ops_director' as const, lvl: 'Level 2', name: 'Operations & Finance Director', desc: 'Operations, Settlement Oversight, Ads Governance & Verification' },
               { role: 'trust_manager' as const, lvl: 'Level 3', name: 'Trust & Safety Manager', desc: 'AI Anti-Fraud Moderation, Merchant KYC, User Safety & Disputes' },
               { role: 'support_staff' as const, lvl: 'Level 4', name: 'Frontline Support Staff', desc: 'AI Fraud Queue review & Customer Dispute resolution' },
             ].map((item) => (

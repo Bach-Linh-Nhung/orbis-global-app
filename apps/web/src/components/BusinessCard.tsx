@@ -46,9 +46,9 @@ export const BusinessCard: React.FC<{ business: Business }> = ({ business }) => 
         {/* Top Bar: Discreet Editorial Badge + Compare Toggle (flex row prevents overlap at 320px/390px) */}
         <div className="absolute inset-x-2 sm:inset-x-3 top-2 sm:top-3 flex items-start justify-between gap-1.5 pointer-events-none">
           {business.ranking_badges?.[0] ? (
-            <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white/92 dark:bg-zinc-950/85 text-stone-900 dark:text-amber-300 text-[10px] sm:text-[11px] font-semibold shadow-xs backdrop-blur-md min-w-0 truncate max-w-[calc(100%-2.6rem)]">
-              <Award className="w-3 h-3 text-amber-500 shrink-0" />
-              <span className="truncate">{business.ranking_badges[0]}</span>
+            <span className="inline-flex items-start gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl bg-white/92 dark:bg-zinc-950/85 text-stone-900 dark:text-amber-300 text-[10px] sm:text-[11px] font-semibold leading-tight shadow-xs backdrop-blur-md min-w-0 max-w-[calc(100%-2.6rem)]">
+              <Award className="w-3 h-3 text-amber-500 shrink-0 mt-0.5" />
+              <span className="whitespace-normal break-words">{business.ranking_badges[0]}</span>
             </span>
           ) : (
             <span />

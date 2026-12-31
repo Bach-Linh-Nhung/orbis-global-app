@@ -223,10 +223,20 @@ export async function refundStripePayment(intentId: string, idempotencyKey?: str
   if (data.status === 'failed' || data.status === 'canceled') {
     throw new Error(`Stripe refund ${data.status}`);
   }
+  if (data.status === 'pending' || data.status === 'requires_action') {
+    return {
+      provider: 'stripe_live',
+      refundId: data.id,
+      status: 'pending',
+    };
+  }
+  if (data.status !== 'succeeded') {
+    throw new Error(`Unexpected Stripe refund status: ${data.status || 'unknown'}`);
+  }
   return {
     provider: 'stripe_live',
     refundId: data.id,
-    status: data.status === 'pending' ? 'pending' : 'succeeded',
+    status: 'succeeded',
   };
 }
 

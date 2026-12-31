@@ -579,6 +579,14 @@ commerceRouter.post('/orders/:id/refund', requireAuth, async (req: AuthRequest, 
     res.status(400).json({ error: `Cannot refund order in status "${order.status}"` });
     return;
   }
+  const intentId = String((order as { payment_intent_id?: string | null }).payment_intent_id || '').trim();
+  if (!intentId) {
+    res.status(409).json({
+      error: 'Missing payment_intent_id — cannot verify refund with payment provider; escalated for manual reconciliation.',
+    });
+    return;
+  }
+
   // Atomic lock to prevent concurrent duplicate refunds (idempotency)
   const lockRes = db
     .prepare("UPDATE orders SET status = 'refund_pending' WHERE id = ? AND status = 'paid'")
@@ -591,12 +599,9 @@ commerceRouter.post('/orders/:id/refund', requireAuth, async (req: AuthRequest, 
   let refundStatus: 'succeeded' | 'pending' = 'succeeded';
   let refundId: string | null = null;
   try {
-    const intentId = String((order as { payment_intent_id?: string | null }).payment_intent_id || '');
-    if (intentId) {
-      const rr = await refundStripePayment(intentId, `refund_${id}`);
-      refundStatus = rr.status === 'pending' ? 'pending' : 'succeeded';
-      refundId = rr.refundId;
-    }
+    const rr = await refundStripePayment(intentId, `refund_${id}`);
+    refundStatus = rr.status === 'pending' ? 'pending' : 'succeeded';
+    refundId = rr.refundId;
   } catch (err) {
     // Revert lock back to paid when provider explicitly rejects refund before settling
     db.prepare("UPDATE orders SET status = 'paid' WHERE id = ? AND status = 'refund_pending'").run(id);

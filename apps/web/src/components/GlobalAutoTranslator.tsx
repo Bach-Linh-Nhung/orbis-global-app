@@ -514,6 +514,7 @@ export const GlobalAutoTranslator: React.FC = () => {
       observer.disconnect();
       if (timerRef.current) window.clearTimeout(timerRef.current);
       window.clearTimeout(catchupTimer);
+      restoreAllOriginals();
     };
   }, [selectedLang, autoTranslate, location.pathname, location.search]);
 

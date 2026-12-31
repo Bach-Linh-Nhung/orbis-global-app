@@ -364,10 +364,17 @@ export async function runAuraConcierge(params: {
     englishQuery = `${originalQuery.toLowerCase()} ${tr.translatedText.toLowerCase()}`;
   }
 
-  // Extract intents
+  // Extract intents (use word boundaries for ASCII keywords so 'ev' never matches 'review'/'service'!)
+  const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const matchedCategories: string[] = [];
   for (const [slug, keywords] of Object.entries(VERTICAL_INTENT_KEYWORDS)) {
-    if (keywords.some((kw) => englishQuery.includes(kw))) {
+    const matched = keywords.some((kw) => {
+      if (/^[a-z0-9\s-]+$/i.test(kw)) {
+        return new RegExp(`\\b${escapeRx(kw)}\\b`, 'i').test(englishQuery);
+      }
+      return englishQuery.includes(kw);
+    });
+    if (matched) {
       matchedCategories.push(slug);
     }
   }
@@ -456,7 +463,7 @@ export async function runAuraConcierge(params: {
     slug: string;
   }>;
   const CITY_ALIASES: Record<string, string[]> = {
-    city_hcmc: ['saigon', 'sài gòn', 'sai gon', 'tp.hcm', 'tphcm', 'hcmc', 'hồ chí minh', 'ho chi minh', 'hô chi minh', 'ho chi minh-ville', 'ホーチミン', 'サイゴン', '호치민', '사이공', '胡志明', '西贡'],
+    city_hcmc: ['saigon', 'sài gòn', 'sai gon', 'tp.hcm', 'tphcm', 'hcmc', 'hồ chí minh', 'ho chi minh', 'hô chi minh', 'ho chi minh-ville', 'ホーチミン', 'サイゴン', '호찌민시', '호찌민', '호치민시', '호치민', '사이공', '胡志明', '西贡'],
     city_tokyo: ['tokyo', 'đông kinh', 'shibuya', 'shinjuku', 'aoyama', '東京', '渋谷', '新宿', '青山', '도쿄', '시부야'],
     city_seoul: ['seoul', 'gangnam', 'myeongdong', 'ソウル', '江南', '明洞', '서울', '강남', '청담', '首尔'],
     city_nyc: ['new york', 'nyc', 'manhattan', 'brooklyn', 'ニューヨーク', '뉴욕', '纽约'],
@@ -466,6 +473,7 @@ export async function runAuraConcierge(params: {
     city_paris: ['paris', 'ba lê', 'パリ', '파리', '巴黎'],
   };
   let effectiveCityId = params.cityId || '';
+  let queryExplicitCityId = '';
   const combinedLower = `${originalQuery.toLowerCase()} ${englishQuery}`;
   for (const c of cities) {
     const aliases = CITY_ALIASES[c.id] || [];
@@ -475,12 +483,13 @@ export async function runAuraConcierge(params: {
       combinedLower.includes(c.native_name.toLowerCase()) ||
       aliases.some((alias) => combinedLower.includes(alias))
     ) {
+      queryExplicitCityId = c.id;
       effectiveCityId = c.id;
       break;
     }
   }
 
-  // Detect requested cities not yet in active DB (e.g. Hà Nội, Đà Nẵng, Bangkok, Kyoto) — never silently fall back to "Global"!
+  // Detect requested cities not yet in active DB (e.g. Hà Nội, Đà Nẵng, Bangkok, Kyoto) — query city ALWAYS overrides dropdown filter!
   const UNSUPPORTED_CITIES: Array<{ rx: RegExp; labels: Record<string, string> }> = [
     { rx: /(hà nội|ha noi|hanoi|ハノイ|하노이|河内)/i, labels: { vi: 'Hà Nội', en: 'Hanoi', ja: 'ハノイ', ko: '하노이', zh: '河内', fr: 'Hanoï', es: 'Hanói', de: 'Hanoi', ar: 'هانوي', th: 'ฮานอย' } },
     { rx: /(đà nẵng|da nang|danang|ダナン|다낭|岘港)/i, labels: { vi: 'Đà Nẵng', en: 'Da Nang', ja: 'ダナン', ko: '다낭', zh: '岘港', fr: 'Da Nang', es: 'Da Nang', de: 'Da Nang', ar: 'دا نانغ', th: 'ดานัง' } },
@@ -488,7 +497,7 @@ export async function runAuraConcierge(params: {
     { rx: /(kyoto|京都|교토)/i, labels: { vi: 'Kyoto', en: 'Kyoto', ja: '京都', ko: '교토', zh: '京都', fr: 'Kyoto', es: 'Kioto', de: 'Kyoto', ar: 'كيوتو', th: 'เกียวโต' } },
   ];
   let requestedUnsupportedCity: Record<string, string> | null = null;
-  if (!effectiveCityId || !params.cityId) {
+  if (!queryExplicitCityId) {
     for (const uc of UNSUPPORTED_CITIES) {
       if (uc.rx.test(combinedLower)) {
         effectiveCityId = '';
@@ -508,6 +517,10 @@ export async function runAuraConcierge(params: {
     { rx: /thủ thiêm|thu thiem|sala/i, tokens: ['thu thiem', 'thủ thiêm', 'sala'], viLabel: 'Thủ Thiêm / Sala', enLabel: 'Thu Thiem / Sala' },
   ];
   const requestedDistrict = DISTRICT_RULES.find((d) => d.rx.test(originalQuery) || d.rx.test(strippedQuery)) || null;
+  // If user asks for a HCMC district (e.g. "Quận 1", "Thảo Điền") without naming another city, prefer TP.HCM over dropdown filter
+  if (requestedDistrict && !queryExplicitCityId && !requestedUnsupportedCity) {
+    effectiveCityId = 'city_hcmc';
+  }
 
   // Extract explicit certification (e.g. ISO 99999, JCI, AAHA) or explicit proper-name/code constraint
   const certMatchToken = originalQuery.match(/\b(ISO\s*[-]?\s*\d+|JCI|AAHA|CIDESCO|TUV\s*SUD)\b/i)?.[1]?.trim() || null;
@@ -561,9 +574,12 @@ export async function runAuraConcierge(params: {
     matchedCategories.push('healthcare');
   }
   const wantsPetsInAura = /(pet|thú cưng|thu cung|thú y|thu y|vet|veterinary|dog|cat|chó|mèo|ペット|반려동물|宠物)/i.test(`${originalQuery} ${strippedQuery}`);
-  if (matchedCategories.includes('healthcare') && !wantsPetsInAura) {
-    const idxPets = matchedCategories.indexOf('pets');
-    if (idxPets !== -1) matchedCategories.splice(idxPets, 1);
+  if (wantsPetsInAura) {
+    if (!matchedCategories.includes('pets')) matchedCategories.push('pets');
+    for (const nonPet of ['spa', 'healthcare', 'beauty']) {
+      const idx = matchedCategories.indexOf(nonPet);
+      if (idx !== -1) matchedCategories.splice(idx, 1);
+    }
   }
   if (/(spa|massage|xông hơi|thư giãn|dưỡng sinh|スパ|マッサージ|温泉|エステ|스파|마사지|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('spa')) {
     matchedCategories.push('spa');

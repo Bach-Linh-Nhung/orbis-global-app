@@ -9,6 +9,7 @@ const BASE = `http://127.0.0.1:${API_PORT}/api`;
 
 let serverProc;
 let testDbPath;
+let sharedConsumerToken = '';
 
 async function waitForHealth() {
   for (let i = 0; i < 40; i++) {
@@ -97,6 +98,7 @@ test('3. Authentication, RBAC Security & Booking/Voucher/Refund Lifecycle', asyn
   });
   assert.equal(consumerLogin.status, 200);
   const consumerToken = consumerLogin.data.token;
+  sharedConsumerToken = consumerToken;
 
   // Consumer must be forbidden (403) from Admin Dashboard
   const forbiddenAdmin = await req('/admin/dashboard', {
@@ -110,7 +112,7 @@ test('3. Authentication, RBAC Security & Booking/Voucher/Refund Lifecycle', asyn
     headers: { Authorization: `Bearer ${consumerToken}` },
     body: JSON.stringify({
       businessId: 'biz_sen_spa',
-      bookingDate: '2026-12-30',
+      bookingDate: '2027-01-15',
       bookingTime: '16:00',
       partySize: 2,
       notes: 'Integration test booking',
@@ -424,7 +426,7 @@ test('8. Full 6-Stream Monetization Engine (Orbis Plus + Merchant SaaS + CPL Lea
   const cplBk = await req('/commerce/bookings', {
     method: 'POST',
     headers: cAuth,
-    body: JSON.stringify({ businessId: 'biz_lumina_clinic', bookingDate: '2026-12-30', bookingTime: '10:00', partySize: 1 }),
+    body: JSON.stringify({ businessId: 'biz_lumina_clinic', bookingDate: '2027-01-15', bookingTime: '10:00', partySize: 1 }),
   });
   assert.equal(cplBk.status, 201);
   assert.equal(cplBk.data.cplLeadFeeUsd, 18);
@@ -1195,4 +1197,63 @@ test('21. Kurokawa AI Executive Summary Offline-Resilient VI Translation, 320px 
   const auraSrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/components/AuraAiModal.tsx'), 'utf8');
   assert.equal(mapSrc.includes('maxPopupW'), true);
   assert.equal(auraSrc.includes('chưa khớp'), true);
+});
+
+test('22. ORB-QA-01..05: Refund Guard, Requires-Action Refund Status, AURA Vertical/City Disambiguation & Korean City', async () => {
+  // ORB-QA-01: Paid order without payment_intent_id must return 409 on /orders/:id/refund (never 200/refunded)
+  const ordRes = await req('/commerce/orders/my', { headers: { Authorization: `Bearer ${sharedConsumerToken}` } });
+  assert.equal(ordRes.status, 200);
+  const demoOrder = (ordRes.data.orders || []).find((o) => !o.payment_intent_id && o.status === 'paid');
+  assert.ok(demoOrder);
+  const refRes = await req(`/commerce/orders/${demoOrder.id}/refund`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${sharedConsumerToken}` },
+    body: JSON.stringify({ reason: 'Test missing payment intent guard' }),
+  });
+  assert.equal(refRes.status, 409);
+
+  // ORB-QA-02: Verify payments.ts maps requires_action -> pending (not succeeded)
+  const paySrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/api/src/services/payments.ts'), 'utf8');
+  assert.equal(paySrc.includes("if (data.status === 'pending' || data.status === 'requires_action')"), true);
+
+  // ORB-QA-03a: "Tìm spa thú cưng ở Sài Gòn" must scope to pets, NOT human spa (Sen)
+  const petSpa = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm spa thú cưng ở Sài Gòn', targetLang: 'vi' }),
+  });
+  assert.equal(petSpa.status, 200);
+  assert.ok(petSpa.data.recommendations.some((r) => r.business.slug === 'saigon-paws-veterinary-grooming-hcmc' && r.exactMatch));
+  assert.equal(petSpa.data.recommendations.some((r) => r.business.slug === 'sen-botanical-sanctuary-hcmc' && r.exactMatch), false);
+
+  // ORB-QA-03b: "Tìm bệnh viện ở Tokyo" must NOT match auto ('ev' inside words)
+  const tokyoMed = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm bệnh viện ở Tokyo', targetLang: 'vi' }),
+  });
+  assert.equal(tokyoMed.status, 200);
+  assert.equal(tokyoMed.data.recommendations.some((r) => r.business.category_id === 'auto' && r.exactMatch), false);
+
+  // ORB-QA-04: Korean query with 호찌민시 must recognize Ho Chi Minh City
+  const koDental = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: '호찌민시에서 외국인을 위한 국제 치과를 찾아주세요', targetLang: 'ko' }),
+  });
+  assert.equal(koDental.status, 200);
+  assert.ok(/Ho Chi Minh/i.test(koDental.data.extractedIntent.city));
+  assert.ok(koDental.data.recommendations.some((r) => r.business.slug === 'lumina-international-medical-dental-hcmc' && r.exactMatch));
+
+  // ORB-QA-05: Query-named city/district overrides UI cityId dropdown filter ('city_tokyo')
+  const hanoiOverride = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm nha khoa Hà Nội dưới 500.000 VND', cityId: 'city_tokyo', targetLang: 'vi' }),
+  });
+  assert.equal(hanoiOverride.status, 200);
+  assert.ok(/Hà Nội|Hanoi/i.test(hanoiOverride.data.extractedIntent.city));
+
+  const q1Override = await req('/meta/ai/concierge', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'Tìm spa Quận 1 dưới 1.500.000 VND', cityId: 'city_tokyo', targetLang: 'vi' }),
+  });
+  assert.equal(q1Override.status, 200);
+  assert.ok(/Ho Chi Minh|TP\. Hồ Chí Minh/i.test(q1Override.data.extractedIntent.city));
 });

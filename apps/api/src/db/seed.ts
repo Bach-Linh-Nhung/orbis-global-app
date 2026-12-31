@@ -1127,11 +1127,13 @@ export function seedDatabase(force = false): void {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run('bk_demo_1', 'biz_sen_spa', 'br_biz_sen_spa_1', 'srv_biz_sen_spa_1', 'usr_consumer', 'time_slot_appointment', '2026-12-29', '15:00', 2, 'Prefer quiet room & lemongrass oil', '+84 90 123 4567', 96, 'ORB-BK-8821', 'confirmed');
 
-  db.prepare(
-    `INSERT OR IGNORE INTO orders
-     (id, user_id, business_id, voucher_id, order_type, quantity, subtotal_usd, discount_usd, total_usd, currency_code, payment_method, platform_fee_usd, redemption_code, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run('ord_demo_1', 'usr_consumer', 'biz_sen_spa', 'vch_biz_sen_spa_1', 'voucher', 1, 48, 12, 36, 'USD', 'orbis_pay_card', 3.6, generateRedemptionCode(), 'paid');
+  if (allowDemo) {
+    db.prepare(
+      `INSERT OR IGNORE INTO orders
+       (id, user_id, business_id, voucher_id, order_type, quantity, subtotal_usd, discount_usd, total_usd, currency_code, payment_method, platform_fee_usd, redemption_code, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run('ord_demo_1', 'usr_consumer', 'biz_sen_spa', 'vch_biz_sen_spa_1', 'voucher', 1, 48, 12, 36, 'USD', 'orbis_pay_card', 3.6, generateRedemptionCode(), 'paid');
+  }
 
   db.prepare(
     `INSERT OR IGNORE INTO merchant_staff (id, business_id, user_email, staff_name, staff_role, permissions)
