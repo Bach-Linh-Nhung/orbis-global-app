@@ -250,10 +250,10 @@ export async function translateText(
         Food: 'Món ăn',
         Ambiance: 'Không gian',
         Quality: 'Chất lượng',
-        'Hotels & Stays': 'Khách sạn & Lưu trú',
-        'Dining & Cafes': 'Ẩm thực & Cà phê',
-        'Spa & Wellness': 'Spa & Thư giãn',
-        'Healthcare & Clinics': 'Y tế & Nha khoa',
+        'Hotels & Stays': 'Khách sạn',
+        'Dining & Cafes': 'Ẩm thực',
+        'Spa & Wellness': 'Spa',
+        'Healthcare & Clinics': 'Y tế',
       };
       const catVi = DIM_VI[catRaw.trim()] || catRaw.trim();
       const dimVi = DIM_VI[dimRaw.trim()] || dimRaw.trim();

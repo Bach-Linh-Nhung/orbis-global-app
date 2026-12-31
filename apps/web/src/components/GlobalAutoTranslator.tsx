@@ -178,7 +178,7 @@ const INSTANT_VI_UI: Record<string, string> = {
   'Book Appointment': 'Đặt lịch hẹn',
   'Book Stay': 'Đặt phòng',
   'Purchase Service': 'Đặt dịch vụ',
-  'Healthcare & Clinics': 'Y tế & Nha khoa',
+  'Healthcare & Clinics': 'Y tế',
   'Could not load rankings right now': 'Hiện chưa tải được bảng xếp hạng',
   'Retry': 'Thử lại',
   'Service / Package': 'Dịch vụ / Gói',

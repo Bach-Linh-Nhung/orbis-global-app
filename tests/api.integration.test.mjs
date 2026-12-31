@@ -1182,7 +1182,7 @@ test('21. Kurokawa AI Executive Summary Offline-Resilient VI Translation, 320px 
   assert.equal(tr.data.provider, 'orbis-vi-curated');
   assert.ok(tr.data.translatedText.includes('Kurokawa Aoyama'));
   assert.ok(tr.data.translatedText.includes('Độ sạch sẽ'));
-  assert.ok(tr.data.translatedText.includes('Khách sạn & Lưu trú'));
+  assert.ok(tr.data.translatedText.includes('Khách sạn'));
   assert.ok(tr.data.translatedText.includes('khả năng còn chỗ vào giờ cao điểm'));
 
   // 2. Verify GoogleMapsView AdvancedMarkerElement cleanup (m.map = null), gmpClickable & addEventListener('gmp-click') + legacy addListener('click')
