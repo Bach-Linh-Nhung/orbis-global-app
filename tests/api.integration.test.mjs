@@ -1216,22 +1216,25 @@ test('22. ORB-QA-01..05: Refund Guard, Requires-Action Refund Status, AURA Verti
   const paySrc = fs.readFileSync(path.resolve(process.cwd(), 'apps/api/src/services/payments.ts'), 'utf8');
   assert.equal(paySrc.includes("if (data.status === 'pending' || data.status === 'requires_action')"), true);
 
-  // ORB-QA-03a: "Tìm spa thú cưng ở Sài Gòn" must scope to pets, NOT human spa (Sen)
+  // ORB-QA-03a: "Tìm spa thú cưng ở Sài Gòn" must scope strictly to pets, NOT spa (Sen)
   const petSpa = await req('/meta/ai/concierge', {
     method: 'POST',
     body: JSON.stringify({ query: 'Tìm spa thú cưng ở Sài Gòn', targetLang: 'vi' }),
   });
   assert.equal(petSpa.status, 200);
+  assert.deepEqual(petSpa.data.extractedIntent.categories, ['pets']);
   assert.ok(petSpa.data.recommendations.some((r) => r.business.slug === 'saigon-paws-veterinary-grooming-hcmc' && r.exactMatch));
-  assert.equal(petSpa.data.recommendations.some((r) => r.business.slug === 'sen-botanical-sanctuary-hcmc' && r.exactMatch), false);
+  assert.equal(petSpa.data.recommendations.every((r) => !r.exactMatch || r.business.category_slug === 'pets'), true);
+  assert.equal(petSpa.data.recommendations.some((r) => r.business.slug === 'sen-botanical-sanctuary-spa-hcmc' && r.exactMatch), false);
 
-  // ORB-QA-03b: "Tìm bệnh viện ở Tokyo" must NOT match auto ('ev' inside words)
+  // ORB-QA-03b: "Tìm bệnh viện ở Tokyo" must scope to healthcare, NOT auto ('o to' inside 'o tokyo')
   const tokyoMed = await req('/meta/ai/concierge', {
     method: 'POST',
     body: JSON.stringify({ query: 'Tìm bệnh viện ở Tokyo', targetLang: 'vi' }),
   });
   assert.equal(tokyoMed.status, 200);
-  assert.equal(tokyoMed.data.recommendations.some((r) => r.business.category_id === 'auto' && r.exactMatch), false);
+  assert.deepEqual(tokyoMed.data.extractedIntent.categories, ['healthcare']);
+  assert.equal(tokyoMed.data.recommendations.some((r) => r.business.category_slug === 'auto'), false);
 
   // ORB-QA-04: Korean query with 호찌민시 must recognize Ho Chi Minh City
   const koDental = await req('/meta/ai/concierge', {

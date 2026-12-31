@@ -573,28 +573,28 @@ export async function runAuraConcierge(params: {
   if (/(nha khoa|phòng khám|phong kham|bác sĩ|bệnh viện|y tế|chăm sóc sức khỏe|dentiste|dentista|zahnarzt|طبيب أسنان|ทันตกรรม|歯科|歯医者|デンタル|クリニック|医療|病院|치과|병원|클리닉|의료|건강|牙科|诊所|口腔|医院)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('healthcare')) {
     matchedCategories.push('healthcare');
   }
-  const wantsPetsInAura = /(pet|thú cưng|thu cung|thú y|thu y|vet|veterinary|dog|cat|chó|mèo|ペット|반려동물|宠物)/i.test(`${originalQuery} ${strippedQuery}`);
+  const wantsPetsInAura = /(\b(?:pet|pets|thu cung|thu y|vet|veterinary|dog|dogs|cat|cats)\b|thú cưng|thú y|chó|mèo|ペット|반려동물|宠物)/i.test(`${originalQuery} ${strippedQuery}`);
+  if (/(\b(?:spa|massage)\b|xông hơi|thư giãn|dưỡng sinh|スパ|マッサージ|温泉|エステ|스파|마사지|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('spa')) {
+    matchedCategories.push('spa');
+  }
+  if (/(\b(?:nail|nails|hair|barber)\b|làm tóc|làm móng|salon tóc|gội đầu|ヘッドスパ|헤드스파|헤어|네일|美发|美甲)/i.test(originalQuery) && !matchedCategories.includes('beauty')) {
+    matchedCategories.push('beauty');
+  }
+  if (/(nhà hàng|ẩm thực|ăn uống|quán ăn|cà phê|レストラン|グルメ|寿司|ラーメン|カフェ|맛집|레스토랑|식당|카페|餐厅|美食)/i.test(originalQuery) && !matchedCategories.includes('dining')) {
+    matchedCategories.push('dining');
+  }
+  if (/(khách sạn|\bkhach san\b|lưu trú|\bluu tru\b|nghỉ dưỡng|\bnghi duong\b|ホテル|旅館|宿泊|호텔|숙소|리조트|酒店|住宿)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('hotels')) {
+    matchedCategories.push('hotels');
+  }
+  if (/(\b(?:xe dien|xe may|o to|xe hoi|sua xe|rua xe|electric vehicle|ev|car repair|motorbike|garage)\b|xe điện|xe máy|ô tô|xe hơi|sửa xe|rửa xe)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('auto')) {
+    matchedCategories.push('auto');
+  }
   if (wantsPetsInAura) {
     if (!matchedCategories.includes('pets')) matchedCategories.push('pets');
     for (const nonPet of ['spa', 'healthcare', 'beauty']) {
       const idx = matchedCategories.indexOf(nonPet);
       if (idx !== -1) matchedCategories.splice(idx, 1);
     }
-  }
-  if (/(spa|massage|xông hơi|thư giãn|dưỡng sinh|スパ|マッサージ|温泉|エステ|스파|마사지|水疗|按摩)/i.test(originalQuery) && !matchedCategories.includes('spa')) {
-    matchedCategories.push('spa');
-  }
-  if (/(làm tóc|làm móng|nail|hair|barber|salon tóc|gội đầu|ヘッドスパ|헤드스파|헤어|네일|美发|美甲)/i.test(originalQuery) && !matchedCategories.includes('beauty')) {
-    matchedCategories.push('beauty');
-  }
-  if (/(nhà hàng|ẩm thực|ăn uống|quán ăn|cà phê|レストラン|グルメ|寿司|ラーメン|カフェ|맛집|레스토랑|식당|카페|餐厅|美食)/i.test(originalQuery) && !matchedCategories.includes('dining')) {
-    matchedCategories.push('dining');
-  }
-  if (/(khách sạn|khach san|lưu trú|luu tru|nghỉ dưỡng|nghi duong|ホテル|旅館|宿泊|호텔|숙소|리조트|酒店|住宿)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('hotels')) {
-    matchedCategories.push('hotels');
-  }
-  if (/(xe điện|xe dien|xe máy|xe may|ô tô|o to|xe hơi|xe hoi|sửa xe|sua xe|rửa xe|rua xe|electric vehicle|ev\b|car repair|motorbike|garage)/i.test(`${originalQuery} ${strippedQuery}`) && !matchedCategories.includes('auto')) {
-    matchedCategories.push('auto');
   }
   if (matchedCategories.includes('auto')) {
     const idxHome = matchedCategories.indexOf('home_services');
